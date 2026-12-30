@@ -11,7 +11,7 @@ import { behind } from '@chess-coach/shared/material-down';
 import { amountsSaid, tooMuch, type DeepLines } from '../../../data-prep/amounts-said.ts';
 import { costsMoreThanAPawn, losesLater, staysBehind } from '../../../data-prep/behind-later.ts';
 import { movesCounted, whatEachLoses, whatItLoses } from '../src/lib/what-it-loses.ts';
-import { whatWorks } from '../src/lib/what-works.ts';
+import { howItWorks, whatWorks } from '../src/lib/what-works.ts';
 import { markedForNothing, whyNothingGoes } from '../src/lib/wrong-try.ts';
 
 const all = (file.positions as unknown as NewPosition[]).filter((p) => p.three);
@@ -182,4 +182,11 @@ it('has a sound move to show wherever all three are mistakes, and says what it d
   expect(works('2r1kr2/p3b1pp/1p2P3/8/5B2/P7/BPP2PPP/4R1K1')).toBe('Be3 takes the bishop out of reach of Black’s rook.');
   // Nothing the app could say for certain: the move alone.
   expect(works('rnbqk2r/pp3p2/4pn2/3p2B1/8/2PP1Q2/P1P2PPP/R3KB1R')).toBe('');
+});
+
+it('where all three are mistakes, says of the best move that it still loses something', () => {
+  const says = (fen: string) => { const { known } = list.get(all.find((p) => p.position.startsWith(`${fen} `))!.position)!; return `${known.san} ${howItWorks({ move: known, replies: known.replies })}`; };
+  expect(says('2kr3r/ppBq1ppp/2nbpnb1/1N1pN3/3P2P1/2P1P2P/PP3P2/R2QKB1R b')).toBe('Bxe5 is the best move here, but still loses a rook for a knight');
+  // A knight goes there too, and White is better for it.
+  expect(says('rn2r2k/p5pp/b1p1p3/1p2Ppq1/3P1n2/P1P3B1/B5PP/R1Q1R1K1 b')).toBe('Nh3+ works here');
 });

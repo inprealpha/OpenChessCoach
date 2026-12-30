@@ -184,6 +184,26 @@ test('on a phone a long answer begins under the whole question', async ({ paired
   await expect(log.locator('.entry.from-player')).toBeInViewport({ ratio: 0.99 });
 });
 
+for (const [width, height] of [[320, 568], [390, 664], [390, 844], [430, 932], [844, 390]] as const) test(`at ${width}×${height} the move played, the best one and their words fit side by side`, async ({ paired: page, app }) => {
+  await page.setViewportSize({ width, height });
+  await start(page, app);
+  const over = await page.locator('.pair .choice').evaluateAll((choices) => {
+    if (choices.length !== 2) return ['no two moves'];
+    /** A move as long as they come, in the place of the one that is there. */
+    const beyond = (choice: Element, move: string, word: string) => {
+      const name = choice.querySelector<HTMLElement>('.name')!;
+      name.querySelector('strong')!.textContent = move;
+      name.querySelector('span')!.textContent = word;
+      name.style.setProperty('--move', String(move.length));
+      name.style.setProperty('--word', String(word.length));
+      return name.querySelector('span')!.getBoundingClientRect().right - choice.getBoundingClientRect().right;
+    };
+    return [['15… Nxd5??', 'Played'], ['15… Qxd5+??', 'Played'], ['15… Nxd5', 'Also good'], ['15… Nbxd5+', 'Also good'], ['15… O-O-O!', 'Best']]
+      .flatMap(([move, word]) => choices.map((c) => [move, word, Math.round(beyond(c, move!, word!))] as const)).filter(([, , by]) => by > 0);
+  });
+  expect(over).toEqual([]);
+});
+
 test('change moments and explore another move without editing the Review', async ({ paired: page, app }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await start(page, app);

@@ -30,7 +30,7 @@ for (const width of [1280, 390, 320]) {
     playedSince(app, 3);
     await page.goto(app.url);
     await page.goto(lostReview(app));
-    await expect(summary).toContainText('They moved: what can they take, now and after your move? In this game you left something: 3. Qg4.');
+    await expect(summary).toContainText('They moved: what can they take, now and after your move? In this game you left your queen to be taken with 3. Qg4.');
     await page.goto(app.url);
     await expect(line(page)).toHaveText('They moved: what can they take, now and after your move?');
     await expect(line(page)).toBeInViewport({ ratio: 1 });
@@ -71,7 +71,7 @@ test('the menu says from the first evening what it will say, then how the games 
   const c = await CoachClient.connect(app.url, app.token);
   await c.request('play.keepWork', { topic: 'taken' });
   await page.goto(app.url);
-  await expect(page.getByText('You are working on this. After your next games it says here how it went.')).toBeVisible();
+  await expect(page.getByText('You are working on this. After your next games against other people it says here how it went.')).toBeVisible();
   const games = page.getByRole('link', { name: /^Your games/ });
   const { y } = (await games.boundingBox())!;
   playedSince(app, 3);
@@ -156,6 +156,12 @@ test('an answer of the Coach’s can be kept on the menu too', async ({ paired: 
   await expect(region.getByRole('heading', { name: 'You are working on' })).toBeVisible();
   await expect(region.getByRole('heading', { name: 'What to work on' })).toHaveCount(0);
   await expect(region.locator('.work .says')).toHaveText('Don’t run out of time');
+  // One question later it isn't asked to work on something else.
+  app.coach.script({ kind: 'reply', reply: { text: 'You leave pieces to be taken.', start: 'Safe moves' } });
+  await region.getByRole('textbox', { name: 'Your question' }).fill('What else goes wrong?');
+  await region.getByRole('button', { name: 'Ask the Coach' }).click();
+  await expect(region.locator('.start').getByRole('link', { name: /safe moves/i })).toBeVisible();
+  await expect(region.getByRole('button', { name: 'Yes, work on it' })).toHaveCount(0);
   await page.goto(app.url);
   await expect(line(page)).toHaveText('Don’t run out of time');
   // Nothing in the app practises it, so the line leads to how it goes.

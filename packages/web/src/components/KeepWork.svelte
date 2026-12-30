@@ -18,7 +18,7 @@
   const press = () => keptWork.keep(kept ? null : topic).then(() => (failed = false), () => (failed = true));
 </script>
 
-{#if keptWork.now !== undefined}
+{#if keptWork.now !== undefined && (quiet || kept || !keptWork.agreedHere)}
   <p class="keep">
     <span role="status" class:said={says}>{says}</span>
     <button type="button" class={kept ? 'link' : 'secondary'} onclick={press} disabled={api.state !== 'online'}>{kept ? 'Take it off the main menu' : 'Yes, work on it'}</button>

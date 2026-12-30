@@ -3,7 +3,7 @@ import { INITIAL_FEN, isValidFen, playLine, turnOf } from '@chess-coach/shared/c
 import { isBadGrade } from '@chess-coach/shared/grader';
 import type { CoachAsk, CoachRequest, ShownBoard } from '@chess-coach/shared/coach/types';
 import { AppError } from '../errors.ts';
-import { calendarDays, dayOf, gameLine, latelyLines, thisGame, wholeGame } from '../lately.ts';
+import { askedAbout, calendarDays, dayOf, gameLine, latelyLines, thisGame, wholeGame } from '../lately.ts';
 import { openingByMoves } from '../openings.ts';
 import { LEFT_LESSON } from '../counts.ts';
 import { withCoachDeadline } from '../coach/deadline.ts';
@@ -12,7 +12,7 @@ import { BoardTool, type BoardGame } from '../coach/board-tool.ts';
 import { GamesTool } from '../coach/games-tool.ts';
 import type { AskOptions } from '../coach/service.ts';
 import { ownersGame } from '../game-record.ts';
-import { aboutMove, everythingAbout, ownRow, ownRows, withGame, type OwnGame } from '../player-picture.ts';
+import { aboutMove, everythingAbout, ownRow, withGame, type OwnGame } from '../player-picture.ts';
 import { findGames, localDay, playingDay } from '../find-games.ts';
 import { findMoves } from '../find-moves.ts';
 import { findGame } from '../games.ts';
@@ -71,7 +71,7 @@ function boardFor(app: AppContext, asked: OwnGame | undefined, delta: RequestCon
   const rating = knownPlayerMaiaRating(app.db);
   let games: BoardGame[] | undefined;
   return new BoardTool({
-    games: () => games ??= withGame(ownRows(app.db, EVERY), asked).map((g) => ({
+    games: () => games ??= withGame(askedAbout(app, EVERY), asked).map((g) => ({
       id: g.id, startFen: g.start_fen, moves: g.moves.split(' '), side: g.player_side,
       days: [dayOf(g.played_at, now), ...calendarDays(g.played_at, now), localDay(g.played_at)],
       title: `Your game of ${calendarDays(g.played_at, now).at(-1)}`,
@@ -119,8 +119,8 @@ async function askOf(app: AppContext, req: CoachRequest, asked: OwnGame | undefi
   const game = typeof req.gameId === 'number' ? findGame(app.db, req.gameId) : undefined;
   if (game && (game.source === 'sample' || !ownersGame(getProfile(app.db), game))) ask.ownGame = false;
   else if (req.job === 'why' && ask.move && ask.playerSide === turnOf(ask.fen) && !ask.othersMoves && !ask.lessonFocus) ask.player = aboutMove(app, ask);
-  // Read beside a move that is no key moment, or in a second chance of this game.
-  const said = req.job === 'why' && game && !ask.shown && ask.move ? app.coach.saidOfTry(ask, ask.move.uci) : undefined;
+  // Read beside a move that is no key moment.
+  const said = req.job === 'why' && game && !ask.shown && ask.move ? app.coach.saidOf({ ...ask, job: 'review-move' }, ask.move.uci) : undefined;
   if (said) ask.shown = said;
   // Only for what somebody typed: with nothing to ask of it, it would only distract from the move.
   if (req.job === 'why' && req.question?.trim() && ask.ownGame !== false && !ask.lessonFocus) {
@@ -177,7 +177,7 @@ export const coachHandlers: HandlerMap<'coach.ask' | 'coach.prepare' | 'coach.ca
       // The desktop's Engine sees no Blunder: then there is nothing for the Coach to explain.
       if (req.job === 'live-coaching' && !(ask.move && isBadGrade(ask.move.grade))) throw new AppError('bad-request', 'The move is not a Blunder.');
       if (req.job === 'about-player' && !ask.question?.trim()) throw new AppError('bad-request', 'There is no question.');
-      if (req.job === 'try' && !ask.move) throw new AppError('bad-request', 'There is no move to explain.');
+      if (saidInPlay(req.job) && !ask.move) throw new AppError('bad-request', 'There is no move to explain.');
       signal.throwIfAborted();
       app.coach.assertProvider(provider);
       const said = req.job === 'about-player' ? app.coach.saidIn(req.threadId) : [];

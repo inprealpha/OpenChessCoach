@@ -2,7 +2,7 @@
 // and what is true and gives nothing away goes through. Most sentences are real Coach answers
 // (docs/research/kept-back-words.md).
 import { describe, expect, it } from 'vitest';
-import { INITIAL_FEN, otherSide, playUci, turnOf, uciToSan } from '../src/chess.ts';
+import { INITIAL_FEN, playUci, turnOf, uciToSan } from '../src/chess.ts';
 import { buildBrief, keptBack } from '../src/coach/brief.ts';
 import { guardReply } from '../src/coach/guard.ts';
 import type { CoachAsk } from '../src/coach/types.ts';
@@ -107,12 +107,22 @@ describe('what goes through', () => {
     const found = { ...start, job: 'lesson-turn' as const };
     expect(keptBack(found)).toEqual([]);
     expect(keptBack({ ...start, job: 'why' })).toEqual([]);
-    // A mistake of the opponent's, in a Review: nobody looks for the better move.
-    expect(keptBack({ ...start, playerSide: otherSide(turnOf(start.fen)) })).toEqual([]);
+    expect(keptBack({ ...start, job: 'review-move' })).toEqual([]);
     expect(said(found, 'e4 is the Lesson’s move.').text).toBe('e4 is the Lesson’s move.');
   });
 });
 
 it('the brief never holds the Lesson’s move sent for this check', () => {
   expect(JSON.stringify(buildBrief({ ask: lesson.bishopOut, profile }))).not.toMatch(/c1f4|Bf4|"answer"/);
+});
+
+describe('a piece that the words put where another one stands', () => {
+  // A real answer of the Coach's in a second chance.
+  const queen = { ...ask('r4rk1/p1p2ppp/1p2pb1q/5P2/4N3/1Q2B1P1/PP5P/3RK2R b K - 0 19', 'h6h5', 'e4f6', 'h6h3'), toFind: undefined };
+  it.each(['White’s pawn can take your e6 bishop.', 'White’s pawn attacks the bishop on e6.'])('drops the words, and the app says its own: %s', (text) => {
+    expect(said(queen, text)).toMatchObject({ text: '', stripped: ['text names a bishop on e6, where another piece stands'] });
+  });
+  it.each(['White’s pawn can take your e6 pawn.', 'White’s knight takes the bishop on f6.', 'The knight on f6 then gives check.', 'A bishop on e7 would be safer.'])('leaves what stands there, comes there or could: %s', (text) => {
+    expect(said(queen, text)).toMatchObject({ text, stripped: [] });
+  });
 });

@@ -73,6 +73,10 @@ export function newestRows(db: Db, most: number): Row[] {
   return all<Row>(db, `SELECT ${COLUMNS} FROM games WHERE source <> 'sample' ORDER BY played_at DESC, id DESC LIMIT ?`, most).filter((g) => ownersGame(profile, g));
 }
 
+/** The Player's finished games against the app since then, newest first. No count of how they play has them: the app can stop them at a mistake there. */
+export const againstApp = (db: Db, after: string): Row[] =>
+  all<Row>(db, `SELECT ${COLUMNS} FROM games WHERE source = 'engine' AND played_at > ? ORDER BY played_at DESC, id DESC`, after);
+
 /** The Player's games with the one they ask about, which can be a game against the computer. */
 export const withGame = (rows: Row[], game: Row | undefined): Row[] => (!game || rows.some((g) => g.id === game.id) ? rows : [game, ...rows]);
 

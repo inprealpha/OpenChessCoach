@@ -14,12 +14,14 @@
   import { onDestroy, tick, untrack } from 'svelte';
   import { candidatesFrom, type GradedMove } from '@chess-coach/shared/analysis';
   import { expecting } from '@chess-coach/shared/chance-answer';
-  import { INITIAL_FEN, legalMoves, otherSide, outcomeOfLine, playLine, playUci, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
+  import { canCheckmate, INITIAL_FEN, legalMoves, otherSide, outcomeOfLine, playLine, playUci, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
   import type { Analysis, Score } from '@chess-coach/shared/engine';
   import { isDecided } from '@chess-coach/shared/key-moments';
+  import { acceptsDraw } from '../lib/draw-offer.ts';
   import { goesAnyway, losesQueen } from '@chess-coach/shared/material-down';
-  import { GRADE_THRESHOLDS, GRADE_WORDS, isBadGrade, isSoundGrade, MATERIAL_FLOOR_CP, negateScore, onlyMissesAChance, scoreToCp, winningChances } from '@chess-coach/shared/grader';
+  import { GRADE_WORDS, isBadGrade, isSoundGrade, negateScore, onlyMissesAChance, scoreToCp } from '@chess-coach/shared/grader';
   import { besideYou, FULL_STRENGTH, isRatedOpponent, nearestOpponent, OPPONENT_RATINGS, opponentName, RATING_FOR_LEVEL, whyNextOpponent, type NextOpponent } from '@chess-coach/shared/opponent';
+  import { OUT_OF_TIME } from '@chess-coach/shared/move-times';
   import { numberedMoves } from '@chess-coach/shared/engine-lines';
   import type { OwnOpening, Somebody } from '@chess-coach/shared/own-openings';
   import { offeredOpponent, type LevelRecord } from '@chess-coach/shared/player-level';
@@ -36,6 +38,7 @@
   import ForksInGame from '../components/ForksInGame.svelte';
   import GameEnd from '../components/GameEnd.svelte';
   import PlanStepDone from '../components/PlanStepDone.svelte';
+  import PlayerClock from '../components/PlayerClock.svelte';
   import Piece from '../components/Piece.svelte';
   import Diagram from '../score/Diagram.svelte';
   import MoveList from '../components/MoveList.svelte';
@@ -44,6 +47,7 @@
   import Icon from '../score/Icon.svelte';
   import Mast from '../components/Mast.svelte';
   import VariationBar from '../components/VariationBar.svelte';
+  import WentHow from '../components/WentHow.svelte';
   import WinningChancesBar from '../components/WinningChancesBar.svelte';
   import { ending } from '../lib/ending.ts';
   import { api } from '../lib/api.svelte.ts';
@@ -74,7 +78,7 @@
   import { goesToo, ownMove, whatItAllows, whatWasExpected, whyRight } from '../score/reasons.ts';
   import { toYou } from '../lib/to-you.ts';
   import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
-  import { keptWork } from '../lib/work.svelte.ts';
+  import { keptWork, workInGame } from '../lib/work.svelte.ts';
   import { whatIsLeft } from '../lib/wrong-try.ts';
 
   /** How the Player stands in a position to play on from, and what is said of it. */
@@ -206,6 +210,11 @@
   let somebody = $state.raw<Somebody | null>(null);
   const opening = $derived(somebody ? undefined : ownHere.find((o) => o.name === openingNames[side]));
   const openingFen = $derived(opening && playLine(INITIAL_FEN, opening.moves).at(-1)?.fenAfter);
+  /** The two that people who lose on time play most. The last choice stands there next time. */
+  const CLOCKS = [{ name: '5 min + 3 sec a move', base: 300, increment: 3 }, { name: '10 min', base: 600, increment: 0 }];
+  let clockName = $state('');
+  void store.get<string>('clockInPlay').then((name) => { if (name && !clockName) clockName = name; });
+  const control = $derived(CLOCKS.find((c) => c.name === clockName));
   let wantsForks = $state(false);
   /** Only the model on this device can look for moves that bring a fork about. */
   const canPractiseForks = $derived(!from && !somebody && maiaOnDevice.ready && isRatedOpponent(strength));
@@ -250,6 +259,8 @@
   let flipped = $state(false);
   const orientation = $derived<Side>(game ? (flipped ? otherSide(game.playerSide) : game.playerSide) : 'white');
   const playerToMove = $derived(game !== null && !finished && !thinking && !awaitingChoice && turnOf(line.fen) === game.playerSide);
+  /** From the Player's second move, as on the chess sites. */
+  const timed = $derived(playerToMove && line.moves.length > 1);
   /** Away from the game's latest position during play: looking back, or trying the Player's own line from there. */
   const away = $derived(!finished && (look.active || variation.active));
   // Put the existing switch within reach on a phone. A take-back
@@ -422,7 +433,7 @@
       }
     }
     if (closed || game) return;
-    const started: Saved = { clientId: randomId(), playerSide: side, strength, moves: [], grades: [], live, startedAt: new Date().toISOString(), ...(opening ? { opening: { name: opening.name, replies: $state.snapshot(opening.replies) } } : {}), ...(somebody ? { like: { name: somebody.name, replies: somebody.plays[otherSide(side)] } } : {}), ...(wantsForks && canPractiseForks ? { forks: [] } : {}) };
+    const started: Saved = { clientId: randomId(), playerSide: side, strength, moves: [], grades: [], live, startedAt: new Date().toISOString(), ...(opening ? { opening: { name: opening.name, replies: $state.snapshot(opening.replies) } } : {}), ...(somebody ? { like: { name: somebody.name, replies: somebody.plays[otherSide(side)] } } : {}), ...(wantsForks && canPractiseForks ? { forks: [] } : {}), ...(control && !from ? { clock: { base: control.base, increment: control.increment, left: control.base * 1000 } } : {}) };
     if (from) {
       await slot.write(undefined).catch(() => undefined);
       // A game that can't be written stays with the slot, and its screen offers to try again.
@@ -537,8 +548,10 @@
     if (finished || away) return explore(uci);
     if (!game || !playerToMove) return;
     const ply = line.moves.length + 1;
+    const onClock = timed;
     const m = line.play(uci);
     if (!m) return;
+    if (game.clock && onClock) game.clock.left += game.clock.increment * 1000;
     clearHint();
     // A Hint and the move missed were about positions that are gone now.
     coach.fold();
@@ -742,6 +755,8 @@
     const grade = game?.grades[i];
     return grade && isBadGrade(grade) && !game?.decided?.[i] && !game?.looks?.some((l) => l.position === m.fenBefore && (l.told || l.takenBack));
   }) ? saved.id : null);
+
+  workInGame.follow(() => (finished && saved && typeof saved === 'object' ? saved.id : 0));
 
   /** What is kept about the move the offer is about. */
   function keepLook(m: PlayedMove, offer: NonNullable<Saved['offer']>, what: Pick<BlunderLook, 'takenBack' | 'told'>): void {
@@ -996,6 +1011,14 @@
     if (focusLost) (retrySave ?? screen?.querySelector<HTMLElement>('.action-bar a.primary') ?? endActions?.querySelector<HTMLElement>('a, button'))?.focus({ preventScroll: true });
   }
 
+  /** Their time ran out: lost, unless the opponent has too little left to checkmate. */
+  async function outOfTime(): Promise<void> {
+    if (!game || !timed) return;
+    const opponent = otherSide(game.playerSide);
+    if (canCheckmate(line.fen, opponent)) await finish(opponent === 'white' ? '1-0' : '0-1', OUT_OF_TIME.lost);
+    else await finish('1/2-1/2', OUT_OF_TIME.drawn);
+  }
+
   /** New game is safe as soon as the queue commits. A late answer only
    * belongs to the game that asked, even if its successor is already on screen. */
   async function save(): Promise<void> {
@@ -1048,7 +1071,7 @@
       const top = a.lines[0];
       // The score is from the side to move; turn it to the Engine's view.
       const score = top ? (turnOf(line.fen) === game.playerSide ? negateScore(top.score) : top.score) : { cp: 0 };
-      if (acceptsDraw(score, line.moves.length)) await finish('1/2-1/2', 'draw agreed');
+      if (acceptsDraw(score, line.fen, game.playerSide, line.moves.length)) await finish('1/2-1/2', 'draw agreed');
       else {
         notice = 'The Engine declines the draw.';
         // The menu went with its item: the game goes on from the board.
@@ -1057,16 +1080,6 @@
     } finally {
       if (game === playing) thinking = false;
     }
-  }
-
-  /**
-   * The Engine agrees a draw as a person would: when it is a piece or more behind (the Grader's
-   * material floor) or facing mate, or from move 20 in a level game, where neither side is an
-   * Inaccuracy's worth of winning chances ahead. A small edge in the opening is no reason to stop.
-   */
-  function acceptsDraw(engineScore: Score, plies: number): boolean {
-    if (scoreToCp(engineScore) <= -MATERIAL_FLOOR_CP) return true;
-    return plies >= 40 && Math.abs(winningChances(engineScore)) < GRADE_THRESHOLDS.Inaccuracy;
   }
 
   /** New game in the middle of a game asks first, like Resign; otherwise it starts over at once. */
@@ -1160,6 +1173,8 @@
 
   const won = (g: Saved): boolean => g.result === (g.playerSide === 'white' ? '1-0' : '0-1');
   function resultText(g: Saved): string {
+    if (g.termination === OUT_OF_TIME.lost) return 'Your time ran out. The Engine won.';
+    if (g.termination === OUT_OF_TIME.drawn) return 'Your time ran out. It’s a draw, as the Engine has too little left to checkmate you.';
     if (g.result === '1/2-1/2') return g.termination === 'draw agreed' ? 'Draw agreed.' : `Draw by ${g.termination}.`;
     return `${won(g) ? `You won${g.from?.letGo ? ' this time,' : ''}` : 'The Engine won'} by ${g.termination}.`;
   }
@@ -1204,6 +1219,7 @@
         {:else}<p class="head-line">You play {SIDE_NAMES[game!.playerSide]} · <span>{plays}</span></p>{/if}
       {/snippet}
       {#snippet tools()}
+        {#if game?.clock && !finished}<PlayerClock bind:clock={game.clock} running={timed} stopped={awaitingChoice} onout={outOfTime} />{/if}
         {#if finished && variation.active}<VariationBar place="header" back="Undo" label="Back to the game" onback={leaveLine} />{/if}
       {/snippet}
     </Mast>
@@ -1268,6 +1284,18 @@
         <p class="opponent muted" role="status">{#if whyThisOne}<strong>{whyThisOne}</strong>{/if}{whyThisOne ? ' ' : ''}{opponentNote}{ownRating === null || whyThisOne || !isRatedOpponent(strength) ? '' : ` ${besideYou(ownRating, strength)}`}</p>
         {#if !from && !askWho}{@render who()}{/if}
       </fieldset>
+      {#if !from}
+        <div class="own-opening">
+          <label>
+            Your clock
+            <select bind:value={clockName} onchange={() => void store.set('clockInPlay', clockName)}>
+              <option value="">None</option>
+              {#each CLOCKS as c (c.name)}<option value={c.name}>{c.name}</option>{/each}
+            </select>
+          </label>
+          {#if control}<p class="muted">It stops when the game stops at a mistake, and when you leave. Your opponent answers almost at once, so it has none.</p>{/if}
+        </div>
+      {/if}
       {#if canPractiseForks}
         <label class="practise">
           <input type="checkbox" bind:checked={wantsForks} />
@@ -1345,7 +1373,6 @@
             <div class="live" role="status" aria-live="polite" aria-label="Game status">
               {#if game.result}
                 <GameEnd headline={resultText(game)} moves={Math.ceil(game.moves.length / 2)} grades={game.grades} {takenBack} />
-                <PlanStepDone />
               {:else if asking}
                 <p class="turn"><strong>{game.offer?.asks?.takes ? takeNow(SIDE_NAMES[otherSide(game.playerSide)]) : `What does ${SIDE_NAMES[otherSide(game.playerSide)]} play now?`}</strong></p>
                 <p>{game.offer?.san} {game.offer?.grade === 'Blunder' ? 'is a Blunder' : 'loses your queen'}. Play {SIDE_NAMES[otherSide(game.playerSide)]}’s best answer on the board.</p>
@@ -1397,6 +1424,14 @@
                   <button type="button" class="secondary" disabled={!saved || saveFailed} onclick={askNewGame}>New game</button>
                 {/if}
               </div>
+              {#if keptWork.shown}
+                <div class="work" aria-live="polite">
+                  <WentHow topic={keptWork.shown.topic} work={workInGame.now} uncounted>
+                    {#snippet link(ply, move, stop)}<span class="with-stop"><button type="button" class="link" onclick={() => pickMove(ply)}>{move}</button>{stop}</span>{/snippet}
+                  </WentHow>
+                </div>
+              {/if}
+              <PlanStepDone />
               {#if game.forks}<ForksInGame forks={game.forks} moves={line.moves} grades={game.grades} onshow={pickMove} />{/if}
             {/if}
           </div>
@@ -1577,6 +1612,9 @@
   .engine-game .side .said > :global(.coach:not(.reading) .entry) { line-height: 1.45; }
   .said > :global(.coach .log > :is(.earlier, .from-player)) { display: none; }
   .game-status.ended, .game-status.ended > .live { gap: 0.55rem; }
+  .work { margin-top: 0.75rem; }
+  .with-stop { white-space: nowrap; }
+  .work .link { padding: 6px 0; border: 0; background: none; font: inherit; color: var(--accent); text-decoration: underline; text-underline-offset: .15em; }
   .end-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.3rem; }
   /* While the game waits on this device, the note takes Review this game's place beside New game,
      so the card is no taller than when it is saved. */

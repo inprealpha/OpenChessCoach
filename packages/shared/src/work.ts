@@ -50,6 +50,9 @@ export const PRACTISE: Partial<Record<PlayTopic, Start>> = {
  */
 export const TOOK_NOTHING = 'they took nothing you left hanging while the game was still open';
 
+/** Beside how a game against the app went: a Player had practised their goal in one, and the menu still waited for their next game. */
+export const UNCOUNTED = 'Games against the app aren’t counted, as the app can stop you at a mistake.';
+
 export interface WorkSoFar {
   topic: PlayTopic;
   /** "3 games since: you lost a piece you left hanging in 1." */
@@ -100,12 +103,32 @@ export const lostSays = ({ of, times, biggest }: LostPieces): string =>
 /** What the Review of a game has to say about the piece of work. */
 export interface WorkIn {
   topic: PlayTopic;
-  /** How a game went that was played since they agreed: "left nothing to be taken". Before that, it is still a question. */
+  /** How a game went that was played since they agreed: "left nothing to be taken" (`wentSays`). Before that, it is still a question. */
   went?: string;
   /** Where it went wrong in this game: two at most, the ones that lost the most. */
-  moves: { ply: number; move: string; role?: Role }[];
+  moves: { ply: number; move: string; role?: Role; /** Not among the game's moves: the app stopped there. */ takenBack?: true }[];
+  /** A game against the app. */
+  uncounted?: true;
   /** The biggest piece lost the same way in another game. */
   before: LostPiece | null;
   /** What it comes to in all their games, where there is no such piece to name. */
   costs: string;
+}
+
+/**
+ * How a game went: "you left your queen to be taken with 3. Qg4.", in parts, so that a screen links each move that is on its
+ * board. By the piece: of "you left something: 3. Qg4 (taken back)" six of six readers asked what was left, and most took "taken back" for a recapture.
+ */
+export function wentSays({ topic, went, moves }: Pick<WorkIn, 'topic' | 'went' | 'moves'>): { text: string; move?: { ply: number; onBoard: boolean } }[] {
+  if (!went) return [];
+  const pieces = topic === 'taken' && moves.length > 0;
+  return [
+    { text: `you ${pieces ? 'left' : `${went}${moves.length ? ':' : ''}`}` },
+    ...moves.flatMap((m, i) => [
+      { text: `${i ? ' and' : ''} ${pieces ? `${m.role ? `your ${m.role}` : 'something'}${i ? '' : ' to be taken'} with ` : ''}` },
+      { text: m.move, move: { ply: m.ply, onBoard: !m.takenBack } },
+      ...(m.takenBack ? [{ text: ' (you took the move back)' }] : []),
+    ]),
+    { text: '.' },
+  ];
 }

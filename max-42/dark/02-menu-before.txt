@@ -1,0 +1,76 @@
+Application [0 0 440 956] Safari
+Other [0 0 440 956] SafariWindow?View=Narrow&BarsKeptMinimized=false&UUID=767F94FB-2084-440B-B3F4-18362B6C71CE&UsingLoweredBar=true&IsSecure=false&IsTabBarAvailable=true
+Other [0 0 440 956] TabDocument?IsLoadedUsingDesktopUserAgent=false&InReaderMode=false&UUID=CED77894-29FC-4486-A48D-9504215EDDC7&IsPrivate=false&IsPageLoaded=true&WebViewProcessID=27109
+WebView [0 0 440 956] WebView
+Other [0 62 440 999] OpenChessCoach
+Other [0 62 440 48] banner
+Link [49 72 165 26] OpenChessCoach
+StaticText [49 72 165 26] OpenChessCoach
+Other [334 76 14 19] Connection, application status
+StaticText [348 76 117 18] Desktop connected
+Link [348 63 44 45] How you play: Player Profile
+Link [392 63 44 45] Settings
+Other [0 110 440 950] main
+Other [18 110 405 950] Main menu, navigation
+Other [18 110 405 235] SECOND CHANCE, region
+Other [212 129 210 17] SECOND CHANCE = 2
+StaticText [212 129 101 17] SECOND CHANCE
+StaticText [212 217 86 18] White to play
+StaticText [212 149 182 66] Your game against Them
+Link [238 292 132 20] Choose your move
+StaticText [238 292 132 20] Choose your move
+Other [18 344 2 3] Main menu = 1
+StaticText [18 332 102 26] Main menu = 1
+Link [18 353 222 39] You are working on: They moved: what can they take, now and after your move? Practise Safe moves
+Link [18 353 222 39] You are working on: They moved: what can they take, now and after your move? Practise Safe moves
+StaticText [18 353 222 39] You are working on: They moved: what can they take, now and after your move? Practise Safe moves = They moved: what can they take, now and after your move?
+Link [363 363 59 19] Progress: How you play
+StaticText [363 363 59 19] Progress: How you play = Progress
+StaticText [18 400 377 37] You are working on this. After your next games it says here how it went.
+Link [18 462 405 77] Second chances This one, then done for today.
+Link [68 477 152 26] Second chances = 2
+StaticText [68 477 152 26] Second chances
+StaticText [68 505 193 19] This one, then done for today.
+Link [18 539 405 77] Ask about your play An idea about your play? See if it’s true.
+Link [68 554 181 26] Ask about your play = 2
+StaticText [68 554 181 26] Ask about your play
+StaticText [68 582 254 19] An idea about your play? See if it’s true.
+Link [18 616 405 77] Lessons Next: Spot the threat.
+Link [68 631 77 26] Lessons = 2
+StaticText [68 631 77 26] Lessons
+StaticText [68 659 137 19] Next: Spot the threat.
+Link [18 693 405 77] Puzzles Find the move in a real game.
+Link [68 708 72 26] Puzzles = 2
+StaticText [68 708 72 26] Puzzles
+StaticText [68 736 189 19] Find the move in a real game.
+Link [18 770 405 77] Play a game At your level, or like somebody you know.
+Link [68 785 109 26] Play a game = 2
+StaticText [68 785 109 26] Play a game
+StaticText [68 813 268 19] At your level, or like somebody you know.
+Link [18 847 405 77] Your games 61 games so far.
+Link [68 862 109 26] Your games = 2
+StaticText [68 862 109 26] Your games
+StaticText [68 890 109 19] 61 games so far.
+Other [18 943 405 26] Latest game = 2
+StaticText [18 943 112 26] Latest game
+Link [18 975 405 65] Them Won with Black · King's Pawn Game: Wayward Queen Attack Review
+Link [18 983 46 21] Them
+StaticText [18 983 46 21] Them
+StaticText [18 1008 312 20] Won with Black · King's Pawn Game: Wayward Queen Attack
+StaticText [343 994 55 21] Review
+Other [18 344 405 10] application status
+Other [18 1059 2 2] application status
+Image [-120 814 680 284] AdditionalDimmingOverlay
+Other [407 62 30 832] Vertical scroll bar, 2 pages = 0%
+Other [62 923 316 30] Horizontal scroll bar, 1 page = 0%
+Other [407 62 30 832] Vertical scroll bar, 2 pages = 0%
+Other [62 923 316 30] Horizontal scroll bar, 1 page = 0%
+Other [62 923 316 30] Horizontal scroll bar, 1 page = 0%
+Other [62 923 316 30] Horizontal scroll bar, 1 page = 0%
+Other [0 0 440 956] CapsuleViewController
+Button [34 874 48 48] Back
+Other [90 874 260 48] CapsuleNavigationBar?isSelected=true&isDistractionControlOverlayUp=false
+Button [94 878 40 40] Page Menu
+TextField [169 888 102 21] Address = ‎192.168.64.8
+Button [319 887 19 22] refresh
+Button [358 874 48 48] More

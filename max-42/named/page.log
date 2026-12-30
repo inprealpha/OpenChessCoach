@@ -1,0 +1,101 @@
+1798649658983 popstate #/second-chances ua=false
+1798649658984 hashchange #/second-chances
+1798649658985 hold 
+1798649658987 frame {"at":"#/second-chances","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":361}
+1798649659281 hold-over 
+1798649659294 gap 307ms
+1798649659294 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"0,44 440","pieces":27,"ghost":0,"vv":"440x796+0","conn":"conn online","text":600}
+1798649661915 gap 2461ms
+1798649662379 gap 123ms
+1798649663210 >>> FILM found
+1798649663711 >>> rolling
+1798649663944 gap 152ms
+1798649664997 pointerdown BUTTON|a3, white pawn @28,347
+1798649665040 pointerup BUTTON|a3, white pawn @28,347
+1798649665044 click BUTTON|a3, white pawn @28,347
+1798649665055 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"0,44 440","pieces":27,"ghost":0,"vv":"440x796+0","conn":"conn online","text":649}
+1798649665512 gap 173ms
+1798649666442 gap 141ms
+1798649666809 pointerdown BUTTON|b4, black bishop @83,292
+1798649666873 pointerup BUTTON|b4, black bishop @83,292
+1798649666874 click BUTTON|b4, black bishop @83,292
+1798649666897 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"0,44 440","pieces":26,"ghost":0,"vv":"440x796+0","conn":"conn online","text":616}
+1798649667307 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"0,44 440","pieces":26,"ghost":0,"vv":"440x796+0","conn":"conn online","text":792}
+1798649673353 >>> END found
+1798649677802 gap 165ms
+1798649678445 >>> FILM open
+1798649679199 >>> rolling
+1798649679201 >>> tap /^(Ask|Say) why$/
+1798649679467 gap 152ms
+1798649680449 gap 168ms
+1798649680944 pointerdown BUTTON|Say why @68,766
+1798649681005 pointerup BUTTON|Say why @68,766
+1798649681018 click BUTTON|Say why @68,766
+1798649681489 gap 520ms
+1798649681501 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"0,44 440","pieces":26,"ghost":0,"vv":"440x796+0","conn":"conn online","text":448}
+1798649683197 gap 1707ms
+1798649683301 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"120,44 200","pieces":26,"ghost":0,"vv":"440x476+0","conn":"conn online","text":448}
+1798649685688 >>> END open
+1798649687370 gap 354ms
+1798649688574 >>> FILM named
+1798649689376 >>> rolling
+1798649689723 gap 188ms
+1798649690693 >>> box
+1798649691000 gap 161ms
+1798649691560 pointerdown INPUT| @190,445
+1798649691624 pointerup INPUT| @190,445
+1798649691637 click INPUT| @190,445
+1798649692503 gap 360ms
+1798649693312 >>> type
+1798649693448 gap 130ms
+1798649694333 click BUTTON|Ask the Coach why @401,444
+1798649694418 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"0,44 440","pieces":28,"ghost":0,"vv":"440x476+0","conn":"conn online","text":490}
+1798649694987 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"0,44 440","pieces":28,"ghost":0,"vv":"440x796+0","conn":"conn online","text":490}
+1798649695495 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"0,44 440","pieces":28,"ghost":0,"vv":"440x796+0","conn":"conn online","text":542}
+1798649695773 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"0,44 440","pieces":28,"ghost":0,"vv":"440x796+0","conn":"conn online","text":551}
+1798649695870 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"0,44 440","pieces":28,"ghost":0,"vv":"440x796+0","conn":"conn online","text":581}
+1798649696184 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"0,44 440","pieces":28,"ghost":0,"vv":"440x796+0","conn":"conn online","text":685}
+1798649699789 gap 301ms
+1798649706354 >>> END named
+1798649711442 >>> FILM later
+1798649712091 >>> rolling
+1798649712764 >>> box
+1798649713419 pointerdown INPUT| @190,764
+1798649713473 pointerup INPUT| @190,764
+1798649713531 click INPUT| @190,764
+1798649713935 gap 399ms
+1798649713936 frame {"at":"#/second-chances","h1":"Second chances","top":-317,"y":320,"board":"120,-276 200","pieces":28,"ghost":0,"vv":"440x476+320","conn":"conn online","text":685}
+1798649713986 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"120,44 200","pieces":28,"ghost":0,"vv":"440x476+0","conn":"conn online","text":685}
+1798649715171 >>> type
+1798649715775 click BUTTON|Ask the Coach why @401,444
+1798649715839 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"0,44 440","pieces":25,"ghost":0,"vv":"440x476+0","conn":"conn online","text":470}
+1798649716158 gap 319ms
+1798649716351 gap 193ms
+1798649716379 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"0,44 440","pieces":25,"ghost":0,"vv":"440x796+0","conn":"conn online","text":470}
+1798649717002 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"0,44 440","pieces":25,"ghost":0,"vv":"440x796+0","conn":"conn online","text":522}
+1798649717414 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"0,44 440","pieces":25,"ghost":0,"vv":"440x796+0","conn":"conn online","text":500}
+1798649717710 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"0,44 440","pieces":25,"ghost":0,"vv":"440x796+0","conn":"conn online","text":637}
+1798649722849 >>> END later
+1798649725346 >>> FILM close
+1798649725843 >>> rolling
+1798649725848 >>> tap Close question
+1798649727662 pointerdown path|Close question @418,511
+1798649727720 pointerup path|Close question @418,511
+1798649727730 click path|Close question @418,511
+1798649727783 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"0,44 440","pieces":25,"ghost":0,"vv":"440x796+0","conn":"conn online","text":756}
+1798649727931 gap 148ms
+1798649730002 >>> tap /^Previous move$/
+1798649732904 >>> tap /^Next move$/
+1798649731444 pointerdown path|Previous move @161,766
+1798649731512 pointerup path|Previous move @161,766
+1798649731515 click path|Previous move @161,766
+1798649731550 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"0,44 440","pieces":25,"ghost":0,"vv":"440x796+0","conn":"conn online","text":767}
+1798649733328 gap 1778ms
+1798649733625 gap 162ms
+1798649734315 gap 122ms
+1798649734713 pointerdown path|Next move @221,766
+1798649734783 pointerup path|Next move @221,766
+1798649734787 click path|Next move @221,766
+1798649734814 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"0,44 440","pieces":25,"ghost":0,"vv":"440x796+0","conn":"conn online","text":745}
+1798649737966 >>> END close
+1798649740033 gap 152ms

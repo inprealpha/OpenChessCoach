@@ -27,14 +27,25 @@ interface Rated {
 }
 
 /** One rating for each site and time control: the linked username's, or else whoever has the most games there. */
-export function ratingStories(db: Db): RatingStory[] {
+function ownRated(db: Db): Rated[] {
   const username = getProfile(db).ratingSource?.username.trim().toLowerCase();
   const shown = new Map<string, Rated>();
   for (const r of ratedGames(db)) {
     const other = shown.get(ratingName(r.of));
     if (!other || r.name === username || (other.name !== username && r.games.length > other.games.length)) shown.set(ratingName(r.of), r);
   }
-  return inRatingOrder([...shown.values()].flatMap(({ of, games }) => ratingStory(of, games) ?? []));
+  return [...shown.values()];
+}
+export const ratingStories = (db: Db): RatingStory[] => inRatingOrder(ownRated(db).flatMap(({ of, games }) => ratingStory(of, games) ?? []));
+
+/** How each rating moved since a day, the most played first: what it was then, and the story of the games since. */
+export function ratingsSince(db: Db, at: number): { from: number; games: number; story: RatingStory }[] {
+  return ownRated(db).flatMap(({ of, games }) => {
+    const since = games.filter((g) => g.at > at);
+    const then = games[games.length - since.length - 1];
+    const story = then && since.length ? ratingStory(of, [then, ...since]) : null;
+    return story ? [{ from: then!.rating, games: since.length, story }] : [];
+  }).sort((a, b) => b.games - a.games);
 }
 
 /** Rated games that say what the Player plays now. */

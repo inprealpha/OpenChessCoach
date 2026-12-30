@@ -6,7 +6,7 @@ import type { Did, Idea, IdeaSeen } from './ideas.ts';
 import { answerTopic, changeIn, luckApart, PLAY_TOPICS, TRAITS, typicallyFound, type Change, type LookedGame, type PlayAnswer, type PlayRecord, type PlayTopic } from './traits.ts';
 import { clockSays, leavingSays, type PlayerClock } from './move-times.ts';
 import { lostSays, WORK, type LostPieces } from './work.ts';
-import { ratingName, type RatingStory } from './rating.ts';
+import { RATING, ratingName, type RatingStory } from './rating.ts';
 
 /** One time the Player had a position in a game, with their move there. */
 export interface Visit {
@@ -245,14 +245,13 @@ export function workOn({ traits, agreed, looking }: Pick<PlayerPicture, 'traits'
 export const ideaLine = (i: IdeaRecord): string => `${LISTED_IDEAS[i.idea as ListedIdea]}: ${ideaSays(i)}`;
 
 const VERDICT = { more: 'weak at', less: 'good at', no: 'like other players', unsure: 'not settled' } as const;
-const RATING = { up: 'Getting better', down: 'Slipped', same: 'No clear change' } as const;
 /** What the counts beside other players leave out, for somebody who plays it: next to the number of games it would look like a mistake. */
 export const withoutBullet = ({ kinds }: PlayerClock): string => (kinds.some((k) => k.looked && /bullet$/.test(k.name)) ? 'Your bullet games aren’t compared with other players’.' : '');
 
 /** How many repeated positions the Coach hears of, of each kind. */
 const TOLD_REPEATS = 3;
 
-const dayInFull = (at: string) => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+export const dayInFull = (at: string) => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 
 /** When they last had a repeated decision, for the Coach to name the games by. */
 function lastDays({ last, right, moves, positions }: Repeat): string {
@@ -275,7 +274,7 @@ const reasons = (t: Trait) => [t.costs, ...t.because].filter(Boolean).join(' ');
 export const traitSays = (t: Trait): string | undefined => (t.verdict === 'few' ? undefined : `${TRAITS[t.topic]}: ${VERDICT[t.verdict]}. ${reasons(t)}`);
 
 /** Everything the app has counted about the Player, a sentence or two each, for a question about themselves. What matters most comes first: a brief that is too long loses its end. */
-export function pictureLines(picture: PlayerPicture, ratings: readonly RatingStory[] = []): string[] {
+export function pictureLines(picture: PlayerPicture, ratings: readonly RatingStory[] = [], began: readonly string[] = []): string[] {
   const { traits, repeats, ideas, forks, games, clock } = picture;
   const work = workOn(picture);
   const kinds = clock.kinds.filter((k) => k.looked);
@@ -284,6 +283,7 @@ export function pictureLines(picture: PlayerPicture, ratings: readonly RatingSto
   const traitLines = (...verdicts: (keyof typeof VERDICT)[]) => verdicts.flatMap((v) => traits.filter((t) => t.verdict === v).map((t) => `${TRAITS[t.topic]}: ${VERDICT[v]}.${t === work?.trait ? '' : ` ${reasons(t)}`}`));
   return [
     ...(work ? [`What to work on: ${work.says}${work.says.endsWith('?') ? '' : '.'} ${reasons(work.trait)}${work.trait.topic === 'taken' && picture.lost ? ` ${lostSays(picture.lost)}` : ''}`.trim()] : []),
+    ...began,
     ...ratings.map(ratingLine),
     `Counted in the Player's last ${count(games, 'game')}${kinds.length ? ` (${kinds.map((k) => `${k.looked} ${k.name}`).join(', ')})` : ''}. ${withoutBullet(clock)}`.trim(),
     ...traits.flatMap(({ topic, change }) => (change ? [`${TRAITS[topic]}: ${change.better ? 'better' : 'worse'} than before. ${change.says}`] : [])),

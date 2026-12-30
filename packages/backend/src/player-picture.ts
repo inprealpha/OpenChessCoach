@@ -21,6 +21,7 @@ import { getGame } from './games.ts';
 import type { AppContext } from './handlers/index.ts';
 import { openingByMoves, openingName } from './openings.ts';
 import { getProfile } from './profile.ts';
+import { sinceTheyBegan } from './began.ts';
 import { ratingStories } from './rating.ts';
 import { chancesFirst, copiesOf, oneToTry, reachOf, save, toTry } from './second-chances.ts';
 import { keptIn, lostLately } from './work.ts';
@@ -263,7 +264,7 @@ function bestMoves(looked: readonly Looked[]): Seen[] {
 export async function startLooking(app: AppContext): Promise<void> {
   await readGames(app);
   const rows = ownRows(app.db);
-  lookSoon(app, rows, () => returning(lookedGames(app.db, rows), checkedMoves(app.db)));
+  lookSoon(app, rows, () => decisions(app.db, rows, checkedMoves(app.db)));
 }
 
 export function pictureOf(app: AppContext): PlayerPicture {
@@ -271,9 +272,9 @@ export function pictureOf(app: AppContext): PlayerPicture {
   const rows = ownRows(db);
   const looked = lookedGames(db, rows);
   const checked = checkedMoves(db);
-  const again = returning(looked, checked);
+  const again = decisions(db, rows, checked);
   const looking = lookSoon(app, rows, () => again);
-  const known = repeats(again, checked);
+  const known = repeats(again, checked, rows);
   const due = toTry(app, new Set(known.flatMap((r) => r.positions)));
   const turns = new Map(looked.map((g) => [g.row.id, g]));
   /** The newest position Second chances can ask where the Player went wrong in this way. */
@@ -325,7 +326,7 @@ export async function readGames({ db }: AppContext): Promise<void> {
 // ---------- For the Coach ----------
 
 /** Everything counted about the Player, for a question about themselves. */
-export const everythingAbout = (app: AppContext): string[] => pictureLines(pictureOf(app), ratingStories(app.db));
+export const everythingAbout = (app: AppContext): string[] => pictureLines(pictureOf(app), ratingStories(app.db), sinceTheyBegan(app));
 
 /** With fewer chances at an idea, how the Player does with it says too little to bring up beside a move. */
 const CHANCES_BESIDE_A_MOVE = 10;
@@ -337,7 +338,7 @@ export function aboutMove({ db }: AppContext, ask: Pick<CoachAsk, 'fen' | 'move'
   const looked = lookedGames(db, rows);
   const position = positionKey(ask.fen);
   const checked = checkedMoves(db);
-  const here = repeats(returning(looked, checked), checked).find((r) => r.positions.includes(position));
+  const here = repeats(decisions(db, rows, checked), checked, rows).find((r) => r.positions.includes(position));
   const [best, reply] = [ask.candidates[0], ask.replies?.[0]];
   const after = playUci(ask.fen, ask.move.uci)?.fenAfter;
   const ideas = [best && ideaOf(ask.fen, best.pv, best.score), after && reply && ideaOf(after, reply.pv, reply.score)];
@@ -427,8 +428,15 @@ function returning(looked: readonly Looked[], checked: Checked): Decision[] {
   });
 }
 
+/**
+ * From every game looked through, not only the newest: whoever plays 300 games in a month had got over a mistake by the tenth
+ * day, and by the thirtieth the app no longer knew that they had ever made it.
+ */
+const decisions = (db: Db, rows: readonly Row[], checked: Checked): Decision[] => returning(lookedGames(db, rows, RESULT_GAMES), checked);
+
 /** The decisions the Player keeps getting wrong and those they got over, those that cost the most in all first. Only what the full search has confirmed. */
-function repeats(again: readonly Decision[], checked: Checked): Omit<Repeat, 'tryIt'>[] {
+function repeats(again: readonly Decision[], checked: Checked, rows: readonly Row[]): Omit<Repeat, 'tryIt'>[] {
+  const newest = new Set(rows.slice(0, LOOK_GAMES).map((g) => g.id));
   return again.flatMap((decision) => {
     // Those still to be looked at are left out, not the whole entry: it came and went while new games were looked through.
     const visits = decision.visits.filter((v) => checked.has(at(v.position, v.uci)));
@@ -436,6 +444,8 @@ function repeats(again: readonly Decision[], checked: Checked): Omit<Repeat, 'tr
     if (!state) return [];
     const wrong = visits.filter((v) => v.wrong).toReversed();
     const [last] = wrong as [Met];
+    // An old mistake that never came up again doesn't keep happening.
+    if (state === 'again' && !newest.has(last.gameId)) return [];
     const to = (v: Met, ply = v.ply) => v.row.moves.split(' ').slice(0, ply);
     const label = (v: Met, ply = v.ply) => labelOf(v.row.start_fen, to(v, ply));
     // The newest mistake's position first.
@@ -461,11 +471,11 @@ function repeats(again: readonly Decision[], checked: Checked): Omit<Repeat, 'tr
 /** Has the search that counts look at every move that says whether the Player keeps getting a decision wrong, and keeps their newest mistake in each position to be played again. */
 async function checkReturning(app: AppContext): Promise<void> {
   const { db, desktopEngine, stopping } = app;
-  const looked = lookedGames(db, ownRows(db));
+  const rows = ownRows(db);
   // What it finds can bring two positions together or take them apart, and so ask for more.
   for (;;) {
     const checked = checkedMoves(db);
-    const next = new Map(returning(looked, checked).flatMap((d) => d.unchecked.toReversed()).map((u) => [at(u.visit.position, u.uci), u]));
+    const next = new Map(decisions(db, rows, checked).flatMap((d) => d.unchecked.toReversed()).map((u) => [at(u.visit.position, u.uci), u]));
     if (!next.size) return;
     for (const { visit, uci } of next.values()) {
       const game = getGame(db, visit.gameId);

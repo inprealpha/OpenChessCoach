@@ -266,6 +266,23 @@ it('knows a mistake the Player keeps making and one they got over, and offers th
   expect(app.coach.lastBrief).not.toHaveProperty('player');
 });
 
+it('still knows what the Player got over 300 games later, and no longer says that an old mistake keeps happening', async () => {
+  const wrong = { side: 'black' as const, moves: '1. e4 e5 2. Qh5 g6 3. Qxe5+ Qe7' };
+  const right = (last: string) => ({ side: 'black' as const, moves: `1. e4 e5 2. Qh5 Nc6 3. ${last}` });
+  const queen = { side: 'white' as const, moves: '1. e4 d5 2. exd5 Qxd5 3. Qg4 Bxg4' };
+  const { app, c } = await withOpenings([wrong, queen, wrong, right('Bc4 g6'), queen, right('Nc3 Nf6'), right('d3 Nf6'), queen]);
+  await c.request('play.picture', {});
+  await lookIdle(app.app.context);
+  const states = async () => (await c.request('play.picture', {})).repeats.map((r) => r.state);
+  expect(await states()).toEqual(['again', 'over']);
+  const { db } = app.app;
+  const game = db.prepare(`INSERT INTO games (kind, source, source_id, pgn, start_fen, moves, white, black, player_side, result, opening, played_at, imported_at)
+    SELECT kind, source, ?, pgn, start_fen, 'd2d4 d7d5', white, black, player_side, result, opening, ?, imported_at FROM games LIMIT 1`);
+  const turns = db.prepare("INSERT INTO game_turns (game_id, turns, ideas) VALUES (?, '[]', '[]')");
+  for (let i = 0; i < 300; i++) turns.run(game.run(`later${i}`, new Date(Date.UTC(2027, 0, 1) + i * 3_600_000).toISOString()).lastInsertRowid);
+  expect(await states()).toEqual(['over']);
+});
+
 it('sees one decision in positions that hardly differ, and asks the second one only when the first is no longer fresh', async () => {
   // The queen goes to g4 again, where the bishop takes it, whatever the pawns on the edge do.
   const plain = { side: 'white' as const, moves: '1. e4 d5 2. exd5 Qxd5 3. Qg4 Bxg4' };

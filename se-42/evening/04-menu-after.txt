@@ -1,0 +1,80 @@
+Application [0 0 375 667] Safari
+Other [0 0 375 667] SafariWindow?View=Narrow&BarsKeptMinimized=false&UUID=3872C600-7FD3-4B27-806D-5F5B36B44039&UsingLoweredBar=true&IsSecure=false&IsTabBarAvailable=false
+Other [0 0 375 667] TabDocument?IsLoadedUsingDesktopUserAgent=false&InReaderMode=false&UUID=202CAA60-C475-40AC-8D00-0B02513B8916&IsPrivate=false&IsPageLoaded=true&WebViewProcessID=11836
+WebView [0 0 375 667] WebView
+Other [0 20 375 796] OpenChessCoach
+Other [0 20 375 48] banner
+Link [49 31 161 24] OpenChessCoach
+StaticText [49 31 161 24] OpenChessCoach
+Other [269 34 14 19] Connection, application status
+StaticText [283 34 117 18] Desktop connected
+Link [283 21 44 45] How you play: Player Profile
+Link [327 21 44 45] Settings
+Other [0 68 375 747] main
+Other [15 68 345 747] Main menu, navigation
+Other [15 68 345 208] SECOND CHANCE, region
+Other [181 80 179 17] SECOND CHANCE = 2
+StaticText [181 80 101 17] SECOND CHANCE
+StaticText [181 160 86 18] White to play
+StaticText [181 101 155 55] Your game against Them
+Link [191 230 132 20] Choose your move
+StaticText [191 230 132 20] Choose your move
+Other [15 275 2 3] Main menu = 1
+StaticText [15 263 102 26] Main menu = 1
+Link [15 284 222 39] You are working on: They moved: what can they take, now and after your move? Practise Safe moves
+Link [15 284 222 39] You are working on: They moved: what can they take, now and after your move? Practise Safe moves
+StaticText [15 284 222 39] You are working on: They moved: what can they take, now and after your move? Practise Safe moves = They moved: what can they take, now and after your move?
+Link [300 294 60 19] Progress: How you play
+StaticText [300 294 60 19] Progress: How you play = Progress
+StaticText [15 331 306 37] In 1 of today’s 3 games you lost a piece you left hanging: = In 1 of today’s 3 games you lost a piece you left hanging: 
+Link [74 349 53 19] a queen
+StaticText [74 349 53 19] a queen
+StaticText [126 349 4 19] .
+StaticText [15 349 320 37] In your 58 games before today, you lost such a piece in 30. =  In your 58 games before today, you lost such a piece in 30.
+Link [15 389 345 46] Second chances This one, then done for today.
+Link [65 390 153 26] Second chances = 2
+StaticText [65 390 153 26] Second chances
+StaticText [65 414 194 19] This one, then done for today.
+Link [15 435 345 46] Ask about your play An idea about your play? See if it’s true.
+Link [65 436 181 26] Ask about your play = 2
+StaticText [65 436 181 26] Ask about your play
+StaticText [65 460 255 19] An idea about your play? See if it’s true.
+Link [15 481 345 46] Lessons Next: Spot the threat.
+Link [65 482 78 26] Lessons = 2
+StaticText [65 482 78 26] Lessons
+StaticText [65 506 137 19] Next: Spot the threat.
+Link [15 527 345 46] Puzzles Find the move in a real game.
+Link [65 528 73 26] Puzzles = 2
+StaticText [65 528 73 26] Puzzles
+StaticText [65 552 189 19] Find the move in a real game.
+Link [15 572 345 61] Play a game At your level, or like somebody you know.
+Link [65 572 110 26] Play a game = 2
+StaticText [65 572 110 26] Play a game
+StaticText [65 596 226 37] At your level, or like somebody you know.
+Link [15 633 345 46] Your games 61 games so far.
+Link [65 634 109 26] Your games = 2
+StaticText [65 634 109 26] Your games
+StaticText [65 658 110 19] 61 games so far.
+Other [15 698 345 26] Latest game = 2
+StaticText [15 698 113 26] Latest game
+Link [15 730 345 65] Them Won with Black · King's Pawn Game: Wayward Queen Attack Review
+Link [15 738 46 21] Them
+StaticText [15 738 46 21] Them
+StaticText [15 763 254 20] Won with Black · King's Pawn Game: Wayward Queen Attack
+StaticText [281 749 55 21] Review
+Other [15 275 345 10] application status
+Other [15 814 2 2] application status
+Image [-120 525 615 284] AdditionalDimmingOverlay
+Other [342 20 30 647] Vertical scroll bar, 2 pages = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [342 20 30 647] Vertical scroll bar, 2 pages = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 0 375 667] CapsuleViewController
+Button [34 585 48 48] Back
+Other [90 585 195 48] CapsuleNavigationBar?isSelected=true&isDistractionControlOverlayUp=false
+Button [94 589 40 40] Page Menu
+TextField [136 599 105 21] Address = ‎192.168.64.13
+Button [254 598 18 22] refresh
+Button [293 585 48 48] More

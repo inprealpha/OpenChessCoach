@@ -1,0 +1,164 @@
+Application [0 0 375 667] Safari
+Other [0 0 375 667] SafariWindow?View=Narrow&BarsKeptMinimized=false&UUID=3872C600-7FD3-4B27-806D-5F5B36B44039&UsingLoweredBar=true&IsSecure=false&IsTabBarAvailable=false
+Other [0 0 375 667] TabDocument?IsLoadedUsingDesktopUserAgent=false&InReaderMode=false&UUID=A8641A6F-1415-4556-A2D7-A1E2F22FAE66&IsPrivate=false&IsPageLoaded=true&WebViewProcessID=17933
+WebView [0 0 375 667] WebView
+Other [0 20 375 549] Second chances · OpenChessCoach
+Other [0 20 375 10] banner
+Other [361 26 8 18] Connection, application status
+StaticText [369 26 117 17] Desktop connected
+Other [0 20 375 314] main
+Other [0 20 375 44] section header
+Link [28 32 40 20] Main menu
+StaticText [28 32 40 20] Main menu = Menu
+Other [129 23 123 23] Second chances = 1
+StaticText [129 23 123 21] Second chances
+StaticText [142 43 97 16] ikatsca · move 11
+Other [331 20 44 44] More
+StaticText [122 63 1428 18] White: king g1, queen d1, rooks a1 and f1, bishops c1 and c4, knight f3, pawns b2, b4, d4, f2, g2 and h2. Black: king g8, queen d8, rooks a8 and f8, bishop c8, knight c6, pawns a7, b7, c7, e4, f7, g7 and h7. It’s Black’s turn.
+Other [123 64 129 128] Second chance board
+Other [123 64 129 128] White at the bottom
+Other [123 64 129 16] Rank 8
+Switch [123 64 17 16] a8, black rook = 0
+Switch [139 64 17 16] b8, empty = 0
+Switch [155 64 17 16] c8, black bishop = 0
+Switch [171 64 17 16] d8, black queen = 0
+Switch [187 64 17 16] e8, empty = 0
+Switch [203 64 17 16] f8, black rook = 0
+Switch [219 64 17 16] g8, black king = 0
+Switch [235 64 17 16] h8, empty = 0
+Other [123 80 129 16] Rank 7
+Switch [123 80 17 16] a7, black pawn = 0
+Switch [139 80 17 16] b7, black pawn = 0
+Switch [155 80 17 16] c7, black pawn = 0
+Switch [171 80 17 16] d7, empty = 0
+Switch [187 80 17 16] e7, empty = 0
+Switch [203 80 17 16] f7, black pawn = 0
+Switch [219 80 17 16] g7, black pawn = 0
+Switch [235 80 17 16] h7, black pawn = 0
+Other [123 96 129 16] Rank 6
+Switch [123 96 17 16] a6, empty = 0
+Switch [139 96 17 16] b6, empty = 0
+Switch [155 96 17 16] c6, black knight = 0
+Switch [171 96 17 16] d6, empty = 0
+Switch [187 96 17 16] e6, empty = 0
+Switch [203 96 17 16] f6, empty = 0
+Switch [219 96 17 16] g6, empty = 0
+Switch [235 96 17 16] h6, empty = 0
+Other [123 112 129 16] Rank 5
+Switch [123 112 17 16] a5, empty = 0
+Switch [139 112 17 16] b5, empty = 0
+Switch [155 112 17 16] c5, empty = 0
+Switch [171 112 17 16] d5, empty = 0
+Switch [187 112 17 16] e5, empty = 0
+Switch [203 112 17 16] f5, empty = 0
+Switch [219 112 17 16] g5, empty = 0
+Switch [235 112 17 16] h5, empty = 0
+Other [123 128 129 16] Rank 4
+Switch [123 128 17 16] a4, empty = 0
+Switch [139 128 17 16] b4, white pawn = 0
+Switch [155 128 17 16] c4, white bishop = 0
+Switch [171 128 17 16] d4, white pawn = 0
+Switch [187 128 17 16] e4, black pawn = 0
+Switch [203 128 17 16] f4, empty = 0
+Switch [219 128 17 16] g4, empty = 0
+Switch [235 128 17 16] h4, empty = 0
+Other [123 144 129 16] Rank 3
+Switch [123 144 17 16] a3, empty = 0
+Switch [139 144 17 16] b3, empty = 0
+Switch [155 144 17 16] c3, empty = 0
+Switch [171 144 17 16] d3, empty = 0
+Switch [187 144 17 16] e3, empty = 0
+Switch [203 144 17 16] f3, white knight = 0
+Switch [219 144 17 16] g3, empty = 0
+Switch [235 144 17 16] h3, empty = 0
+Other [123 160 129 16] Rank 2
+Switch [123 160 17 16] a2, empty = 0
+Switch [139 160 17 16] b2, white pawn = 0
+Switch [155 160 17 16] c2, empty = 0
+Switch [171 160 17 16] d2, empty = 0
+Switch [187 160 17 16] e2, empty = 0
+Switch [203 160 17 16] f2, white pawn = 0
+Switch [219 160 17 16] g2, white pawn = 0
+Switch [235 160 17 16] h2, white pawn = 0
+Other [123 176 129 16] Rank 1
+Switch [123 176 17 16] a1, white rook = 0
+Switch [139 176 17 16] b1, empty = 0
+Switch [155 176 17 16] c1, white bishop = 0
+Switch [171 176 17 16] d1, white queen = 0
+Switch [187 176 17 16] e1, empty = 0
+Switch [203 176 17 16] f1, white rook = 0
+Switch [219 176 17 16] g1, white king = 0
+Switch [235 176 17 16] h1, empty = 0
+Other [123 64 129 128] Coach annotations
+Other [123 64 129 10] application status
+StaticText [186 191 207 18] White pawn takes bishop on b4.
+Other [0 196 375 45] section header
+Other [12 208 234 21] What was your idea with Bxf7+? = 2
+StaticText [12 208 234 21] What was your idea with Bxf7+?
+Button [331 196 44 45] Close question
+Other [0 240 375 95] Coach, region
+Other [11 243 1 2] section header
+Other [11 242 42 19] Coach = 2
+StaticText [11 242 42 19] Coach
+Other [11 267 70 17] application status
+StaticText [11 267 71 16] Coach ready
+Other [12 244 351 32] Coach conversation, log
+Other [12 280 351 45] form
+Other [11 279 1 2] Your Why Question
+StaticText [11 279 124 19] Your Why Question
+TextField [12 280 291 45] Your Why Question = I played it because…
+Button [309 280 54 45] Ask the Coach why
+Other [342 20 30 314] Vertical scroll bar, 3 pages = 0%
+Other [0 301 375 30] Horizontal scroll bar, 1 page = 0%
+Other [342 20 30 314] Vertical scroll bar, 3 pages = 0%
+Other [0 301 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 0 375 667] CapsuleViewController
+Other [129 334 117 32] CapsuleNavigationBar?isSelected=true&isDistractionControlOverlayUp=false
+Other [147 343 81 15] Address = ‎192.168.64.13
+Toolbar [0 376 375 48] Toolbar
+Button [21 381 41 38] Previous
+Button [75 381 40 38] Next
+Button [314 381 40 38] Done
+Other [0 434 375 233] inputView
+Other [0 451 375 216] UIKeyboardLayoutStar Preview
+Key [0 451 0 0] Padding-Left
+Key [0 451 0 0] Padding-Right
+Key [0 451 0 0] Padding-Left
+Key [0 451 0 0] Padding-Right
+Key [0 451 0 0] Padding-Left
+Key [0 451 0 0] Padding-Right
+Key [4 458 38 54] Q
+Key [41 458 37 54] W
+Key [78 458 37 54] E
+Key [115 458 37 54] R
+Key [151 458 38 54] T
+Key [188 458 38 54] Y
+Key [225 458 37 54] U
+Key [262 458 37 54] I
+Key [299 458 37 54] O
+Key [335 458 38 54] P
+Key [23 512 37 54] A
+Key [59 512 38 54] S
+Key [96 512 38 54] D
+Key [133 512 37 54] F
+Key [170 512 37 54] G
+Key [207 512 37 54] H
+Key [243 512 38 54] J
+Key [280 512 38 54] K
+Key [317 512 37 54] L
+Button [4 566 49 54] shift = 1
+Key [59 566 38 54] Z
+Key [96 566 38 54] X
+Key [133 566 37 54] C
+Key [170 566 37 54] V
+Key [207 566 37 54] B
+Key [243 566 38 54] N
+Key [280 566 38 54] M
+Key [324 566 49 54] delete
+Key [4 620 47 54] numbers
+Button [50 620 47 54] Emoji
+Button [96 620 38 54] Dictate
+Key [133 620 148 54]  
+Button [280 620 93 54] return

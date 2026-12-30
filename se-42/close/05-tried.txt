@@ -1,0 +1,171 @@
+Application [0 0 375 667] Safari
+Other [0 0 375 667] SafariWindow?View=Narrow&BarsKeptMinimized=false&UUID=3872C600-7FD3-4B27-806D-5F5B36B44039&UsingLoweredBar=true&IsSecure=false&IsTabBarAvailable=false
+Other [0 0 375 667] TabDocument?IsLoadedUsingDesktopUserAgent=false&InReaderMode=false&UUID=31F06CB7-7669-42CA-A006-8E007675A1ED&IsPrivate=false&IsPageLoaded=true&WebViewProcessID=26345
+WebView [0 0 375 667] WebView
+Other [0 20 375 549] Review: bijean vs ikatsca · OpenChessCoach
+Other [0 20 375 549] main
+Other [0 20 375 44] section header
+Link [27 32 40 20] Main menu
+StaticText [27 32 40 20] Main menu = Menu
+Other [131 23 113 24] bijean · ikatsca = 1
+StaticText [131 25 113 20] bijean · ikatsca
+Other [116 47 143 14] application status
+StaticText [116 46 67 16] Italian Game
+StaticText [182 46 77 16] · White to play
+Other [325 20 44 44] Review options
+Other [32 64 311 310] Position
+StaticText [31 64 1759 19] White: king e1, queen d1, rooks a1 and h1, bishops c1 and f1, knights b1 and g1, pawns a2, b2, c2, d2, e2, f2, g2 and h2. Black: king e8, queen d8, rooks a8 and h8, bishops c8 and f8, knights b8 and g8, pawns a7, b7, c7, d7, e7, f7, g7 and h7. It’s White’s turn.
+Other [32 64 311 310] Review board
+Other [32 64 311 310] White at the bottom
+Other [32 64 311 39] Rank 8
+Switch [32 64 39 39] a8, black rook = 0
+Switch [71 64 40 39] b8, black knight = 0
+Switch [109 64 40 39] c8, black bishop = 0
+Switch [148 64 40 39] d8, black queen = 0
+Switch [187 64 40 39] e8, black king = 0
+Switch [226 64 40 39] f8, black bishop = 0
+Switch [264 64 40 39] g8, black knight = 0
+Switch [303 64 40 39] h8, black rook = 0
+Other [32 102 311 40] Rank 7
+Switch [32 102 39 40] a7, black pawn = 0
+Switch [71 102 40 40] b7, black pawn = 0
+Switch [109 102 40 40] c7, black pawn = 0
+Switch [148 102 40 40] d7, black pawn = 0
+Switch [187 102 40 40] e7, black pawn = 0
+Switch [226 102 40 40] f7, black pawn = 0
+Switch [264 102 40 40] g7, black pawn = 0
+Switch [303 102 40 40] h7, black pawn = 0
+Other [32 141 311 40] Rank 6
+Switch [32 141 39 40] a6, empty = 0
+Switch [71 141 40 40] b6, empty = 0
+Switch [109 141 40 40] c6, empty = 0
+Switch [148 141 40 40] d6, empty = 0
+Switch [187 141 40 40] e6, empty = 0
+Switch [226 141 40 40] f6, empty = 0
+Switch [264 141 40 40] g6, empty = 0
+Switch [303 141 40 40] h6, empty = 0
+Other [32 180 311 40] Rank 5
+Switch [32 180 39 40] a5, empty = 0
+Switch [71 180 40 40] b5, empty = 0
+Switch [109 180 40 40] c5, empty = 0
+Switch [148 180 40 40] d5, empty = 0
+Switch [187 180 40 40] e5, empty = 0
+Switch [226 180 40 40] f5, empty = 0
+Switch [264 180 40 40] g5, empty = 0
+Switch [303 180 40 40] h5, empty = 0
+Other [32 218 311 40] Rank 4
+Switch [32 218 39 40] a4, empty = 0
+Switch [71 218 40 40] b4, empty = 0
+Switch [109 218 40 40] c4, empty = 0
+Switch [148 218 40 40] d4, empty = 0
+Switch [187 218 40 40] e4, empty = 0
+Switch [226 218 40 40] f4, empty = 0
+Switch [264 218 40 40] g4, empty = 0
+Switch [303 218 40 40] h4, empty = 0
+Other [32 257 311 40] Rank 3
+Switch [32 257 39 40] a3, empty = 0
+Switch [71 257 40 40] b3, empty = 0
+Switch [109 257 40 40] c3, empty = 0
+Switch [148 257 40 40] d3, empty = 0
+Switch [187 257 40 40] e3, empty = 0
+Switch [226 257 40 40] f3, empty = 0
+Switch [264 257 40 40] g3, empty = 0
+Switch [303 257 40 40] h3, empty = 0
+Other [32 296 311 40] Rank 2
+Switch [32 296 39 40] a2, white pawn = 0
+Switch [71 296 40 40] b2, white pawn = 0
+Switch [109 296 40 40] c2, white pawn = 0
+Switch [148 296 40 40] d2, white pawn = 0
+Switch [187 296 40 40] e2, white pawn = 0
+Switch [226 296 40 40] f2, white pawn = 0
+Switch [264 296 40 40] g2, white pawn = 0
+Switch [303 296 40 40] h2, white pawn = 0
+Other [32 335 311 40] Rank 1
+Switch [32 335 39 40] a1, white rook = 0
+Switch [71 335 40 40] b1, white knight = 0
+Switch [109 335 40 40] c1, white bishop = 0
+Switch [148 335 40 40] d1, white queen = 0
+Switch [187 335 40 40] e1, white king = 0
+Switch [226 335 40 40] f1, white bishop = 0
+Switch [264 335 40 40] g1, white knight = 0
+Switch [303 335 40 40] h1, white rook = 0
+Other [32 64 311 310] Coach annotations
+Other [176 361 23 10] application status
+StaticText [187 365 33 63] That move isn’t legal.
+Other [0 373 375 47] Game moves, navigation
+Button [0 373 44 47] Previous move
+Button [44 373 44 47] Start
+Button [88 373 44 47] Move 1. e4, Best
+Button [132 373 44 47] Move 1… e5, Good
+Button [176 373 44 47] Move 2. Bc4, Good
+Button [220 373 44 47] Move 2… Nc6, Good
+Button [264 373 44 47] Move 3. Nf3, Good
+Button [308 373 44 47] Move 3… Bc5, Good
+Button [352 373 44 47] Move 4. c3, Best
+Button [396 373 44 47] Move 4… Nf6, Best
+Button [440 373 44 47] Move 5. d4, Best
+Button [484 373 44 47] Move 5… exd4, Best
+Button [528 373 49 47] Move 6. cxd4, Best
+Button [576 373 45 47] Move 6… Bb4+, Best
+Button [620 373 45 47] Move 7. Nc3, Good
+Button [664 373 45 47] Move 7… Nxe4, Best
+Button [708 373 45 47] Move 8. O-O, Best
+Button [752 373 45 47] Move 8… O-O, Good
+Button [796 373 52 47] Move 9. Nxe4, Best
+Button [847 373 45 47] Move 9… d5, Best
+Button [891 373 45 47] Move 10. a3, Good
+Button [935 373 45 47] Move 10… dxe4, Best
+Button [979 373 66 47] Move 11. Bxf7+, Mistake
+Button [1044 373 45 47] Move 11… Rxf7, Best
+Button [1088 373 55 47] Move 12. Bg5, Mistake
+Button [1142 373 45 47] Move 12… Qd5, Best
+Button [1186 373 50 47] Move 13. Ne5, Best
+Button [1235 373 45 47] Move 13… Nxe5, Best
+Button [1279 373 55 47] Move 14. axb4, Good
+Button [1334 373 45 47] Move 14… Nd3, Good
+Button [1378 373 48 47] Move 15. Be3, Good
+Button [1425 373 45 47] Move 15… Nxb4, Best
+Button [1469 373 45 47] Move 16. Rc1, Best
+Button [1513 373 45 47] Move 16… Nc6, Inaccuracy
+Button [1557 373 46 47] Move 17. Rc5, Good
+Button [1602 373 45 47] Move 17… Qd7, Good
+Button [1646 373 51 47] Move 18. d5, Inaccuracy
+Button [1696 373 45 47] Move 18… Ne5, Good
+Button [1740 373 49 47] Move 19. Bd4, Good
+Button [1788 373 45 47] Move 19… Nd3, Best
+Button [1832 373 51 47] Move 20. Rc3, Best
+Button [1882 373 45 47] Move 20… Qxd5, Best
+Button [1926 373 49 47] Move 21. Be3, Best
+Button [1974 373 45 47] Move 21… Be6, Good
+Button [2018 373 45 47] Move 22. b3, Good
+Button [2062 373 45 47] Move 22… Rd8, Good
+Button [2106 373 50 47] Move 23. Rc5, Good
+Button [2156 373 45 47] Move 23… Nxc5, Best
+Button [2200 373 68 47] Move 24. Bxc5, Inaccuracy
+Button [2267 373 45 47] Move 24… Qxd1, Best
+Button [331 373 44 47] Next move
+Other [0 419 375 51] Start of the game = 2
+StaticText [15 433 141 24] Start of the game
+Button [0 469 375 47] That move isn’t legal.
+Button [8 519 90 44] Ask
+Other [105 519 145 44] Key moments
+Button [105 519 45 44] Previous key moment
+StaticText [152 525 51 16] Moments
+StaticText [173 537 10 20] 2
+Button [205 519 45 44] Next key moment
+Button [257 519 110 44] Try a move
+Other [0 20 1 1] application status
+StaticText [0 20 143 19] That move isn’t legal.
+Other [342 20 30 647] Vertical scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [342 20 30 647] Vertical scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 0 375 667] CapsuleViewController
+Button [34 585 48 48] Back
+Other [90 585 195 48] CapsuleNavigationBar?isSelected=true&isDistractionControlOverlayUp=false
+Button [94 589 40 40] Page Menu
+TextField [136 599 105 21] Address = ‎192.168.64.13
+Button [254 598 18 22] refresh
+Button [293 585 48 48] More

@@ -1,0 +1,133 @@
+Application [0 0 375 667] Safari
+Other [0 0 375 667] SafariWindow?View=Narrow&BarsKeptMinimized=false&UUID=3872C600-7FD3-4B27-806D-5F5B36B44039&UsingLoweredBar=true&IsSecure=false&IsTabBarAvailable=false
+Other [0 0 375 667] TabDocument?IsLoadedUsingDesktopUserAgent=false&InReaderMode=false&UUID=EF302457-F03D-47EB-A995-5C006B0FC65E&IsPrivate=false&IsPageLoaded=true&WebViewProcessID=16375
+WebView [0 0 375 667] WebView
+Other [0 20 375 549] Review: Us vs Them · OpenChessCoach
+Other [0 20 375 549] main
+Other [0 20 375 44] section header
+Link [27 32 40 20] Main menu
+StaticText [27 32 40 20] Main menu = Menu
+Other [149 23 76 24] Us · Them = 1
+StaticText [149 25 77 20] Us · Them
+Other [89 47 197 14] application status
+StaticText [89 46 121 16] Scandinavian Defense
+StaticText [209 46 77 16] · White to play
+Other [325 20 44 44] Review options
+Other [32 64 311 310] Position
+StaticText [31 64 1708 19] White: king e1, queen d1, rooks a1 and h1, bishops c1 and f1, knights b1 and g1, pawns a2, b2, c2, d2, f2, g2 and h2. Black: king e8, queen d5, rooks a8 and h8, bishops c8 and f8, knights b8 and g8, pawns a7, b7, c7, e7, f7, g7 and h7. It’s White’s turn.
+Other [32 64 311 310] Review board
+Other [32 64 311 310] White at the bottom
+Other [32 64 311 39] Rank 8
+Switch [32 64 39 39] a8, black rook = 0
+Switch [71 64 40 39] b8, black knight = 0
+Switch [109 64 40 39] c8, black bishop = 0
+Switch [148 64 40 39] d8, empty = 0
+Switch [187 64 40 39] e8, black king = 0
+Switch [226 64 40 39] f8, black bishop = 0
+Switch [264 64 40 39] g8, black knight = 0
+Switch [303 64 40 39] h8, black rook = 0
+Other [32 102 311 40] Rank 7
+Switch [32 102 39 40] a7, black pawn = 0
+Switch [71 102 40 40] b7, black pawn = 0
+Switch [109 102 40 40] c7, black pawn = 0
+Switch [148 102 40 40] d7, empty = 0
+Switch [187 102 40 40] e7, black pawn = 0
+Switch [226 102 40 40] f7, black pawn = 0
+Switch [264 102 40 40] g7, black pawn = 0
+Switch [303 102 40 40] h7, black pawn = 0
+Other [32 141 311 40] Rank 6
+Switch [32 141 39 40] a6, empty = 0
+Switch [71 141 40 40] b6, empty = 0
+Switch [109 141 40 40] c6, empty = 0
+Switch [148 141 40 40] d6, empty = 0
+Switch [187 141 40 40] e6, empty = 0
+Switch [226 141 40 40] f6, empty = 0
+Switch [264 141 40 40] g6, empty = 0
+Switch [303 141 40 40] h6, empty = 0
+Other [32 180 311 40] Rank 5
+Switch [32 180 39 40] a5, empty = 0
+Switch [71 180 40 40] b5, empty = 0
+Switch [109 180 40 40] c5, empty = 0
+Switch [148 180 40 40] d5, black queen = 0
+Switch [187 180 40 40] e5, empty = 0
+Switch [226 180 40 40] f5, empty = 0
+Switch [264 180 40 40] g5, empty = 0
+Switch [303 180 40 40] h5, empty = 0
+Other [32 218 311 40] Rank 4
+Switch [32 218 39 40] a4, empty = 0
+Switch [71 218 40 40] b4, empty = 0
+Switch [109 218 40 40] c4, empty = 0
+Switch [148 218 40 40] d4, empty = 0
+Switch [187 218 40 40] e4, empty = 0
+Switch [226 218 40 40] f4, empty = 0
+Switch [264 218 40 40] g4, empty = 0
+Switch [303 218 40 40] h4, empty = 0
+Other [32 257 311 40] Rank 3
+Switch [32 257 39 40] a3, empty = 0
+Switch [71 257 40 40] b3, empty = 0
+Switch [109 257 40 40] c3, empty = 0
+Switch [148 257 40 40] d3, empty = 0
+Switch [187 257 40 40] e3, empty = 0
+Switch [226 257 40 40] f3, empty = 0
+Switch [264 257 40 40] g3, empty = 0
+Switch [303 257 40 40] h3, empty = 0
+Other [32 296 311 40] Rank 2
+Switch [32 296 39 40] a2, white pawn = 0
+Switch [71 296 40 40] b2, white pawn = 0
+Switch [109 296 40 40] c2, white pawn = 0
+Switch [148 296 40 40] d2, white pawn = 0
+Switch [187 296 40 40] e2, empty = 0
+Switch [226 296 40 40] f2, white pawn = 0
+Switch [264 296 40 40] g2, white pawn = 0
+Switch [303 296 40 40] h2, white pawn = 0
+Other [32 335 311 40] Rank 1
+Switch [32 335 39 40] a1, white rook = 0
+Switch [71 335 40 40] b1, white knight = 0
+Switch [109 335 40 40] c1, white bishop = 0
+Switch [148 335 40 40] d1, white queen = 0
+Switch [187 335 40 40] e1, white king = 0
+Switch [226 335 40 40] f1, white bishop = 0
+Switch [264 335 40 40] g1, white knight = 0
+Switch [303 335 40 40] h1, white rook = 0
+Other [32 64 311 310] Coach annotations
+Image [92 283 40 66] Engine’s best: Nc3
+Image [173 241 109 108] Move played: Qg4, Blunder
+Other [186 373 2 2] Arrow colours
+StaticText [209 372 33 15] played
+StaticText [209 385 22 15] best
+Other [186 373 2 2] application status
+Other [0 373 375 47] Game moves, navigation
+Button [0 373 44 47] Previous move
+Button [0 373 44 47] Start
+Button [4 373 44 47] Move 1. e4, Best
+Button [48 373 44 47] Move 1… d5, Good
+Button [92 373 49 47] Move 2. exd5, Best
+Button [140 373 45 47] Move 2… Qxd5, Best
+Button [184 373 103 47] Move 3. Qg4, Blunder, Before this move
+Button [286 373 45 47] Move 3… Bxg4, Best
+Button [331 373 44 47] Next move
+Button [10 423 178 43] Show after 3. Qg4, Blunder. White’s winning chances: 10%
+Button [187 423 178 43] Try Nc3, best. White’s winning chances: 54%
+Button [0 469 375 47] Qg4 was a blunder. Black can reply with Bxg4, which takes White's queen on g4. Instead, White could play Nc3, which brings the knight out from its starting square.
+Button [8 519 90 44] Ask why
+Other [105 519 145 44] Key moments
+Button [105 519 45 44] Previous key moment
+StaticText [155 525 45 16] Moment
+StaticText [162 537 31 20] 1 / 1
+Button [205 519 45 44] Game summary
+Button [257 519 110 44] Try a move
+Other [0 20 1 1] application status
+StaticText [0 20 1221 19] 3. Qg4, Blunder. Qg4 was a blunder. Black can reply with Bxg4, which takes White's queen on g4. Instead, White could play Nc3, which brings the knight out from its starting square.
+Other [342 20 30 647] Vertical scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [342 20 30 647] Vertical scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 0 375 667] CapsuleViewController
+Button [34 585 48 48] Back
+Other [90 585 195 48] CapsuleNavigationBar?isSelected=true&isDistractionControlOverlayUp=false
+Button [94 589 40 40] Page Menu
+TextField [136 599 105 21] Address = ‎192.168.64.13
+Button [254 598 18 22] refresh
+Button [293 585 48 48] More

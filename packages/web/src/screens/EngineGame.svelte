@@ -223,7 +223,7 @@
     const linked = Boolean(profile.profile?.ratingSource);
     const rated = `${opponentName(strength, profile.scale)} ${SCALE_NAME[profile.scale]}`;
     // Somebody without an account anywhere asked what Lichess is, and what 800 counts.
-    const scale = linked ? '' : ' A higher number is a stronger opponent. The numbers are ratings on Lichess, a chess site.';
+    const scale = linked ? '' : ' A higher number is stronger. They are ratings on Lichess, a chess site.';
     if (maiaOnDevice.ready || opponents?.human) return linked ? `Plays like a person rated ${rated}.` : `Plays like a person, mistakes included.${scale}`;
     if (api.state === 'online') return `The opponent that plays like a person is still being downloaded. Until it is here, the Engine plays${linked ? `, set to ${rated}` : ''}.${scale}`;
     return `The Engine${linked ? `, set to ${rated}` : ' plays'}. With your desktop connected, the opponent plays like a person.${scale}`;

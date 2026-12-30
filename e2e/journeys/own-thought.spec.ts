@@ -5,6 +5,7 @@ import type { Page } from '@playwright/test';
 import { INITIAL_FEN, moveLabel, moveNumberOf, playLine } from '../../packages/shared/src/chess.ts';
 import { CoachClient } from '../../packages/backend/src/client.ts';
 import { board, coachIdle, expect, fenOf, reviewMade, test } from '../fixtures/app.ts';
+import { everyFrame } from '../fixtures/frames.ts';
 import { answerTo, tryMove } from '../fixtures/second-chances.ts';
 
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
@@ -195,6 +196,40 @@ for (const [where, by] of [['before', -2], ['after', 2]] as const) {
     await ask('And why is that better?');
   });
 }
+
+test.describe('with a Coach that writes slowly', () => {
+  test.use({ appOptions: { chunkDelayMs: 100 } });
+  test('while the Coach looks at another move, the arrows of its last answer are gone, and the question stays where it is', async ({ paired: page, app }) => {
+    await page.setViewportSize({ width: 390, height: 664 });
+    await expect.poll(async () => (await app.rows('game_scans')).length).toBe(1);
+    await page.goto(`${app.url}/#/second-chances`);
+    await expect(board(page)).toHaveAccessibleName('Second chance board');
+    const mistake = await answerTo(app, await fenOf(page));
+    await tryMove(page, mistake.candidates[0]!.uci);
+    await expect(page.getByText(`${mistake.candidates[0]!.san} works.`)).toBeVisible();
+    await page.getByRole('button', { name: /^(Ask|Say) why$/ }).click();
+    const n = moveNumberOf(mistake.fenBefore);
+    await box(page).fill(`What should I play instead at move ${n - 1}?`);
+    await box(page).press('Enter');
+    await expect(page.locator('.overlay line').first()).toBeAttached();
+    await coachIdle(page);
+    await box(page).fill(`And at move ${n + 1}?`);
+    const now = () => {
+      const said = [...document.querySelectorAll('.log > .entry.from-player')].at(-1);
+      const waits = [...document.querySelectorAll('.log > .streaming')].at(-1);
+      return said?.textContent?.includes('And at') && waits ? { arrows: document.querySelectorAll('.overlay line').length, top: waits.querySelector('.note') || waits.querySelector('.cursor') && waits.textContent === '' ? Math.round(said.getBoundingClientRect().top) : null } : null;
+    };
+    const seen = await everyFrame(page, now, async () => {
+      await box(page).press('Enter');
+      await expect(page.getByText('And at move')).toBeVisible();
+      await coachIdle(page);
+    });
+    const waiting = seen.filter((s) => s !== null);
+    expect(waiting.length).toBeGreaterThan(0);
+    expect(waiting.map((s) => s.arrows)).toEqual(waiting.map(() => 0));
+    expect(new Set(waiting.flatMap((s) => s.top ?? [])).size).toBe(1);
+  });
+});
 
 test.describe('with a game where the Player was winning', () => {
   test.use({ seed: 'empty' });

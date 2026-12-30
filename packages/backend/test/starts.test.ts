@@ -81,9 +81,14 @@ it('offers practice under a question from a Review of their own game, and never 
   // Game 1 is the loss: they are in its Review.
   expect(await start('Safe moves', undefined, why(1))).toEqual({ kind: 'safe-moves' });
   expect(app.coach.lastStarts).not.toContain('Review: your last loss');
-  // In somebody else's there is nothing to practise.
+  // A newcomer's first question may come under the sample game: it can be played on from as well.
   app.app.db.prepare("UPDATE games SET source = 'sample' WHERE id = 2").run();
-  expect(await start('Safe moves', undefined, why(2))).toBeUndefined();
+  expect(await start(FROM_HERE.white, undefined, why(2))).toMatchObject({ kind: 'from-here', moves: ['e2e4', 'd7d5'], side: 'white' });
+  expect(await start(FROM_HERE.black, undefined, why(2))).toMatchObject({ kind: 'from-here', moves: ['e2e4', 'd7d5', 'e4d5'], side: 'black' });
+  // The board stands before 1... d5, with Black to play: so do they.
+  const { fenBefore } = playLine(INITIAL_FEN, ['e2e4', 'd7d5']).at(-1)!;
+  expect(await start(FROM_HERE.black, undefined, why(2, { fen: fenBefore, recentMoves: ['e4'], moveUci: 'd7d5' }))).toMatchObject({ moves: ['e2e4'], side: 'black' });
+  expect(await start(FROM_HERE.white, undefined, why(2, { question: '' }))).toBeUndefined();
 });
 it('plays on from any board they ask about: a line of their own, the Board, a position they just solved', async () => {
   const { start } = await setUp();

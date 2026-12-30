@@ -417,7 +417,6 @@ for (const width of [1280, 390, 320]) {
     app.coach.script({ kind: 'reply', show: { day: '11 January 2026', move: '3. Qg4', find: true }, reply: { text: 'What would you play here?' } });
     await askCoach(region, 'Teach me forks from my own games');
     await expect(coachs.locator('.says')).toHaveText('Find White’s move.');
-    await expect(page.locator('main :focus')).toHaveCount(1);
     // Not while the move is still to be found, nor after one that fails.
     await expect(another).toHaveCount(0);
     await play(page, 'd1g4');

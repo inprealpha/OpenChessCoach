@@ -220,7 +220,7 @@ function whereItBegins({ move, sideToMove }: Brief, starts: readonly string[]): 
 
 /** What is in the app and where. A test holds these names to those on the screen. What it doesn't have stands here too: of that the Coach said it didn't know. */
 export const THE_APP = `The app has all of this, so never send them elsewhere:
-- Beside the board: arrows to step through the moves, “Flip board”, “Show threat”. “Back to …” ends a line of their own.
+- Beside the board: arrows to step through the moves, “Flip board”, “Threat”. “Back to …” ends a line of their own.
 - Play: they choose their colour and the opponent's strength, ${OPPONENT_RATINGS[0]} to ${OPPONENT_RATINGS.at(-1)} or full. “Live Coaching in this game” turns the stops after a Blunder on or off.
 - Games: “Fetch your games” from Lichess or chess.com, “Paste a PGN” (typed from paper too), “open the Board” with “Set up a position”. The dots beside a game have “Delete game”.
 - Player Profile: “Your best moves”, once the desktop has found some, “Your rating”, and “Edit account” for their username.

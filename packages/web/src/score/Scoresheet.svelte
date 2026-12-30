@@ -510,7 +510,7 @@
         {#if focus}<span class="state">{focus.grade}</span>{/if}
         {#if played}<span class="change">{value(played)}</span>{/if}
       {/if}
-      <button type="button" class="tool done" aria-expanded="true" aria-controls="score-details" onclick={closeNote}>Done</button>
+      <button type="button" class="tool done" aria-label="Close" aria-expanded="true" aria-controls="score-details" onclick={closeNote}><Icon name="close" /></button>
     {:else}
       {#if !phone && !own}
         <a class="logo" href="#/"><span><Piece role="knight" /></span>OpenChessCoach</a>
@@ -730,7 +730,7 @@
       {:else if resume}
         <button type="button" class="light" onclick={onreply}>Get reply</button>
       {:else if path.cursor}
-        <button type="button" class="light" onclick={retry}><Icon name="retry" size={17} /> Retry</button>
+        <button type="button" class="light" onclick={retry}>{#if !phone}<Icon name="retry" size={17} />{/if} Take back</button>
       {:else}
         <button type="button" class="light" onclick={() => step('next')}>Next move</button>
       {/if}
@@ -979,10 +979,7 @@
   .stepper { margin: auto; display: flex; align-items: center; }
   .stepper :global(.step) { border: 0; padding: 0; height: 40px; width: 44px; }
   .stepper :global(.step:hover) { background: var(--inset); }
-  /* The board's column has no room for the words. The arrow and the button's title say what it found. */
   .transport :global(.threat-button) { display: flex; align-items: center; justify-content: center; min-width: 40px; height: 40px; padding: 0 6px; border: 0; }
-  .transport :global(.threat-button .t-icon) { display: block; }
-  .transport :global(.threat-button .words) { display: none; }
   .when { font-size: var(--type-13); padding-inline: 6px; }
   .when[aria-pressed=false] { color: var(--muted); font-weight: var(--weight-text); }
   .when + .when { border-left: 1px solid var(--line); border-radius: 0; }

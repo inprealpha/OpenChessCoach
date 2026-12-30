@@ -286,7 +286,7 @@ test('in a Review, the keyboard keeps its place and the grade and the reason are
   await page.keyboard.press('Tab');
   await type(page, 'a3b4');
   await expect.poll(saying, { timeout: 60_000 }).toMatch(/White pawn .*b4.*11\. axb4, Best\./);
-  await page.getByRole('button', { name: 'Retry' }).press('Enter');
+  await page.getByRole('button', { name: 'Take back' }).press('Enter');
   await expect(board(page)).toBeFocused();
   await page.getByRole('button', { name: 'Back to Review' }).press('Enter');
   await expect(page.getByRole('button', { name: 'Try a move' })).toBeFocused();
@@ -362,13 +362,13 @@ test.describe('with text at twice its size on a phone', () => {
     await page.getByRole('button', { name: /^Bg5 was a mistake/ }).click();
     await expect(page.getByRole('heading', { name: 'Compare moves' })).toBeVisible();
     await check('its details');
-    await page.getByRole('button', { name: 'Done' }).click();
+    await page.getByRole('button', { name: 'Close' }).click();
     await openSummary(page);
     await check('the summary');
-    await page.getByRole('button', { name: 'Done' }).click();
+    await page.getByRole('button', { name: 'Close' }).click();
     await page.getByRole('button', { name: 'Try a move' }).click();
     await play(page, 'f3g5');
-    await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Take back' })).toBeVisible();
     await check("the Player's own line");
   });
 

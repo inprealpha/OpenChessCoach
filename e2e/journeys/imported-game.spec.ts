@@ -515,7 +515,7 @@ test('a Player can tell the Coach what they were thinking at the open Review mom
   await expect(paired.getByLabel('Coach conversation')).toContainText(questions[1]);
   await expect(paired.getByRole('group', { name: 'Review board' })).toBeInViewport({ ratio: 1 });
   await paired.getByRole('button', { name: 'Close question' }).click();
-  await expect(paired.getByRole('button', { name: 'Done', exact: true })).toBeVisible();
+  await expect(paired.getByRole('button', { name: 'Close', exact: true })).toBeVisible();
 });
 
 test('a Review lists key moments with Move Grades, and reopening it makes no Coach call', async ({ paired, app }) => {
@@ -846,10 +846,10 @@ test.describe('the summary on a phone', () => {
     await move.tap();
     await expect(summary).toHaveCount(0);
     await expect(board.getByRole('img', { name: 'Inaccuracy on c6' })).toBeVisible();
-    // Done leaves the board where it was.
+    // Closed, it leaves the board where it was.
     const chosen = await fenOf(paired);
     await openSummary(paired);
-    await paired.getByRole('button', { name: 'Done', exact: true }).tap();
+    await paired.getByRole('button', { name: 'Close', exact: true }).tap();
     await expect(summary).toHaveCount(0);
     expect(await fenOf(paired)).toBe(chosen);
     // One browser Back leaves the Review: the summary adds no page behind it.

@@ -46,7 +46,7 @@ for (const width of [1280, 390]) {
     }
     await expect(said).toBeInViewport({ ratio: 1 });
     // The next key moment is as common, and one line in a Review is enough.
-    if (width === 390) await page.getByRole('button', { name: 'Done', exact: true }).click();
+    if (width === 390) await page.getByRole('button', { name: 'Close', exact: true }).click();
     await page.getByRole('button', { name: 'Next key moment' }).click();
     if (width === 390) await page.getByRole('button', { name: /^Bxf7\+ was a mistake/ }).click();
     await expect(page.getByRole('region', { name: 'Move comparison' })).toContainText('Bxf7+');

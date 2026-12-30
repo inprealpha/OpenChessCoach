@@ -63,7 +63,7 @@ test('keyboard returns restore the launcher and a move’s source square', async
       await expect(btn(page, 'Your line, 11… exf3')).toBeVisible({ timeout: 18_000 });
       await back.press('Enter');
       await expect(footer).toBeFocused();
-      await btn(page, 'Done').press('Enter');
+      await btn(page, 'Close').press('Enter');
     } else {
       await expect(draft).toHaveValue('Does the rook have to take?');
       const played = btn(page, /^Try .*Bxf7\+, played/);
@@ -301,7 +301,7 @@ test.describe('reading and playing in a mobile browser', () => {
     await expect(note(page)).toContainText('attacks the rook on f7');
     await expect(note(page)).not.toContainText(/graded|the Engine/i);
     expect(await fenOf(page)).toBe(before);
-    await btn(page, 'Done').tap();
+    await btn(page, 'Close').tap();
     await choose(24);
     await expect(ribbon.locator('[aria-current="step"]')).toContainText('Qd5');
     await choose(48);
@@ -367,7 +367,7 @@ test.describe('reading and playing in a mobile browser', () => {
     await btn(page, 'Close question').tap();
     await samePlace();
 
-    await btn(page, 'Done').tap();
+    await btn(page, 'Close').tap();
     await btn(page, 'Next key moment').tap();
     await page.locator('.caption').tap();
     await expect.poll(offset).toBe(0);
@@ -389,7 +389,7 @@ test.describe('reading and playing in a mobile browser', () => {
       const row = await inside(caption(page));
       await page.touchscreen.tap(row.x + row.width * fraction, row.y + row.height / 2);
       await expect(note(page)).toContainText('the pawn on e4 still attacks the knight');
-      await inside(btn(page, 'Done'));
+      await inside(btn(page, 'Close'));
       await inside(btn(page, 'Ask why'));
       if (width === 393) {
         const compare = btn(page, 'Compare moves');
@@ -412,7 +412,7 @@ test.describe('reading and playing in a mobile browser', () => {
       expect(smaller.width).toBeGreaterThanOrEqual(original.width * .78);
       expect(await fenOf(page)).toBe(first);
       await fits(page);
-      await btn(page, 'Done').tap();
+      await btn(page, 'Close').tap();
       await expect(caption(page)).toBeVisible();
       expect((await board(page).boundingBox())!.width).toBeCloseTo(original.width, 0);
     }
@@ -432,7 +432,7 @@ test.describe('reading and playing in a mobile browser', () => {
     await expect(square(page, 'f3')).toHaveAccessibleName(/black pawn/);
     await btn(page, 'Back to Review').tap();
     await expect(note(page)).toBeVisible();
-    await btn(page, 'Done').tap();
+    await btn(page, 'Close').tap();
     expect(await fenOf(page)).toBe(first);
     expect(await app.rows('reviews')).toEqual(saved);
     expect(await app.rows('coach_calls')).toEqual(calls);
@@ -544,7 +544,7 @@ test.describe('reading and playing in a mobile browser', () => {
     await warning.tap();
     await expect(note(page).getByText(/’s king is in check/)).toBeVisible();
     await fits(page);
-    await btn(page, 'Done').tap();
+    await btn(page, 'Close').tap();
     await square(page, 'f8').tap();
     await expect(warning).toHaveCount(0);
     await square(page, 'f7').tap();
@@ -564,11 +564,11 @@ test.describe('reading and playing in a mobile browser', () => {
       await page.setViewportSize({ width, height });
       await inside(btn(page, 'Try a move'));
       await caption(page).tap();
-      await inside(btn(page, 'Done'));
+      await inside(btn(page, 'Close'));
       await inside(btn(page, 'Ask why'));
       await fits(page);
       expect(await fenOf(page)).toBe(first);
-      await btn(page, 'Done').tap();
+      await btn(page, 'Close').tap();
     }
     await caption(page).tap();
     await btn(page, 'Compare moves').tap();
@@ -602,8 +602,8 @@ test.describe('reading and playing in a mobile browser', () => {
           return [r.top + 2, r.top + r.height / 2, r.bottom - 2].every(y => el.contains(document.elementFromPoint(r.left + r.width / 2, y)));
         }), { message: target.toString() }).toBe(true);
       }
-      for (const name of ['Done', 'Ask why', 'Try axb4']) await edges(btn(page, name));
-      await btn(page, 'Done').tap();
+      for (const name of ['Close', 'Ask why', 'Try axb4']) await edges(btn(page, name));
+      await btn(page, 'Close').tap();
       for (const name of ['Review options', 'Ask why', 'Previous key moment', 'Next key moment', 'Try a move']) await edges(btn(page, name));
       const summary = await openSummary(page);
       for (const move of [summary.getByRole('listitem').getByRole('button').last(), summary.getByRole('button', { name: /^16… Nc6,/ })]) {
@@ -611,7 +611,7 @@ test.describe('reading and playing in a mobile browser', () => {
         await edges(move);
       }
       expect((await board(page).boundingBox())!.width).toBeGreaterThanOrEqual(340);
-      await btn(page, 'Done').tap();
+      await btn(page, 'Close').tap();
       const box = await inside(btn(page, 'Try a move'));
       await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height - 2);
       await expect(btn(page, 'Back to Review')).toBeVisible();
@@ -659,7 +659,7 @@ test.describe('reading and playing in a mobile browser', () => {
     await expect(note(page)).toBeVisible();
     await page.setViewportSize({ width: 375, height: 635 });
     await fits(page);
-    await btn(page, 'Done').tap();
+    await btn(page, 'Close').tap();
     await expect(caption(page)).toBeVisible();
     expect(await fenOf(page)).toBe(first);
   });

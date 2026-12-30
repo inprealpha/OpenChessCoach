@@ -1,7 +1,7 @@
 // What the desktop says a moment later moves nothing that is already under the Player's finger (everyFrame).
 import type { Locator } from '@playwright/test';
 import { CoachClient } from '../../packages/backend/src/client.ts';
-import { boxOf, expect, play, test } from '../fixtures/app.ts';
+import { boxOf, connection, expect, play, test } from '../fixtures/app.ts';
 import { everyFrame } from '../fixtures/frames.ts';
 import { late } from '../fixtures/late.ts';
 import { lostReview, playedGames } from '../fixtures/played-games.ts';
@@ -110,6 +110,23 @@ test.describe('on a phone', { tag: '@browsers' }, () => {
     const { places, states } = await page.evaluate(() => { const { places, states } = window as unknown as { places: string[]; states: string[] }; return { places, states }; });
     expect(states).not.toContain('offline');
     expect(places).toHaveLength(1);
+  });
+
+  test('a desktop that has answered, but takes long to be ready, is not called gone', async ({ paired: page, app }) => {
+    await late(page, 2000, 'hello');
+    await page.goto(app.url);
+    await page.addInitScript(() => {
+      const states: string[] = Object.assign(window, { states: [] as string[] }).states;
+      const look = () => {
+        const state = document.querySelector('.conn')?.className.split(' ')[1];
+        if (state && state !== states.at(-1)) states.push(state);
+        requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    });
+    await page.reload();
+    await expect(connection(page)).toHaveText(/Desktop connected/);
+    expect(await page.evaluate(() => (window as unknown as { states: string[] }).states)).not.toContain('offline');
   });
 
   test('what opens under “First moves like somebody you know” stands clear of the button at the foot', async ({ paired: page, app }) => {

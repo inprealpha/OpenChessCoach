@@ -126,6 +126,8 @@ class Api {
   private returning: { settled: Promise<void>; settle: () => void } | null = null;
   private grace: ReturnType<typeof setTimeout> | undefined;
   private connecting: string | null = null;
+  /** The desktop has answered since the app was opened. */
+  private answered = false;
   private onlineWaiters: (() => void)[] = [];
   /** When the desktop last sent anything, and when the app last checked on it without an answer yet. */
   private heard = 0;
@@ -155,9 +157,9 @@ class Api {
     if (this.token) {
       // A sleeping desktop can leave both configuration and the session
       // check hanging. Give them a single grace period before local play.
-      setTimeout(() => {
-        if (this.state === 'starting' && this.token) this.showOffline();
-      }, ALONE_MS);
+      const alone = () => { if (this.state === 'starting' && this.token) this.showOffline(); };
+      // One that has answered is there, though a busy one takes longer to be ready.
+      setTimeout(() => (this.answered ? setTimeout(alone, SILENT_MS - ALONE_MS) : alone()), ALONE_MS);
       await config;
       return this.connect(pairCode);
     }
@@ -208,6 +210,7 @@ class Api {
     const timer = setTimeout(() => controller.abort(), cached ? 600 : CONNECT_MS);
     try {
       const res = await fetch('/api/config', { cache: 'no-store', signal: controller.signal });
+      this.answered ||= res.ok;
       if (res.ok) {
         const config = (await res.json()) as { verify: boolean; engine: EngineConfig };
         this.verify = config.verify;
@@ -236,6 +239,7 @@ class Api {
     const alone = setTimeout(() => { if (this.state === 'starting' && token === this.token) this.showOffline(); }, SILENT_MS);
     try {
       res = await fetch('/api/session', { headers: { authorization: `Bearer ${token}` }, cache: 'no-store', signal: abort.signal });
+      this.answered ||= res.ok;
     } catch {
       if (token === this.token) this.goOffline();
       return;

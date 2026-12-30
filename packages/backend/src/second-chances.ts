@@ -3,7 +3,7 @@
 // sound move at the first try on several days. No Coach call, no upload, no diagnosis.
 import { randomInt } from 'node:crypto';
 import type { GradedMove } from '@chess-coach/shared/analysis';
-import { INITIAL_FEN, isValidFen, legalMoves, playLine, playUci, positionKey, turnOf } from '@chess-coach/shared/chess';
+import { INITIAL_FEN, isValidFen, legalMoves, playLine, playUci, positionKey, turnOf, type PlayedMove } from '@chess-coach/shared/chess';
 import { isPlain as appSaysItAll } from '@chess-coach/shared/own-move';
 import { chanceIn, repliesTo, type SoundPoint } from '@chess-coach/shared/second-chance-why';
 import { lineOutcome, readLine } from '@chess-coach/shared/coach/explain';
@@ -16,7 +16,7 @@ import { gameTimes } from '@chess-coach/shared/move-times';
 import { inLanes } from '@chess-coach/shared/lanes';
 import { RATING_FOR_LEVEL } from '@chess-coach/shared/opponent';
 import type { AnsweredMove, GameDetail, GameSummary, KeptChances, LoggedTry, Look, PlayerProfile, RequestMap, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
-import { asksReply, CHANCE_RULES, chooseToday, COMPARES_BELOW, DANGER, freshFor, isFirst, isSameTry, judgedTry, judgedWrong, losesSomething, MIN_REACH, misjudgedBefore, PER_DAY, practiceDay, planOf, schedule, settle, readingCounts, suspects, worth, type Waiting } from '@chess-coach/shared/second-chance';
+import { asksReply, CHANCE_RULES, chooseToday, COMPARES_BELOW, DANGER, freshFor, isFirst, isSameTry, judgedTry, judgedWrong, losesSomething, MIN_REACH, misjudgedBefore, PER_DAY, practiceDay, planOf, schedule, settle, readingCounts, suspects, tookAsMuch, worth, type Waiting } from '@chess-coach/shared/second-chance';
 import { iso } from './clock.ts';
 import { all, getMeta, one, setMeta, transaction, type Db } from './db.ts';
 import { AppError } from './errors.ts';
@@ -216,6 +216,7 @@ function withStandIns(app: AppContext, known: readonly Entry[], asked?: string):
   const { db, newPositions } = app;
   const kept = new Map(all<{ position: string; stands_for: string }>(db, 'SELECT position, stands_for FROM stand_ins').map((r) => [r.stands_for, r.position]));
   let taken: Set<string> | undefined;
+  const today = practiceDay(app.clock.now().getTime());
   const pick = (e: Entry): OtherPosition | undefined => {
     const how = leavesHow({ move: e.mistake!(), replies: e.mistake!().replies });
     if (!how) return undefined;
@@ -230,7 +231,8 @@ function withStandIns(app: AppContext, known: readonly Entry[], asked?: string):
   return known.map((e) => {
     const firsts = e.tries.filter((t) => t.first);
     const { due } = schedule(e.tries, e.held);
-    if (e.held || e.position === asked || due === null || firsts.length !== KNOWN_BY_HEART || !firsts.every((t) => t.sound)) return e;
+    // On the day itself it stays: with the other in its place, the day's five lost one that was tried, and a sixth was asked.
+    if (e.held || e.position === asked || due === null || firsts.some((t) => t.at >= today) || firsts.length !== KNOWN_BY_HEART || !firsts.every((t) => t.sound)) return e;
     const position = kept.get(e.position);
     const from = position === undefined ? pick(e) : newPositions.get(position);
     if (!from) return e;
@@ -580,7 +582,7 @@ export async function answerChance(app: AppContext, req: RequestMap['chances.ans
   const [ofTry, ofBest] = [said(played), said(answer.solution?.best[0])];
   if (ofTry) answer.said = ofTry;
   if (ofBest && !answer.solution!.explained) answer.solution!.said = ofBest;
-  const left = !!tried && !answer.sound && takesWhatWasLeft(tried);
+  const left = !!tried && !answer.sound && takesWhatWasLeft(tried, from && lastBefore(getGame(db, from.game_id), from.ply));
   if (at === undefined || !known.some((t) => isSameTry(t, { uci: played, at: when }))) {
     db.prepare('INSERT INTO chance_tries (position, at, uci, grade, first, repeated, held, rules, reply, reply_good, move_ms, reply_ms, level, left_taken) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
       .run(position, new Date(when).toISOString(), played, tried?.move.grade ?? null, logged.first ? 1 : 0, answer.repeated ? 1 : 0, mistake.held ? 1 : 0, CHANCE_RULES,
@@ -593,7 +595,9 @@ export async function answerChance(app: AppContext, req: RequestMap['chances.ans
 }
 
 /** The best answer takes what the move left to be taken. Where it mates, the piece is beside the point. */
-const takesWhatWasLeft = (tried: TriedMove): boolean => leavesHow(tried) !== undefined;
+const takesWhatWasLeft = (tried: TriedMove, last?: PlayedMove): boolean => leavesHow(tried) !== undefined && !tookAsMuch(tried.move, tried.replies[0]!.slice(2, 4), last);
+
+const lastBefore = ({ startFen, moves }: GameDetail, ply: number): PlayedMove | undefined => playLine(startFen, moves.slice(0, ply - 1)).at(-1);
 
 /** How that came to be left. */
 function leavesHow({ move, replies: [reply] }: TriedMove): Left | undefined {

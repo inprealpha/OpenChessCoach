@@ -468,6 +468,7 @@ describe('what a Mistake allows, for Live Coaching', () => {
     expect(whatWasExpected({ san: 'Nxa6', grade: 'Best' }, 'Nxa6', 'Black')).toBe('You found Black’s best answer.');
     expect(whatWasExpected({ san: 'bxa6', grade: 'Good' }, 'Nxa6', 'Black')).toBe('bxa6 is a good answer for Black too.');
     // An Inaccuracy can be to walk into mate at once, where another move holds out.
+    expect(whatWasExpected({ san: 'gxh5', grade: 'Mistake' }, 'Rxh5', 'Black')).toBe('You found what Black takes. Rxh5 takes it better than gxh5.');
     for (const grade of ['Inaccuracy', 'Blunder'] as const) expect(whatWasExpected({ san: 'dxe4', grade }, 'Nxa6', 'Black')).toBe('Black has better than dxe4: Nxa6.');
   });
 

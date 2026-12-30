@@ -16,7 +16,7 @@ import type { EngineService } from '../engine/service.ts';
 import { getSettings, modelFor } from '../settings.ts';
 import { historyFromSans } from '../tempting-moves/ask.ts';
 import { withCoachDeadline } from './deadline.ts';
-import { movesFromNowhere } from '@chess-coach/shared/coach/moves-named';
+import { movesFromNowhere, type NamedMove } from '@chess-coach/shared/coach/moves-named';
 import { containsInternalText, wholeSentences } from './parse.ts';
 import type { BoardTool } from './board-tool.ts';
 import type { GamesTool } from './games-tool.ts';
@@ -58,6 +58,8 @@ export interface AskOptions {
   people?: AskPeople;
   /** With the Engine, a shorter deadline than the Coach's own, when a Review has less time left. */
   deadlineMs?: number;
+  /** Whether a game of the Player's has this move: then the Coach didn't make it up, wherever it read it. */
+  wasPlayed?: (named: NamedMove) => boolean;
   /** What was false in its first answer, when it is asked once more. */
   foundFalse?: FoundFalse[];
 }
@@ -399,7 +401,7 @@ export class CoachService {
     };
     onSoFar(() => soFar());
     // Its own words come back to it as what it told the Player, so a move of no game would be believed again tomorrow.
-    const madeUp = (text: string) => ask.job === 'about-player' ? movesFromNowhere(text, [ask.question, brief.summary, ...(brief.corrections ?? []), brief.thisGame, ...[brief.player, brief.lately, brief.told, options.games?.said, options.board?.said].flatMap((of) => of ?? [])].join('\n')) : [];
+    const madeUp = (text: string) => ask.job === 'about-player' ? movesFromNowhere(text, [ask.question, brief.summary, ...(brief.corrections ?? []), brief.thisGame, ...[brief.player, brief.lately, brief.told, options.games?.said, options.board?.said].flatMap((of) => of ?? [])].join('\n')).filter((m) => !options.wasPlayed?.(m)) : [];
     const startedAtVersion = this.version;
     let raw;
     try {

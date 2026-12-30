@@ -205,7 +205,7 @@
   {:else}
     <!-- Not how many games it comes from, once there is something to work on: beside "your newest 20 games", eight of eight readers asked what the other 280 had shown. -->
     {#if picture.looking && picture.looking.done < picture.looking.total}
-      <p class="muted" role="status">Your desktop has looked through {picture.looking.done} of {picture.looking.total} games. This follows along{picture.looking.done < SETTLED && picture.looking.total > SETTLED ? `, and what to work on stands here after ${SETTLED}` : ''}.</p>
+      <p class="muted" role="status">Your desktop has looked through {picture.looking.done} of your newest {picture.looking.total} games. This follows along{picture.looking.done < SETTLED && picture.looking.total > SETTLED ? `, and what to work on stands here after ${SETTLED}` : ''}.</p>
     {:else if !work}
       <p class="muted">{picture.games ? `From your last ${picture.games === 1 ? 'game' : `${picture.games} games`}. What to work on stands here after ${LOOKED_GAMES} games slower than bullet.` : 'This fills in from games you play against other people.'}</p>
     {/if}

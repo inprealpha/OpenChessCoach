@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { INITIAL_FEN } from '@chess-coach/shared/chess';
+import { INITIAL_FEN, playLine } from '@chess-coach/shared/chess';
 import { THIS_AGAIN } from '@chess-coach/shared/coach/types';
 import type { FakeClock } from '../src/clock.ts';
 import { MAX_LOGGED_CALLS } from '../src/coach/service.ts';
@@ -79,6 +79,10 @@ it('doesn’t show an answer with a move of no game, and doesn’t take it for w
   };
   await expect(ask('What do I repeat?', 'You keep playing 21. Bg5.')).rejects.toThrow('The Coach named 21. Bg5, a move it saw in none of your games, so its answer isn’t shown. Try asking again.');
   expect(toldLines(app.app.context, [])).toEqual([]);
+  // One that was played isn't made up, though nothing the Coach was given has it.
+  const { moves } = app.app.db.prepare('SELECT moves FROM games WHERE id = 1').get() as { moves: string };
+  const { san } = playLine(INITIAL_FEN, moves.split(' ')).at(20)!;
+  expect((await ask('What did I play?', `You played 11. ${san}.`)).text).toContain(san);
   // Asked about by the Player, it can be denied.
   expect((await ask('Did I play 21.Bg5?', 'No, 21. Bg5 is in none of them.')).text).toContain('21. Bg5');
 });

@@ -321,10 +321,11 @@ return !!trap && trap.move.playedScore.mate === undefined && leftBehind(trap.mov
   app.clock.advance(3 * DAY);
   expect((await c.request('chances.next', {})).chance).toMatchObject({ position: mine!.position, tried: 1 });
   found();
-  // Not before their own would have come back.
-  expect(await c.request('chances.next', {})).toMatchObject({ chance: null, backIn: 10 });
+  // Not before their own would have come back, and until then it counts as one of the day's.
+  expect(await c.request('chances.next', {})).toMatchObject({ chance: null, backIn: 10, today: { tried: 1, found: 1, again: { tried: 1 } } });
+  app.clock.advance(DAY);
   const kept = await c.request('chances.keep', {});
-  app.clock.advance(10 * DAY);
+  app.clock.advance(9 * DAY);
   const { chance, newToday } = await c.request('chances.next', {});
   expect(chance).toMatchObject({ standsFor: { level: expect.any(Number) as number }, tried: 0, opponent: '' });
   expect(kept.positions.map((k) => k.chance.position)).toEqual(expect.arrayContaining([chance!.position]));

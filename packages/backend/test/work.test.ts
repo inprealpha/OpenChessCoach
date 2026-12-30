@@ -176,11 +176,15 @@ describe('in the Review of a game', () => {
   });
 
   it('says how it went in each game since they agreed, also where it went well', async () => {
-    const { queen, nothing, keep, says } = await played();
+    const { game, queen, nothing, keep, says } = await played();
     const before = queen('Ann');
     await keep(TAKEN);
     expect(says(before)!.went).toBeUndefined();
     expect(says(nothing('Bob', '1-0'))).toMatchObject({ went: 'left nothing to be taken', moves: [] });
+    // 4. Nxd5 Qxd5: a knight for a knight.
+    expect(says(game('e2e4 g8f6 b1c3 d7d5 e4d5 f6d5 c3d5 d8d5', [[7, 0, 0.2, 2, 'f1c4', 'd8d5']], 'Al', '1-0'))).toMatchObject({ went: 'left nothing to be taken', moves: [] });
+    // 8. bxc3 takes back a knight, and the other one still hangs: 8… Qxg5.
+    expect(says(game('e2e4 e7e5 g1f3 b8c6 f3g5 c6d4 b1c3 d4c2 d1c2 g8f6 a2a3 f6d5 h2h3 d5c3 b2c3 d8g5', [[15, 0, 0.6, 1, 'c2c3', 'd8g5']], 'Al', '1-0'))).toMatchObject({ went: 'left something', moves: [{ ply: 15, role: 'knight' }] });
     // Nobody believes it of a game they lost.
     expect(says(nothing('Dee', '0-1'))).toBeNull();
     expect(says(queen('Cy'))).toMatchObject({ went: 'left something', moves: [{ move: '3. Qg4' }], before: null });

@@ -216,7 +216,7 @@ for (const width of [1280, 390]) {
     await page.goto(`${app.url}/#/profile`);
     await page.reload();
     await expect(section(page).getByText('You had this position 6 times and went wrong every time, with 3. Qg4.', { exact: false })).toBeVisible({ timeout: 60_000 });
-    await expect(section(page).getByRole('status').filter({ hasText: 'Your desktop has looked through 27 of 300 games. This follows along, and what to work on stands here after 30.' })).toBeVisible();
+    await expect(section(page).getByRole('status').filter({ hasText: 'Your desktop has looked through 27 of your newest 300 games. This follows along, and what to work on stands here after 30.' })).toBeVisible();
     await expect(section(page).getByRole('heading', { name: 'What to work on' })).toHaveCount(0);
     // It may be their pieces, so those aren't called a strength yet.
     await expect(section(page).getByText('keeping your pieces safe')).toHaveCount(0);

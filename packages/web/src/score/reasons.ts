@@ -522,6 +522,9 @@ export function whyNotTaken({ move, replies, further }: FailedAnswer): string | 
 
 /** What the Player played as the opponent's best answer, next to what the Engine answers: `best`, and `them` by name. */
 export function whatWasExpected({ san, grade }: { san: string; grade: MoveGrade }, best: string | undefined, them: string): string {
+  // Asked "what can they take?", somebody who names the piece and takes it with another one saw what was asked.
+  const [on, by] = [san, best].map((s) => /x([a-h][1-8])/.exec(s ?? '')?.[1]);
+  if (san !== best && !isSoundGrade(grade) && on && on === by) return `You found what ${them} takes. ${best} takes it better than ${san}.`;
   return san === best ? `You found ${them}’s best answer.` : isSoundGrade(grade) ? `${san} is a good answer for ${them} too.` : `${them} has better than ${san}: ${best}.`;
 }
 

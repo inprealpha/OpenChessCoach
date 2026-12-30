@@ -7,7 +7,7 @@ import { workOn } from '@chess-coach/shared/player-picture';
 import type { PlayTopic, Turn } from '@chess-coach/shared/traits';
 import { PRACTISE, TOOK_NOTHING, WORK, type DayAtWork, type LeftPiece, type LostPiece, type LostPieces, type WorkIn, type WorkSoFar } from '@chess-coach/shared/work';
 import { all, getMeta, one, setMeta } from './db.ts';
-import { practiceDay } from '@chess-coach/shared/second-chance';
+import { practiceDay, tookAsMuch } from '@chess-coach/shared/second-chance';
 import { GRADE_THRESHOLDS, isBadGrade, standing, type MoveGrade } from '@chess-coach/shared/grader';
 import { AppError } from './errors.ts';
 import type { AppContext } from './handlers/index.ts';
@@ -66,13 +66,15 @@ export function workIn(app: AppContext, gameId: number): WorkIn | null {
   const look = looks.get(gameId);
   const kept = keptIn(app);
   const since = !!kept && Date.parse(row.played_at) > Date.parse(kept.at);
-  const [wrong, kind] = [wentWrongIn(topic, row, look), WENT_WRONG[topic]];
+  const [went, kind] = [wentWrongIn(topic, row, look), WENT_WRONG[topic]];
+  if (went === undefined) return null;
+  const left = topic === 'taken' && look ? leftIn(row, look.seen) : [];
+  const plies = kind && look ? look.seen.filter((s) => hasOf(kind, { ...look, seen: [s] }) && !(topic === 'taken' && !left.some((l) => l.ply === s.ply) && isTrade(row, s))).map((s) => s.ply) : [];
+  const wrong = went && (topic !== 'taken' || plies.length > 0);
   // Of the clock and of resigning, the result has said already that it went well.
-  if (wrong === undefined || (!wrong && !(since && kind))) return null;
+  if (!wrong && !(since && kind)) return null;
   // After a loss nobody believes it: one had lost a knight to a fork that no single move gave away.
   if (!wrong && scoreOf(row) === 0) return null;
-  const plies = kind && look ? look.seen.filter((s) => hasOf(kind, { ...look, seen: [s] })).map((s) => s.ply) : [];
-  const left = topic === 'taken' && look ? leftIn(row, look.seen) : [];
   // A piece lost at once comes before one that nobody took: the first two of the game were named, and the knight and the bishop it lost weren't.
   const weight = (l: ReturnType<typeof leftIn>[number] | undefined) => (l ? VALUE[l.role] + (l.lost ? VALUE.queen : 0) : 0);
   const worst = plies.map((ply) => ({ ply, here: left.find((l) => l.ply === ply) })).sort((a, b) => weight(b.here) - weight(a.here)).slice(0, HERE).sort((a, b) => a.ply - b.ply);
@@ -196,23 +198,31 @@ const A: Record<LeftPiece['role'], string> = { pawn: 'a pawn', knight: 'a knight
 function played(g: OwnGame, ply: number) {
   const line = playLine(g.start_fen, g.moves.split(' ').slice(0, ply + UNTIL));
   const move = line[ply - 1]!;
-  return { move, next: line.slice(ply), label: moveLabel(move.fenBefore, move.san) };
+  return { move, last: line[ply - 2], next: line.slice(ply), label: moveLabel(move.fenBefore, move.san) };
 }
 
 /** Two more moves of their own: of 364 pieces taken at once, 59 had been won back by then, queen trades among them. */
 const UNTIL = 4;
 
-/** The pieces the Player left in a game, pawns aside. `lost`: the opponent took it at once and it wasn't won back, with what they had for it: "a queen for a pawn". `stayed`: nobody took it in their next two moves, or anything else. */
+/** "33… Rxc1", after which the rook on c1 goes too: of 1,198 pieces that four players had "left", 205 were such a trade. */
+function isTrade(g: OwnGame, { ply, reply }: LeftTurn): boolean {
+  const { move, last } = played(g, ply);
+  const piece = leftBehind({ ...move, side: g.player_side }, reply)?.piece;
+  return !!piece && tookAsMuch(move, piece.square, last);
+}
+
+/** The pieces the Player left in a game, pawns and trades aside. `lost`: the opponent took it at once and it wasn't won back, with what they had for it: "a queen for a pawn". `stayed`: nobody took it in their next two moves, or anything else. */
 function leftIn(g: OwnGame, turns: readonly LeftTurn[]): (LeftPiece & { lost?: string; stayed?: true })[] {
   const plies = g.moves.split(' ').length;
   return turns.filter((s) => s.left && s.ply <= plies).flatMap(({ ply, reply }) => {
-    const { move, next, label } = played(g, ply);
+    const { move, last, next, label } = played(g, ply);
     const piece = leftBehind({ ...move, side: g.player_side }, reply)?.piece;
     if (!piece || piece.role === 'pawn') return [];
     const own = next.filter((_, i) => i % 2 === 1);
     const [gone] = (own.length ? own : next.slice(0, 1)).map((m) => goneSince(g.player_side, move.fenBefore, m.fenAfter)).sort((a, b) => a.by - b.by);
     const lost = gone && next[0]!.uci.slice(2, 4) === piece.square && gone.by >= VALUE.knight - VALUE.pawn && gone.short[0] === piece.role;
     const stayed = gone && own.length && gone.by < VALUE.pawn && !next.some((m, i) => i % 2 === 0 && m.uci.slice(2, 4) === piece.square);
+    if (!lost && tookAsMuch(move, piece.square, last)) return [];
     return [{ ply, move: label, role: piece.role, ...(lost ? { lost: named(gone) } : {}), ...(stayed ? { stayed } : {}) }];
   });
 }

@@ -1,6 +1,7 @@
 import { AppError } from './errors.ts';
 import {
   COACH_PROVIDERS,
+  type CoachJob,
   type CoachQuality,
   type CoachSelection,
   type Settings,
@@ -10,18 +11,24 @@ import { MAX_WISH_LENGTH, MAX_WISHES, tidyWish } from '@chess-coach/shared/coach
 import { all, one, transaction, type Db } from './db.ts';
 
 /**
- * The Coach quality presets for Claude: the model of every Coach job under each choice in Settings.
+ * The Coach quality presets for Claude: under each choice in Settings, the model that `writes` what the
+ * app asks for by itself, and the one that `answers` what the Player asks. Haiku answered 37 of 75
+ * questions of real players badly, with the wrong reason or none, and Sonnet 3.
  *
  * Every model is a family alias (`haiku`, `sonnet`, `opus`), never a fixed version. The alias goes
  * to the Claude Agent SDK, and the Claude Code it bundles maps it to the newest model of that family
  * it knows. So keeping `@anthropic-ai/claude-agent-sdk` current in `packages/backend/package.json`
  * is what keeps the Coach on the latest models; nothing here needs to change when a model ships.
  */
-export const COACH_QUALITY_MODELS: Record<CoachQuality, string> = { thrifty: 'haiku', balanced: 'sonnet', best: 'opus' };
+export const COACH_QUALITY_MODELS: Record<CoachQuality, { writes: string; answers: string }> = {
+  thrifty: { writes: 'haiku', answers: 'sonnet' },
+  balanced: { writes: 'sonnet', answers: 'sonnet' },
+  best: { writes: 'opus', answers: 'opus' },
+};
 
-/** The model the Coach runs on. Codex, Pi and OpenCode get the quality, and find their own model for it (`CoachCall`). */
-export function modelFor({ coachProvider, quality, otherQuality }: Settings): string {
-  if (coachProvider === 'claude') return COACH_QUALITY_MODELS[quality];
+/** The model the Coach does `job` on. Codex, Pi and OpenCode get the quality, and find their own model for it (`CoachCall`). */
+export function modelFor({ coachProvider, quality, otherQuality }: Settings, job: CoachJob): string {
+  if (coachProvider === 'claude') return COACH_QUALITY_MODELS[quality][job === 'why' || job === 'about-player' ? 'answers' : 'writes'];
   return otherQuality === 'own' ? 'default' : otherQuality;
 }
 

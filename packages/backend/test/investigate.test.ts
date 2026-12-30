@@ -78,7 +78,7 @@ describe('the first look at a Why Question', () => {
     await c.request('settings.update', { quality: 'thrifty' });
     const spy = vi.spyOn(app.coach, 'ask');
     await c.request('coach.ask', ask('What if I play exd5 and they answer Qxd5?'));
-    expect(spy.mock.calls[0]![0]).toMatchObject({ model: 'haiku', looked: expect.stringContaining('"after":"exd5"') });
+    expect(spy.mock.calls[0]![0]).toMatchObject({ model: 'sonnet', looked: expect.stringContaining('"after":"exd5"') });
   });
 });
 

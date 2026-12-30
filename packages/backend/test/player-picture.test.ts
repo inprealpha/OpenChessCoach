@@ -394,6 +394,23 @@ it('keeps the hard moves the Player found, once Maia-3 is here, and tells the Co
   expect(app.coach.lastBrief?.player?.join('\n')).toContain('10. Nxe4 on 1 January 2026.');
 });
 
+it('looks through a game that comes in before it goes on to the best moves of older ones', async () => {
+  const { app, c, look, arrive } = await withHard(0.1, ['O-O', 'Bg5']);
+  arrive();
+  const count = (which: string) => rows(app, `SELECT 1 FROM game_turns WHERE ${which}`).length;
+  const known: boolean[] = [];
+  const maia = vi.mocked(app.app.context.temptingMoves.suggestMaia);
+  const guess = maia.getMockImplementation()!;
+  maia.mockImplementation(async (req) => {
+    if (maia.mock.calls.length === 1) await c.request('games.importPgn', { pgn: `[White "Us"]\n[Black "Them"]\n[Result "1-0"]\n[UTCDate "2026.01.09"]\n\n${HARD} 11. O-O 1-0` });
+    if (count('hard_finds IS NOT NULL') === 1) known.push(count('game_id = 3') === 1);
+    return guess(req);
+  });
+  await look();
+  expect(count('hard_finds IS NOT NULL')).toBe(3);
+  expect(new Set(known)).toEqual(new Set([true]));
+});
+
 it.each([['many at their level find', 0.4, ['O-O']], ['they had met before', 0.1, ['O-O', 'Bg5']]])('names no move that %s', async (_, share, tails) => {
   const { app, look, arrive } = await withHard(share, tails);
   arrive();

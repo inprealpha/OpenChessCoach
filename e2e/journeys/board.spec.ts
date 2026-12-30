@@ -1314,12 +1314,12 @@ test('the Engine looks at a Why Question before the Coach answers, on Thrifty to
   expect(JSON.parse(questions[0]?.answer ?? '{}')).toMatchObject({ sideToMove: 'black', questionsLeft: 2 });
   expect(await model()).toBe('opus');
 
-  // On Haiku as well.
+  // On Thrifty as well, where Sonnet answers what the Player asks.
   await paired.goto(`${app.url}/#/settings`);
   await paired.getByRole('radio', { name: /^Thrifty/ }).check();
   await expect(paired.getByRole('group', { name: 'Coach quality' }).getByRole('status')).toHaveText('Saved.');
   await ask();
-  await expect.poll(model).toBe('haiku');
+  await expect.poll(model).toBe('sonnet');
   expect(await app.rows('coach_questions')).toHaveLength(4);
 });
 

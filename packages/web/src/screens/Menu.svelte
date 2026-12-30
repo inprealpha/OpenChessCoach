@@ -230,6 +230,12 @@
   const today = $derived(chances?.left ?? 0);
   /** The first few games are still being looked through, so the day's number isn't known yet. */
   const counting = $derived(Boolean(chances?.scan.running && chances.today.tried + today < PER_DAY));
+  let known = $state(0);
+  $effect(() => {
+    if (chances && !counting) known = today;
+  });
+  /** The number the menu goes by. While new games are looked through it is the last one known, or its line would come and go. */
+  const promised = $derived(counting ? known : today);
   let opponent = $state<number>();
   $effect(() => {
     if (playNext) void opponentToOffer().then((o) => (opponent = o));
@@ -238,7 +244,7 @@
     const empty = 'Your mistakes come back here.';
     if (!chances || (!chances.scan.total && !today)) return empty;
     // It names its own end: who sees no end to them feels behind.
-    if (today && !counting) return `${offered && !playing ? `This one${today > 1 ? ` and ${today - 1} more` : ''}` : `${today} from your games`}, then done for today.`;
+    if (promised) return `${offered && !playing ? `This one${promised > 1 ? ` and ${promised - 1} more` : ''}` : `${promised} from your games`}, then done for today.`;
     if (counting) return empty;
     if (offered && !playing) return 'Done for today. This one is extra.';
     if (chances.fresh || chances.due) return playNext ? 'There are more, if you like.' : 'Done for today.';
@@ -280,15 +286,17 @@
   $effect(() => {
     void api.playerPicture;
     if (api.state !== 'online') return;
-    void api.request('play.letGo', {}).then(({ games }) => {
-      gotAway = games.length > 0;
+    void api.request('play.letGo', {}).then((found) => {
+      gotAway = found.games.length > 0;
+      // The form for a game then has it from its first visit on.
+      void store.set('letGo', found);
       rememberChoice('menu-got-away', gotAway ? 'yes' : 'no');
     }, () => undefined);
   });
   /** Everything there is to do, under the names the header uses. Second chances always has its row, which says how many there are and where they end: a row that came and went would move the rest. */
   const choices = $derived(([
     { href: '#/second-chances', title: 'Second chances', role: 'queen', text: waiting, works: Boolean(offline && (chances?.scan.total || today)) },
-    { href: '#/profile?ask=1', title: 'Ask about your play', role: 'pawn', text: 'What costs you most? Your games can tell.', works: false },
+    { href: '#/profile?ask=1', title: 'Ask about your play', role: 'pawn', text: keptWork.shown ? 'An idea about your play? See if it’s true.' : 'What costs you most? Your games can tell.', works: false },
     { href: '#/lessons', title: 'Lessons', role: 'rook', works: cached,
       text: nextLesson && (playing || offered || resigned || won || playNext) ? `Next: ${nextLesson.lesson.name}${nextLesson.why === 'yours' ? ', from your games' : ''}.` : 'Themes, openings and endgames.' },
     { href: '#/puzzles', title: 'Puzzles', role: 'knight', text: 'Find the move in a real game.', works: cached },
@@ -379,7 +387,7 @@
         {:else if offered}
           <p class="name" class:long={offered.opponent.length > 12 || !!offered.standsFor}>{offered.lesson ? 'Missed in a Lesson' : offered.standsFor ? 'From somebody else’s game' : `${loss ? 'You lost to' : 'Your game against'} ${offered.opponent}`}</p>
           <!-- Where the row below promises more after this one, the way on leads to them, and otherwise to the game's story. -->
-          <a class="button" href={chanceLink(offered.position, loss && (today <= 1 || counting) ? offered.gameId : undefined)}>Choose your move <Icon name="arrow" /></a>
+          <a class="button" href={chanceLink(offered.position, loss && promised <= 1 ? offered.gameId : undefined)}>Choose your move <Icon name="arrow" /></a>
         {:else if playNext}
           <p class="name">Done for today</p>
           <a class="button" href="#/engine-game">Play a game <Icon name="arrow" /></a>
@@ -392,7 +400,7 @@
     <div class="activities">
       <h1>Main menu</h1>
       {#if keptWork.shown}
-        {@const { topic, changed = '' } = keptWork.shown}
+        {@const { topic, day, changed = '' } = keptWork.shown}
         {@const practise = PRACTISE[topic] && startLink(PRACTISE[topic])}
         <!-- Whoever presses what they work on expects to practise it. What only can be kept in mind leads to how it goes. -->
         <div class="agreed">
@@ -401,6 +409,15 @@
             <Icon name="right" size={19} />
           </a>
           {#if practise}<a class="more" href="#/profile" aria-label="Progress: How you play">Progress</a>{/if}
+          {#if topic === 'taken'}
+            <p class="muted">
+              {#if !keptWork.now || offline}&nbsp;
+              {:else if !day}You are working on this. After your next games it says here how it went.
+              {:else if !day.lost}Looking through {day.day}’s {day.games === 1 ? 'game' : `${day.games} games`}…
+              {:else if !day.lost.piece}In {day.day}’s {day.games === 1 ? 'game' : `${day.games} games`} they took nothing you left hanging.
+              {:else}In {day.games === 1 ? '' : `${day.lost.in} of `}{day.day}’s {day.games === 1 ? 'game' : `${day.games} games`} you lost a piece you left hanging{day.lost.in === 1 ? ':' : ', among them'} <a href={gameAt(day.lost.piece)}>{day.lost.piece.lost}</a> against {day.lost.piece.opponent}.{/if}
+            </p>
+          {/if}
         </div>
       {/if}
       <ul>
@@ -498,9 +515,12 @@
   ul { list-style: none; padding: 0; }
   li { display: flex; border-bottom: 1px solid var(--line); align-items: center; }
   .main, .latest a { display: flex; flex: 1; gap: 14px; align-items: center; min-height: 88px; padding: 12px 0; }
-  .agreed { display: flex; align-items: center; border-bottom: 1px solid var(--line); }
+  .agreed { display: flex; flex-wrap: wrap; align-items: center; border-bottom: 1px solid var(--line); }
   .does { display: flex; flex: 1; min-width: 0; align-items: center; gap: 12px; min-height: var(--tap); padding: 9px 0; font-size: var(--type-15); line-height: 1.3; }
   .does > span { flex: 1; }
+  /* It always stands there, two lines high: what comes later would move the rows below from under a finger. */
+  .agreed p { flex-basis: 100%; min-height: 2lh; margin: 0 0 7px; font-size: var(--type-14); line-height: 1.35; }
+  .agreed p a { padding: 6px 0; color: var(--accent); text-underline-offset: .15em; }
   .does > span > * { display: block; text-wrap: balance; }
   .piece { width: 45px; height: 45px; flex: none; }
   .main div, .latest div { display: flex; flex-direction: column; gap: 4px; flex: 1; }
@@ -565,5 +585,6 @@
     .next, .import { padding-block: 12px; }
     /* All five in sight, also below what the Player works on. */
     .main { min-height: 54px; padding-block: 3px; }
+    .agreed:has(p) + ul .main { min-height: 49px; padding-block: 1px; }
   }
 </style>

@@ -1,9 +1,9 @@
 <script lang="ts" module>
   /**
    * What the summary of this game had when it first opened. What comes later would push the key moments from under a finger:
-   * the Coach's words have room from the start, and the goal comes below them. It is the same on the way back from a move.
+   * the Coach's words have room from the start, and the goal and the way to win it after all come below them. It is the same on the way back from a move.
    */
-  let first = { gameId: 0, awaited: false, above: false };
+  let first = { gameId: 0, awaited: false, above: false, again: false };
 </script>
 
 <script lang="ts">
@@ -19,6 +19,7 @@
   import { noMoments } from '@chess-coach/shared/key-moments';
   import type { GameDetail, KeyMoment, Review } from '@chess-coach/shared/protocol';
   import { api } from '../lib/api.svelte.ts';
+  import { withStops } from '../lib/with-stop.ts';
   import { letGoHere, workInGame } from '../lib/work.svelte.ts';
   import CoachWriting from '../components/CoachWriting.svelte';
   import GradeBadge from '../components/GradeBadge.svelte';
@@ -46,16 +47,16 @@
   const overview = $derived.by(() => {
     const o = review.overview;
     if (!o) return;
-    const segments = overviewSegments(o.text, o.moves);
+    const segments = withStops(overviewSegments(o.text, o.moves), (part) => Boolean(part.move));
     const linked = new Set(segments.flatMap((p) => (p.move ? [p.move.ply] : [])));
     return { segments, unlinked: o.moves.filter((m) => !linked.has(m.ply)) };
   });
 
   function layoutNow(): typeof first {
-    if (first.gameId !== game.id) first = { gameId: game.id, awaited: !review.overview && !!review.overviewPending && api.coachReady, above: !!workInGame.now };
+    if (first.gameId !== game.id) first = { gameId: game.id, awaited: !review.overview && !!review.overviewPending && api.coachReady, above: !!workInGame.now, again: !!letGoHere.now };
     return first;
   }
-  const { awaited, above } = untrack(layoutNow);
+  const { awaited, above, again } = untrack(layoutNow);
 
   let list = $state<HTMLOListElement>();
   /** The button goes, so the keyboard goes on at the first key moment it brought. */
@@ -80,13 +81,22 @@
   const none = $derived(noMoments(review.moves, game.playerSide, game.result === (game.playerSide === 'white' ? '1-0' : '0-1'), game.takenBack));
 </script>
 
-{#snippet named(m: GradedMove)}{@const name = moveLabel(m.fenBefore, m.san)}{@render link(m.ply, name, name)}{/snippet}
+{#snippet named(m: GradedMove, stop = '')}{@const name = moveLabel(m.fenBefore, m.san)}{@render link(m.ply, name, name, stop)}{/snippet}
 
-{#snippet link(ply: number, name: string, text: string)}<button type="button" class="link" aria-current={current === ply ? 'step' : undefined}
-  aria-label={`Go to move ${name}`} onclick={() => onpick(ply)}>{text}</button>{/snippet}
+<!-- `stop`: the comma or full stop after it (lib/with-stop.ts). -->
+{#snippet link(ply: number, name: string, text: string, stop = '')}<span class="with-stop"><button type="button" class="link" aria-current={current === ply ? 'step' : undefined}
+  aria-label={`Go to move ${name}`} onclick={() => onpick(ply)}>{text}</button>{stop}</span>{/snippet}
 
 <!-- On a phone the summary is right under the screen's name, and beside the board under a heading of its own. -->
 {#snippet part(name: string)}<svelte:element this={withMoves ? 'h2' : 'h3'} class="part">{name}</svelte:element>{/snippet}
+
+{#snippet winIt()}
+  {#if letGo}
+    <!-- A draw has said it already. -->
+    {#if !stopped}<p>You can play it again from before {@render link(letGo.ply, letGo.move, letGo.move, ',')} when you were ahead and winning.</p>{/if}
+    <div class="play-on"><a class="button secondary" href={winItLink(letGo)}>Win it this time</a></div>
+  {/if}
+{/snippet}
 
 <section aria-label="Game summary">
   {#if stopped || game.onTime}<p>{[stopped, game.onTime].filter(Boolean).join(' ')}</p>{/if}
@@ -94,23 +104,21 @@
     <p>{#if ending}{@render link(ending.ply, ending.label, ending.label)} {[ending.did, resigned].filter(Boolean).join(' ')}{:else}{resigned}{/if}</p>
   {/if}
   {#if won}
-    <p>What won it: {@render named(won.answer)} after {@render named(won.slip)}.</p>
+    <p>What won it: {@render named(won.answer)} after {@render named(won.slip, '.')}</p>
   {/if}
   {#if twice}
     <p>{@render named(twice.lost)} lost it, {@render named(twice.back)} let you back in, and {@render named(twice.again)} lost it again.</p>
   {/if}
   {#if resignedEarly(game, review)}
     <div class="play-on"><a class="button secondary" href={playOnLink(game, game.playerSide, 'resigned')}>Play on from where you resigned</a></div>
-  {:else if letGo}
-    <!-- A draw has said it already. -->
-    {#if !stopped}<p>You can play it again from before {@render link(letGo.ply, letGo.move, letGo.move)}, when you were ahead and winning.</p>{/if}
-    <div class="play-on"><a class="button secondary" href={winItLink(letGo)}>Win it this time</a></div>
+  {:else if again}
+    {@render winIt()}
   {/if}
   <div class:awaited>
   {#if overview}
-    <p class="overview">{#each overview.segments as part, i (i)}{#if part.move}{@render link(part.move.ply, `${part.move.label}, ${part.move.grade}`, part.text)}{:else}{part.text}{/if}{/each}</p>
+    <p class="overview">{#each overview.segments as part, i (i)}{#if part.move}{@render link(part.move.ply, `${part.move.label}, ${part.move.grade}`, part.text, part.stop)}{:else}{part.text}{/if}{/each}</p>
     {#if overview.unlinked.length}
-      <p>Moves it names: {#each overview.unlinked as m, i (m.ply)}{i ? ', ' : ''}{@render link(m.ply, `${m.label}, ${m.grade}`, m.label)}{/each}</p>
+      <p>Moves it names: {#each overview.unlinked as m, i (m.ply)}{i ? ' ' : ''}{@render link(m.ply, `${m.label}, ${m.grade}`, m.label, i < overview.unlinked.length - 1 ? ',' : '')}{/each}</p>
     {/if}
   {:else}
     <div aria-live="polite"><CoachWriting state={writing} about="the whole game" onretry={onwrite} /></div>
@@ -140,6 +148,7 @@
   {:else if !onwin && !review.overview}
     <p>{none}</p>
   {/if}
+  {#if !again && !resignedEarly(game, review)}{@render winIt()}{/if}
   {#if !above}<WorkInGame {link} {part} />{/if}
   {#if withMoves}
     {@render part('All moves')}

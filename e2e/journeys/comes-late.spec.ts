@@ -4,7 +4,8 @@ import { CoachClient } from '../../packages/backend/src/client.ts';
 import { boxOf, connection, expect, play, test } from '../fixtures/app.ts';
 import { everyFrame } from '../fixtures/frames.ts';
 import { late } from '../fixtures/late.ts';
-import { lostReview, playedGames } from '../fixtures/played-games.ts';
+import { twoToTry } from '../fixtures/second-chances.ts';
+import { gotAway, lostReview, playedGames } from '../fixtures/played-games.ts';
 
 /**
  * The desktop's first word comes this soon, whatever the test machine has to do: it can leave the desktop silent for
@@ -326,5 +327,129 @@ test.describe('on a phone', { tag: '@browsers' }, () => {
     const brand = page.getByRole('link', { name: 'OpenChessCoach' });
     await expect(brand).toBeVisible();
     expect(await brand.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+  });
+
+  test('the way to win a lost game after all comes below what is being read in its summary', async ({ paired: page, app }) => {
+    const [game] = await gotAway(app);
+    await late(page, 4000, 'play.letGo');
+    await page.goto(app.url);
+    await page.reload();
+    const again = page.getByRole('link', { name: 'Win it this time' });
+    const top = () => [...document.querySelectorAll('.part')].find((h) => h.textContent === 'Key moments')?.getBoundingClientRect().top ?? null;
+    const seen = await everyFrame(page, top, async () => {
+      await page.evaluate((id) => { location.hash = `#/review/${id}?view=score&start=1&ply=0`; }, game);
+      await expect(page.getByRole('heading', { name: 'Key moments' })).toBeAttached({ timeout: 30_000 });
+      await expect(again).toHaveCount(0);
+      await expect(again).toBeAttached({ timeout: 10_000 });
+    });
+    expect(seen.filter((at) => at !== null)).toHaveLength(1);
+
+    // At no width does a line begin with the comma or full stop after a move.
+    for (let width = 320; width <= 440; width += 4) {
+      await page.setViewportSize({ width, height: 664 });
+      expect(await page.evaluate(() => [...document.querySelectorAll('main button.link')].filter((button) => {
+        const after = button.nextSibling ?? button.parentElement!.nextSibling;
+        if (!(after instanceof Text) || !/^[,.;:]/.test(after.data)) return false;
+        const stop = document.createRange();
+        stop.setStart(after, 0);
+        stop.setEnd(after, 1);
+        return stop.getBoundingClientRect().left < [...button.getClientRects()].at(-1)!.left;
+      }).map((button) => button.textContent))).toEqual([]);
+    }
+  });
+
+  test('the form for a game has the way to win one that got away from its first visit, and that game’s own form shows no other first', async ({ paired: page, app }) => {
+    await gotAway(app);
+    await late(page, 1500, 'play.letGo');
+    await page.goto(app.url);
+    await page.reload();
+    await expect(page.getByRole('link', { name: /Play a game Or win one that got away/ })).toBeVisible();
+    const start = () => (document.body.ariaBusy ? null : Math.round(document.querySelector('.setup button[type=submit]')?.getBoundingClientRect().top ?? 0) || null);
+    const seen = await everyFrame(page, start, async () => {
+      await page.evaluate(() => { location.hash = '#/engine-game'; });
+      await expect(page.getByRole('link', { name: /^Win a game that got away/ })).toBeVisible();
+      await page.waitForTimeout(2000);
+    });
+    expect(seen.filter((at) => at !== null)).toHaveLength(1);
+
+    await page.goto(app.url);
+    await page.reload();
+    await expect(page.getByRole('link', { name: /^Play a game/ })).toBeVisible();
+    const forms = await everyFrame(page, () => (document.body.ariaBusy ? '' : document.querySelector('.setup button[type=submit]')?.textContent?.trim() ?? ''), async () => {
+      await page.evaluate(() => { location.hash = '#/engine-game?got-away=1'; });
+      await expect(page.getByRole('button', { name: 'Play on' })).toBeVisible({ timeout: 10_000 });
+    });
+    expect(forms.filter(Boolean)).toEqual(['Play on']);
+  });
+
+  test('a finished game’s moves stay where they are while it is saved', async ({ paired: page, app }) => {
+    const [game] = await gotAway(app, 2);
+    await late(page, 1500, 'games.saveEngineGame', 'play.letGo');
+    await page.goto(app.url);
+    await page.reload();
+    await page.goto(`${app.url}/#/engine-game?${new URLSearchParams({ side: 'white', moves: 'e2e4 e7e5 d1h5 b8c6 f1c4 g8f6', against: 'Sam', game: String(game) }).toString()}`);
+    await page.getByRole('button', { name: 'Play on' }).click();
+    // Nor do they while the way to the next one comes.
+    const list = () => (document.querySelector('.game-status.ended') ? Math.round(document.querySelector('.moves')!.getBoundingClientRect().top) : null);
+    const seen = await everyFrame(page, list, async () => {
+      await play(page, 'h5f7');
+      await expect(page.getByRole('link', { name: 'Review this game' })).toBeVisible({ timeout: 10_000 });
+      await expect(page.getByRole('link', { name: 'Win another that got away' })).toBeVisible({ timeout: 10_000 });
+    });
+    expect(seen.filter((at) => at !== null)).toHaveLength(1);
+  });
+
+  test('a yes to a piece of work isn’t taken back by an older answer', async ({ paired: page, app }) => {
+    await playedGames(app);
+    await page.goto(app.url);
+    await expect.poll(async () => (await app.rows('game_turns')).length, { timeout: 60_000 }).toBeGreaterThan(40);
+    const came = await late(page, 2500, 'play.work');
+    await page.goto(`${app.url}/#/profile`);
+    await page.reload();
+    const region = page.getByRole('region', { name: 'How you play' });
+    await region.getByRole('button', { name: 'Yes, work on it' }).click();
+    const off = region.getByRole('button', { name: 'Take it off the main menu' });
+    await expect(off).toBeVisible();
+    const seen = await everyFrame(page, () => [...document.querySelectorAll('main button')].some((b) => b.textContent === 'Take it off the main menu'), async () => {
+      await expect.poll(came, { timeout: 10_000 }).toBeGreaterThan(0);
+      await page.waitForTimeout(1500);
+    });
+    expect(seen).toEqual([true]);
+  });
+
+  test('the day’s number of Second chances stands on the menu while new games are looked through', async ({ paired: page, app }) => {
+    await twoToTry(app);
+    let looking = false;
+    let told = 0;
+    let tell = () => {};
+    await page.routeWebSocket(/\/ws\b/, (ws) => {
+      const desktop = ws.connectToServer();
+      const asked = new Set<number>();
+      ws.onMessage((message) => {
+        const { id, type } = JSON.parse(String(message)) as { id: number; type: string };
+        if (type === 'chances.next') asked.add(id);
+        desktop.send(message);
+      });
+      desktop.onMessage((message) => {
+        const m = JSON.parse(String(message)) as { id?: number; data?: { scan: { running: boolean } } };
+        if (looking && m.id !== undefined && asked.has(m.id)) {
+          m.data!.scan.running = true;
+          told++;
+        }
+        ws.send(JSON.stringify(m));
+      });
+      tell = () => ws.send(JSON.stringify({ v: 1, type: 'event', event: { kind: 'changed' } }));
+    });
+    await page.goto(app.url);
+    await page.reload();
+    const row = page.getByRole('link', { name: /^Second chances/ });
+    await expect(row).toContainText('then done for today.');
+    const seen = await everyFrame(page, () => [...document.querySelectorAll('nav[aria-label="Main menu"] a')].find((a) => /^\s*Second chances/.test(a.textContent!))?.textContent, async () => {
+      looking = true;
+      tell();
+      await expect.poll(() => told, { timeout: 10_000 }).toBeGreaterThan(0);
+      await page.waitForTimeout(300);
+    });
+    expect(seen).toHaveLength(1);
   });
 });

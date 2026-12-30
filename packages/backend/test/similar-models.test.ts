@@ -65,13 +65,13 @@ describe('Codex', () => {
   it('offers its models in Settings, and keeps its choice apart from Claude’s', async () => {
     const app = await instance({ coachPort: new CoachRouter({ initial: 'codex', providers: { codex: codex(async () => CODEX).coach } }) });
     const c = await client(app);
-    expect(modelFor(await c.request('settings.update', { coachProvider: 'codex' }))).toBe('default');
+    expect(modelFor(await c.request('settings.update', { coachProvider: 'codex' }), 'why')).toBe('default');
     expect((await c.request('coach.models', {})).models?.best).toBe('gpt-6.3-astra');
     const other = await client(app);
     const chosen = await c.request('settings.update', { otherQuality: 'balanced' });
     // Every device hears it: the Coach says more or less on another model.
     await vi.waitFor(() => expect(other.events).toContainEqual(expect.objectContaining({ kind: 'coach-status' })));
-    expect(modelFor(chosen)).toBe('balanced');
+    expect(modelFor(chosen, 'why')).toBe('balanced');
     expect(chosen.quality).toBe('best');
     await expect(c.request('settings.update', { otherQuality: 'cheap' as never })).rejects.toMatchObject({ code: 'bad-request' });
   });

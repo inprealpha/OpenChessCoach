@@ -554,10 +554,15 @@ async function look(app: AppContext): Promise<void> {
     if (i % CHECK_EVERY === 0) await attempt(CHECKING, 'positions that came back', () => checkReturning(app));
     if (i % TELL_EVERY === 0) app.broadcast({ kind: 'player-picture' });
   }
+  // An evening is fewer games than that, and the menu says how it went.
+  if (!app.stopping.aborted) app.broadcast({ kind: 'player-picture' });
   if (!app.stopping.aborted) await attempt(CHECKING, 'positions that came back', () => checkReturning(app));
   for (let i = 1; ; i++) {
     if (app.stopping.aborted) return;
-    const id = toRate(app, ownRows(app.db));
+    const rows = ownRows(app.db);
+    // A game that has come in meanwhile is waited for: all 300 take a quarter of an hour, and until then nothing knew of it.
+    if (nextToLook(app, rows) !== undefined) return look(app);
+    const id = toRate(app, rows);
     if (id === undefined) return;
     await attempt(id, `the best moves of game ${id}`, () => keepHardFinds(app, id));
     if (i % CHECK_EVERY === 0) app.broadcast({ kind: 'player-picture' });

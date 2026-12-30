@@ -8,3 +8,12 @@ export function parseRoute(hash: string): Route {
   const [name = '', ...params] = path.split('/').filter(Boolean).map(decodeURIComponent);
   return { name, params, query: Object.fromEntries(new URLSearchParams(search)) };
 }
+
+/**
+ * What makes it another screen: the app then builds it anew (App.svelte), and the router holds the old one in sight until
+ * the new one has its content. The rest of the address only says where on the screen.
+ */
+export function screenOf({ name, params, query }: Route): string {
+  const asks = name === 'engine-game' ? ['side', 'fen', 'moves', 'opening', 'somebody'] : name === 'second-chances' ? ['game'] : [];
+  return JSON.stringify([name, params, asks.map((ask) => query[ask])]);
+}

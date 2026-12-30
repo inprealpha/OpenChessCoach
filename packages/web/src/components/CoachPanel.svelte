@@ -6,6 +6,7 @@
   import { MAX_QUESTION_LENGTH } from '@chess-coach/shared/protocol';
   import { api } from '../lib/api.svelte.ts';
   import { gameAt, withGames } from '../lib/game-words.ts';
+  import { withStops } from '../lib/with-stop.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
   import { startLink } from '../lib/starts.ts';
   import { pastSecondTap } from '../lib/second-tap.ts';
@@ -232,7 +233,7 @@
   {#snippet message(entry: Entry)}
       <p class="entry from-{entry.from}" class:error={entry.error} class:streaming={entry.streaming} aria-busy={entry.streaming}>
         {#if entry.from === 'player'}<span class="who">You:</span>{/if}
-        {#each withGames(entry.text, entry.games) as { text, game }, i (i)}{#if game && game.gameId === here?.gameId}<button type="button" class="link" onclick={() => here.show(game.ply)}>{text}</button>{:else if game}<a href={gameAt(game)}>{text}</a>{:else}{text}{/if}{/each}{#if entry.streaming}<span class="cursor" aria-hidden="true"></span>{/if}
+        {#each withStops(withGames(entry.text, entry.games), ({ game }) => Boolean(game && game.gameId === here?.gameId)) as { text, game, stop }, i (i)}{#if game && game.gameId === here?.gameId}<span class="with-stop"><button type="button" class="link" onclick={() => here.show(game.ply)}>{text}</button>{stop}</span>{:else if game}<a href={gameAt(game)}>{text}</a>{:else}{text}{/if}{/each}{#if entry.streaming}<span class="cursor" aria-hidden="true"></span>{/if}
       </p>
       {#if entry.streaming && entry.status && !entry.text}<p class="note" role="status">{entry.status}</p>{/if}
       {#if entry.brokeOff}<p class="note error" role="status">{entry.brokeOff}</p>{/if}

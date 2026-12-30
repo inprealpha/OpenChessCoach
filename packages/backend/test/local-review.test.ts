@@ -80,7 +80,7 @@ describe('Engine results survive missing commentary', () => {
     const id = MIGRATIONS.findIndex(sql => sql.includes('TEMP TABLE incomplete_reviews'));
     const db = app.app.db;
     db.prepare('UPDATE schema_version SET version = ?').run(id);
-    db.exec('ALTER TABLE game_scans DROP COLUMN held; ALTER TABLE chance_tries DROP COLUMN held; ALTER TABLE chance_tries DROP COLUMN rules; ALTER TABLE game_turns DROP COLUMN ideas; ALTER TABLE game_turns DROP COLUMN ended;');
+    db.exec('ALTER TABLE game_scans DROP COLUMN held; ALTER TABLE chance_tries DROP COLUMN held; ALTER TABLE chance_tries DROP COLUMN rules; ALTER TABLE game_turns DROP COLUMN ideas; ALTER TABLE game_turns DROP COLUMN ended; ALTER TABLE game_turns DROP COLUMN hard_finds;');
     for (const column of ['reply', 'reply_good', 'taken_back', 'move_ms', 'reply_ms', 'level', 'left_taken']) db.exec(`ALTER TABLE chance_tries DROP COLUMN ${column}`);
     db.exec("INSERT INTO reviews (game_id, created_at, moments, counted) VALUES(1, '2025-01-01', '[]', 1)");
     db.exec("INSERT INTO graded_moves VALUES(1,1,'white','e2e4','e4','Best',0,'{}')");

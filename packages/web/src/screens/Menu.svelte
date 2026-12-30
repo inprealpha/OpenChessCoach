@@ -180,7 +180,7 @@
   /** The position the card may show. */
   const offered = $derived(loss ? loss.chance : won || wantsGame || (planned && planned.start.kind !== 'chances') ? null : chance);
   /** The Engine Game the card offers: one the Player is in the middle of, or an older one when no position is due. */
-  const playing = $derived(inProgress && (!inProgress.old || (looked && !planned && !offered && !resigned && !won)) ? inProgress : null);
+  const playing = $derived(inProgress && (!inProgress.old || (looked && !newGames.waiting && !planned && !offered && !resigned && !won)) ? inProgress : null);
   /** The site the Player's games come from by themselves. */
   const site = $derived(profile.profile?.ratingSource && (profile.profile.ratingSource.site === 'lichess' ? 'Lichess' : 'chess.com'));
   /** Their first games are on the way: asking them to import some would be asking for the same thing. */
@@ -500,7 +500,7 @@
               <Icon name="right" size={19} />
             </a>
             {#if c.href === '#/games' && games === 'own' && !site}
-              <a class="more" {...importLink}>Import more</a>
+              <a class="more" {...importLink}>Import games</a>
             {/if}
           </li>
         {/each}

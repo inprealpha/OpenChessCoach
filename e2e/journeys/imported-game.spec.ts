@@ -343,7 +343,7 @@ test('games are imported by username, finished ones only', async ({ paired, app 
   expect(await app.rows('site_import_playing')).toEqual([{ site: 'lichess', username: 'coachverify', game_id: 'livegame1' }]);
 
   await paired.getByRole('button', { name: 'Fetch finished games' }).click();
-  await expect(paired.getByRole('status').filter({ hasText: 'Imported 0 finished games' })).toContainText('3 already in your list');
+  await expect(paired.getByRole('status').filter({ hasText: 'There were no more finished games to fetch' })).toContainText('3 already in your list');
   expect(await app.rows('games')).toHaveLength(games.length);
 
   await paired.getByLabel('Site').selectOption('chesscom');
@@ -1067,6 +1067,7 @@ test.describe('a Review being made', () => {
     await paired.getByRole('button', { name: 'Start the Review' }).click();
     const grading = paired.getByRole('status').filter({ hasText: /Grading move/ });
     await expect(grading).toBeVisible();
+    await expect(paired.getByText('You can leave this screen. The Review goes on without you.')).toBeInViewport({ ratio: 1 });
     // The Engine waits, so the Review is still being made when the Player comes back.
     engine.hold();
 
@@ -1334,7 +1335,7 @@ test.describe('a Player with more games than one page', () => {
     await expect(last).toBeInViewport();
   });
 
-  test('left another way than Back, a Review doesn’t take Import more to the old place in the list', async ({ paired, app }) => {
+  test('left another way than Back, a Review doesn’t take Import games to the old place in the list', async ({ paired, app }) => {
     await paired.goto(`${app.url}/#/games`);
     const table = paired.getByRole('table', { name: 'Game list' });
     await paired.getByRole('button', { name: 'Show more' }).click();
@@ -1343,7 +1344,7 @@ test.describe('a Player with more games than one page', () => {
     await last.click();
     await expect(paired.getByRole('heading', { name: 'Review' })).toBeVisible();
     await paired.getByRole('link', { name: 'OpenChessCoach' }).click();
-    await paired.getByRole('link', { name: 'Import more' }).click();
+    await paired.getByRole('link', { name: 'Import games' }).click();
     await expect(table.getByRole('row')).toHaveCount(62);
     const username = paired.getByRole('textbox', { name: 'Username' });
     await expect(username).toBeFocused();

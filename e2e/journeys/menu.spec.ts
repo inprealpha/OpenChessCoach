@@ -26,7 +26,7 @@ test.describe('a Player with no games', () => {
     // One filled button leads: the card's.
     await expect(prompt.getByRole('link', { name: 'Import your games' })).toHaveClass(/secondary/);
     for (const name of THINGS_TO_DO) await expect(choice(page, name)).toBeVisible();
-    await expect(menu(page).getByRole('link', { name: 'Import more' })).toHaveCount(0);
+    await expect(menu(page).getByRole('link', { name: 'Import games' })).toHaveCount(0);
     // The next Lesson first, then the things to do, and the import prompt: nothing else.
     const choices = menu(page).getByRole('link');
     const order = [/^Start the Lesson$/, /^Second chances/, /^Lessons/, /^Puzzles/, /^Play a game/, /^Your games/, /^Import your games$/];
@@ -69,7 +69,7 @@ test.describe('a Player with no games', () => {
     const prompt = menu(page).getByRole('region', { name: 'Import your games' });
     await expect(prompt.getByRole('link', { name: 'Import your games' })).toBeVisible();
     await expect(menu(page).getByRole('button', { name: 'Try a sample Review' })).toBeVisible();
-    await expect(menu(page).getByRole('link', { name: 'Import more' })).toHaveCount(0);
+    await expect(menu(page).getByRole('link', { name: 'Import games' })).toHaveCount(0);
     // Nor did the Player win or lose it.
     await choice(page, 'Your games').getByRole('link', { name: /^Your games/ }).click();
     const row = page.getByRole('table', { name: 'Game list' }).getByRole('row').filter({ hasText: 'ikatsca (sample)' });
@@ -99,11 +99,11 @@ test.describe('a Player with no games', () => {
   });
 });
 
-test('with games, the import prompt and the sample are gone, and Your games has Import more', async ({ paired }) => {
+test('with games, the import prompt and the sample are gone, and Your games has Import games', async ({ paired }) => {
   await expect(choice(paired, 'Your games')).toBeVisible();
   await expect(menu(paired).getByRole('region', { name: 'Import your games' })).toHaveCount(0);
   await expect(menu(paired).getByRole('button', { name: 'Try a sample Review' })).toHaveCount(0);
-  const importMore = choice(paired, 'Your games').getByRole('link', { name: 'Import more' });
+  const importMore = choice(paired, 'Your games').getByRole('link', { name: 'Import games' });
   await expect(importMore).toBeVisible();
 
   await choice(paired, 'Your games').getByRole('link', { name: /^Your games/ }).click();
@@ -206,7 +206,7 @@ test('a saved Engine Game that is over on the board, or can’t be replayed, is 
   ]) {
     await keep(saved);
     await paired.reload();
-    await expect(choice(paired, 'Your games').getByRole('link', { name: 'Import more' })).toBeVisible();
+    await expect(choice(paired, 'Your games').getByRole('link', { name: 'Import games' })).toBeVisible();
     // The menu reads the saved game once it opens; give it the time it took above.
     await paired.waitForTimeout(500);
     await expect(paired.getByRole('link', { name: 'Continue your game' })).toHaveCount(0);
@@ -355,7 +355,7 @@ test.describe('on a phone', () => {
     for (const description of ['Find the move in a real game.', 'At your level, or like somebody you know.', '1 game so far.']) {
       await expect(menu(paired).getByText(description, { exact: true })).toBeInViewport({ ratio: 1 });
     }
-    const importMore = menu(paired).getByRole('link', { name: 'Import more' });
+    const importMore = menu(paired).getByRole('link', { name: 'Import games' });
     expect((await importMore.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await importMore.tap();
     await paired.getByRole('link', { name: 'open the Board' }).tap();

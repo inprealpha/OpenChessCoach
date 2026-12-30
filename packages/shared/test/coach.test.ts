@@ -591,6 +591,8 @@ describe('a Review overview’s brief', () => {
     const ask = overviewAsk('i425hmuv');
     expect(buildBrief({ ask, profile }).game?.ending).toBeUndefined();
     expect(buildBrief({ ask: { ...ask, game: { ...ask.game!, winLost: { text: 'You were winning when your time ran out.', byMove: false } } }, profile }).game?.ending).toContain('No move of theirs cost them the win');
+    // Not winning, or the app says it with that: told nothing, the Coach wrote of a level game that "went down as a loss".
+    expect(buildBrief({ ask: { ...ask, game: { ...ask.game!, lostOnTime: true } }, profile }).game?.ending).toContain('time ran out');
   });
 
   it('carries the moves that turned the game, in its order, and no position facts', () => {

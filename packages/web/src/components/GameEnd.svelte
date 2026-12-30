@@ -17,7 +17,7 @@
     /** Full moves played, as a game's move numbers count them. */
     moves: number;
     grades: (MoveGrade | undefined)[];
-    /** The Move Grades of the moves the Player took back: played all the same. */
+    /** The Move Grades of the moves the Player took back: played all the same, but the game's list of moves doesn't have them. */
     takenBack?: MoveGrade[];
   } = $props();
 
@@ -27,21 +27,22 @@
     { grade: 'Mistake', one: 'Mistake', many: 'Mistakes' },
     { grade: 'Inaccuracy', one: 'Inaccuracy', many: 'Inaccuracies' },
   ];
-  const bad = $derived([...grades, ...takenBack].filter((g) => KINDS.some((k) => k.grade === g)));
-  const tally = $derived(
-    KINDS.map((k) => ({ ...k, n: bad.filter((g) => g === k.grade).length }))
+  const count = (of: readonly (MoveGrade | undefined)[]): string =>
+    KINDS.map((k) => ({ ...k, n: of.filter((g) => g === k.grade).length }))
       .filter((k) => k.n)
-      .map((k) => `${k.n} ${k.n === 1 ? k.one : k.many}`),
-  );
-  const back = $derived(!takenBack.length ? '' : takenBack.length === bad.length ? '(taken back)' : `· ${takenBack.length} taken back`);
+      .map((k) => `${k.n} ${k.n === 1 ? k.one : k.many}`)
+      .join(', ');
+  const kept = $derived(count(grades));
+  const back = $derived(count(takenBack));
+  /** Counted apart: in one sum the Player looked for all of them among the moves, and the Coach found fewer. */
+  const tally = $derived([kept, back && `${back} taken\u00a0back`].filter(Boolean).join(' · ') || 'no Mistakes');
 </script>
 
 <p class="headline">{headline}</p>
-<p class="muted">{moves} {moves === 1 ? 'move' : 'moves'} · {tally.length ? tally.join(', ') : 'no Mistakes'} <span>{back}</span></p>
+<p class="muted">{moves} {moves === 1 ? 'move' : 'moves'} · {tally}</p>
 
 <style>
   p { margin: 0; }
-  span { white-space: nowrap; }
   .headline { font-size: var(--type-20); font-weight: var(--weight-bold); line-height: 1.25; }
   /* On a phone the card shares the first screen with the board: the result a little smaller. */
   @media (max-width: 820px) {

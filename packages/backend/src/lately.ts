@@ -3,7 +3,7 @@
 // Without it every question met a Coach that had never seen another game of theirs. All of it is read
 // from the saved games, Reviews and tries at each question, so there is no memory to go stale.
 import type { GradedMove } from '@chess-coach/shared/analysis';
-import { moveLabel, otherSide, outcomeOf, outcomeOfLine, playLine, playUci, positionKey, SIDE_NAMES, turnOf, type Side } from '@chess-coach/shared/chess';
+import { moveLabel, otherSide, outcomeOf, outcomeOfLine, playLine, playUci, positionKey, SIDE_NAMES, turnOf, uciToSan, type Side } from '@chess-coach/shared/chess';
 import { clip, explained } from '@chess-coach/shared/coach/brief';
 import { describeFacts, moveFacts, type MoveFact } from '@chess-coach/shared/coach/explain';
 import type { CoachAsk } from '@chess-coach/shared/coach/types';
@@ -19,6 +19,7 @@ import { practiceDay } from '@chess-coach/shared/second-chance';
 import type { KnownMistake } from '@chess-coach/shared/chance-answer';
 import { all, one, type Db } from './db.ts';
 import { gameRatings, pgnHeaders } from './game-record.ts';
+import { onlyTakenBack } from './games.ts';
 import type { AppContext } from './handlers/index.ts';
 import { againstApp, lostOnTime, ownRow, ownRows, scoreOf, timesOf, type OwnGame } from './player-picture.ts';
 import { KEPT_BACK, letOff, quickLooks, quickLookSays, type KeptBack } from './quick-look.ts';
@@ -265,9 +266,11 @@ function falls({ playerSide, moves }: Review, side: Side, rating: number): strin
 export function thisGame({ db, clock }: AppContext, g: OwnGame): string {
   const review = getReview(db, g.id);
   const { lichessRating } = getProfile(db);
+  const back = onlyTakenBack(db, g).map(({ position, uci }) => moveLabel(position, uciToSan(position, uci) ?? uci));
   return [
     `${gameLine(g, clock.now())}${g.source === 'engine' ? AGAINST_APP : ''}. The Player asks from under its summary.`,
     review && `Mistakes and Blunders, each with the Player's winning chances before→after it. The Player's ${falls(review, g.player_side, lichessRating)}. The opponent's ${falls(review, otherSide(g.player_side), lichessRating)}.`,
+    back.length && `When the game stopped for them, they took back ${back.join(', ')}: mistakes too, but not among its moves.`,
     review?.overview && `They have just read there: “${review.overview.text}”`,
   ].filter(Boolean).join(' ');
 }

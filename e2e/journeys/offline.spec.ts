@@ -258,11 +258,11 @@ test('the game list says the desktop can’t be reached rather than "No games ye
     );
     await expect(page.getByRole('table', { name: 'Game list' }).getByRole('row')).toHaveCount(2);
 
-    // On the menu, importing needs the desktop too: Import more is greyed out, not a link to a dead end.
+    // On the menu, importing needs the desktop too: Import games is greyed out, not a link to a dead end.
     await page.getByRole('link', { name: 'OpenChessCoach' }).click();
     const yourGames = page.getByRole('navigation', { name: 'Main menu' }).getByRole('listitem').filter({ hasText: 'Your games' });
-    await expect(yourGames.getByRole('link', { name: 'Import more', disabled: true })).toBeVisible();
-    await expect(yourGames.getByRole('link', { name: 'Import more' })).not.toHaveAttribute('href');
+    await expect(yourGames.getByRole('link', { name: 'Import games', disabled: true })).toBeVisible();
+    await expect(yourGames.getByRole('link', { name: 'Import games' })).not.toHaveAttribute('href');
   } finally {
     await app.stop({ keepData: true });
     rmSync(dataDir, { recursive: true, force: true });

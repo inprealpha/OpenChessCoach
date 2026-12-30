@@ -5,7 +5,7 @@
 import type { Did, Idea, IdeaSeen } from './ideas.ts';
 import { answerTopic, changeIn, luckApart, PLAY_TOPICS, TRAITS, typicallyFound, type Change, type LookedGame, type PlayAnswer, type PlayRecord, type PlayTopic } from './traits.ts';
 import { clockSays, leavingSays, type PlayerClock } from './move-times.ts';
-import { WORK } from './work.ts';
+import { lostSays, WORK, type LostPieces } from './work.ts';
 import { ratingName, type RatingStory } from './rating.ts';
 
 /** One time the Player had a position in a game, with their move there. */
@@ -114,6 +114,8 @@ export interface PlayerPicture {
   playingOn?: string | undefined;
   /** What the Player said they work on. */
   agreed: PlayTopic | null;
+  /** Pieces they lost lately because they left them to be taken. */
+  lost: LostPieces | null;
   /** Null unless the Player is clearly weak or good at them, or has clearly changed. */
   forks: (Forks & Pick<Trait, 'again' | 'last'>) | null;
 }
@@ -267,7 +269,7 @@ export function pictureLines(picture: PlayerPicture, ratings: readonly RatingSto
   const leaving = leavingSays(clock);
   const traitLines = (...verdicts: (keyof typeof VERDICT)[]) => verdicts.flatMap((v) => traits.filter((t) => t.verdict === v).map((t) => `${TRAITS[t.topic]}: ${VERDICT[v]}.${t === work?.trait ? '' : ` ${reasons(t)}`}`));
   return [
-    ...(work ? [`What to work on: ${work.says}${work.says.endsWith('?') ? '' : '.'} ${reasons(work.trait)}`.trim()] : []),
+    ...(work ? [`What to work on: ${work.says}${work.says.endsWith('?') ? '' : '.'} ${reasons(work.trait)}${work.trait.topic === 'taken' && picture.lost ? ` ${lostSays(picture.lost)}` : ''}`.trim()] : []),
     ...ratings.map(ratingLine),
     `Counted in the Player's last ${count(games, 'game')}${kinds.length ? ` (${kinds.map((k) => `${k.looked} ${k.name}`).join(', ')})` : ''}. ${withoutBullet(clock)}`.trim(),
     ...traits.flatMap(({ topic, change }) => (change ? [`${TRAITS[topic]}: ${change.better ? 'better' : 'worse'} than before. ${change.says}`] : [])),

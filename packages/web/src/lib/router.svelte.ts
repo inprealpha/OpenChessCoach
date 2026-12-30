@@ -2,7 +2,7 @@
 import { tick } from 'svelte';
 import { inOne } from './in-one.ts';
 import { piecesDrawn } from './pieces.ts';
-import { parseRoute, type Route } from './route.ts';
+import { parseRoute, screenOf, type Route } from './route.ts';
 
 export type { Route };
 
@@ -192,7 +192,7 @@ class Router {
       savedOpeners.set(key, opener);
     }
     this.#going = key;
-    const moved = next.name !== this.#goingTo.name || next.params.join('/') !== this.#goingTo.params.join('/');
+    const moved = screenOf(next) !== screenOf(this.#goingTo);
     this.#goingTo = next;
     // `inOne` shows a step a moment later. One taken in that moment waits its turn, or the older would cover it.
     const waits = moved || this.#showing < this.#taken;

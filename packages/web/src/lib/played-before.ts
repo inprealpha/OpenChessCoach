@@ -22,18 +22,11 @@ export function playedBefore({ days, found }: NonNullable<SecondChanceAnswer['be
   return `You played this ${place ? `in the ${place} and ` : ''}${dayBack(days, now)}${found ? ', then found a better move' : ' too'}.`;
 }
 
-/** What ties a position to the evening it was last here: said once it is over, in place of when it comes back. */
-export function lastTime({ days, then, now: today }: NonNullable<NonNullable<SecondChanceAnswer['solution']>['earlier']>, now: number): string {
-  const day = dayBack(days, now);
-  const Day = day[0]!.toUpperCase() + day.slice(1);
-  const found = today === 'found' || today === 'later';
-  switch (then) {
-    case 'shown': return found ? `${Day} you were shown this one. Now you found it.` : `You were shown this one ${day} too.`;
-    case 'seen': return found ? `${Day} you read about this one. Now you found it.` : `You read about this one ${day}.`;
-    case 'later': return today === 'found' ? `${Day} you needed more than one try here. Now you found it at once.` : `${Day} you found this one after a wrong try${found ? ' too' : ''}.`;
-    case 'found': return today === 'found' ? `You found this one ${day} too.` : `You found this one at once ${day}, but not today.`;
-    case 'left': return found ? `${Day} you left this one open. Now you found it.` : `${Day} you left this one open.`;
-  }
+/** What ties a position to the evening it was last here: said once it is over, in place of when it comes back. `now`: whether they found it today. */
+export function lastTime({ days, found }: NonNullable<NonNullable<SecondChanceAnswer['solution']>['earlier']>, now: boolean, at: number): string {
+  const day = dayBack(days, at);
+  if (found) return `You found this one ${day}${now ? ' too' : ', but not today'}.`;
+  return now ? `${day[0]!.toUpperCase()}${day.slice(1)} you didn’t find this one. Now you did.` : `You didn’t find this one ${day} either.`;
 }
 
 /** What somebody hears who works on leaving nothing to be taken, once a day. In practice: their games are counted on the menu. */

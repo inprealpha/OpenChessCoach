@@ -371,7 +371,7 @@ it('keeps the hard moves the Player found, once Maia-3 is here, and tells the Co
   expect(await look()).toEqual([]);
   expect(rows(app, 'SELECT hard_finds FROM game_turns')).toEqual([{ hard_finds: null }]);
   arrive();
-  expect(await look()).toMatchObject([{ ply: 19, move: '10. Nxe4', opponent: 'Them' }]);
+  expect(await look()).toMatchObject([{ ply: 19, move: '10. Nxe4' }]);
   expect((await c.request('play.picture', {})).looking).toBeNull();
   await c.request('coach.ask', { job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question: 'What is the best move I ever played?' });
   expect(app.coach.lastBrief?.player?.join('\n')).toContain('10. Nxe4 on 1 January 2026.');

@@ -416,7 +416,10 @@
 
   function read(): void {
     if (own) lineExpanded = true;
-    else expanded = true;
+    else {
+      movePointsStore.opened();
+      expanded = true;
+    }
     void tick().then(() => details?.focus({ preventScroll: true }));
   }
 

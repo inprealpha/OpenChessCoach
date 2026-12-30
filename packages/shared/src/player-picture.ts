@@ -82,11 +82,6 @@ export interface Seen {
   move: string;
 }
 
-/** One of the hardest moves the Player found: clearly the best one there, and few players at their level play it. */
-export interface BestMove extends Seen {
-  opponent: string;
-}
-
 export interface Trait extends PlayAnswer {
   topic: PlayTopic;
   /** One of the Player's own mistakes of this kind, to play again as a second chance. */
@@ -131,8 +126,8 @@ export interface PlayerPicture {
   agreed: PlayTopic | null;
   /** Pieces they lost lately because they left them to be taken. */
   lost: LostPieces | null;
-  /** The hardest first. */
-  best: BestMove[];
+  /** The hardest moves they found, the hardest first: each clearly the best one there, and few players at their level play it. */
+  best: Seen[];
   /** Null unless the Player is clearly weak or good at them, or has clearly changed. */
   forks: (Forks & Pick<Trait, 'again' | 'last'>) | null;
 }

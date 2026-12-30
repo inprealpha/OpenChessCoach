@@ -217,7 +217,7 @@
           {#if thread.busy}Answering…{:else if available}Coach ready{:else}Coach unavailable{/if}
         </span>
         {#if thread.busy}
-          <button type="button" class="secondary" aria-label="Cancel Coach request" onclick={() => { if (!justAsked) thread.cancel(); }}>Cancel</button>
+          <button type="button" class="secondary" class:just-asked={justAsked} aria-label="Cancel Coach request" onclick={() => thread.cancel()}>Cancel</button>
         {:else if !available && api.coach.retryable && api.state === 'online'}
           <button type="button" class="secondary" onclick={() => thread.retryCoach()}>Check again</button>
         {/if}
@@ -326,6 +326,7 @@
 </section>
 
 <style>
+  .just-asked { pointer-events: none; }
   .coach {
     container-type: inline-size;
     position: relative;

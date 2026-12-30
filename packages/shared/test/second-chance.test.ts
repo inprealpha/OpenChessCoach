@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { KnownMistake } from '../src/chance-answer.ts';
+import { playUci } from '../src/chess.ts';
+import type { Score } from '../src/engine.ts';
 import { chooseToday, freshFor, hasAnswerToFind, PER_DAY, practiceDay, schedule, settle, takesWhatIsLeft, worth, type Try } from '../src/second-chance.ts';
 
 /** Noon on a day of January 2026, on this computer's clock. */
@@ -323,9 +325,20 @@ describe('an answer to find', () => {
 });
 
 describe('what a move left', () => {
-  it('is what the answer takes and comes out ahead, and no even trade', () => {
-    // 1. e4 e5 2. Qh5 Nc6 3. Qxf7+, and the queens facing each other with both defended.
-    expect(takesWhatIsLeft('r1bqkbnr/pppp1Qpp/2n5/4p3/4P3/8/PPPP1PPP/RNB1KBNR b KQkq - 0 3', 'e8f7')).toBe(true);
-    expect(takesWhatIsLeft('rnb1kbnr/ppp2ppp/3q4/8/8/3Q4/PPP2PPP/RNB1KBNR w KQkq - 0 5', 'd3d6')).toBe(false);
+  const takes = (fenBefore: string, uci: string, reply: string, playedScore: Score = { cp: -300 }) =>
+    takesWhatIsLeft({ fenBefore, uci, fenAfter: playUci(fenBefore, uci)!.fenAfter, playedScore }, reply);
+  it('is what the answer takes and comes out ahead, also when the move had taken less', () => {
+    // 1. e4 e5 2. Qh5 Nc6 3. Qxf7+, a queen for a pawn.
+    expect(takes('r1bqkbnr/pppp1ppp/2n5/4p2Q/4P3/8/PPPP1PPP/RNB1KBNR w KQkq - 2 3', 'h5f7', 'e8f7')).toBe(true);
+  });
+  it('is no even trade', () => {
+    // The queens face each other, both defended.
+    expect(takes('rnbqkbnr/ppp2ppp/8/8/8/3Q4/PPP2PPP/RNB1KBNR b KQkq - 0 4', 'd8d6', 'd3d6')).toBe(false);
+    // Bxf3 takes a bishop, and the queen takes back.
+    expect(takes('r2qk2r/p1p1np1p/1p1p1bp1/1N6/2P1b3/5B2/P2B1PPP/1R1Q1RK1 b kq - 1 14', 'e4f3', 'd1f3')).toBe(false);
+  });
+  it('is not what the answer takes on its way to mate', () => {
+    // Qxf2 is mate.
+    expect(takes('rnb1k1nr/pp1p1p1p/2p2qp1/2b2N2/4P3/2N5/PPP2PPP/R1BQKB1R w KQkq - 0 7', 'f5g3', 'f6f2', { mate: -1 })).toBe(false);
   });
 });

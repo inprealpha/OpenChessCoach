@@ -470,7 +470,8 @@ test('the Player practises an opening of their own: the opponent heads for it as
     // The opening is kept with the game.
     if (i === 1) await paired.reload();
   }
-  expect(((await storedOnDevice(paired, 'engineGame')) as { moves: string[] }).moves.filter((_, i) => i % 2 === 0)).toEqual(['e2e4', 'd2d4', 'e4e5', 'g1f3', 'f1e2', 'e1g1']);
+  // A move is saved just after it shows.
+  await expect.poll(async () => ((await storedOnDevice(paired, 'engineGame')) as { moves: string[] }).moves.filter((_, i) => i % 2 === 0)).toEqual(['e2e4', 'd2d4', 'e4e5', 'g1f3', 'f1e2', 'e1g1']);
   await expect(plan).toBeVisible();
 });
 
@@ -1208,6 +1209,27 @@ test.describe('Live Coaching', () => {
     await resign(paired);
     // How long it took isn't known after a reload.
     await expect.poll(() => app.rows('game_looks')).toEqual([expect.objectContaining({ uci: 'f1a6', reply: 'b8a6', reply_good: 1, reply_ms: null, taken_back: 1 })]);
+  });
+
+  test('somebody who works on what can be taken is asked just that, where a piece was left', async ({ paired, app }) => {
+    const c = await CoachClient.connect(app.url, app.token);
+    await c.request('play.keepWork', { topic: 'taken' });
+    await startGame(paired, app.url);
+    await moveAndWaitForReply(paired, 'e2e4', 2);
+    const status = paired.getByRole('status', { name: 'Game status' });
+    await play(paired, 'f1a6', BOARD);
+    await expect(status).toContainText('What can Black take now? Ba6 is a Blunder. Play Black’s best answer on the board.');
+    // Dropped meanwhile, the question on the screen stays the one that was asked, a reload included.
+    await c.request('play.keepWork', { topic: null });
+    await c.close();
+    await paired.reload();
+    await expect(status).toContainText('What can Black take now?');
+    await play(paired, 'b8a6', BOARD);
+    await expect(paired.getByLabel('Coach conversation')).toContainText('You found Black’s best answer. You lose a bishop');
+    await paired.getByRole('button', { name: 'Take the move back' }).click();
+    // And from the next move on it is the old one.
+    await play(paired, 'd1g4', BOARD);
+    await expect(status).toContainText('What does Black play now?');
   });
 
   test('on a phone, the moves stay whole after a move was taken back and the game goes on', async ({ paired, app }) => {

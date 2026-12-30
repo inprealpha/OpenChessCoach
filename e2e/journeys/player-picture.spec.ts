@@ -475,6 +475,23 @@ test('a move that still wins isn’t taken for the checkmate that was missed', a
   await expect(coachs.getByRole('button', { name: 'Another one' })).toBeVisible();
 });
 
+test('a device slow to draw shows the move at the first press', async ({ paired: page, app }) => {
+  await playedGames(app);
+  await page.addInitScript(() => {
+    const draw = requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (then) => draw(() => setTimeout(() => then(performance.now()), 150));
+  });
+  await page.goto(`${app.url}/#/profile`);
+  await page.reload();
+  const coachs = page.getByRole('region', { name: 'The Coach’s board' });
+  app.coach.script({ kind: 'reply', show: { day: '11 January 2026', move: '3. Qg4', find: true }, reply: { text: 'What would you play here?' } });
+  await askCoach(section(page), 'Teach me forks from my own games');
+  await play(page, 'd1g4');
+  await coachs.getByRole('button', { name: 'Try again' }).click();
+  await coachs.getByRole('button', { name: 'Show the move' }).click();
+  await expect(coachs.getByRole('button', { name: 'Another one' })).toBeVisible();
+});
+
 for (const width of [1280, 390, 320]) {
   test(`at ${width}px, what the Coach advises starts with one press`, { tag: width === 390 ? '@browsers' : [] }, async ({ paired: page, app }) => {
     await page.setViewportSize({ width, height: width === 1280 ? 800 : width === 390 ? 664 : 568 });
@@ -605,8 +622,8 @@ for (const width of [1280, 390]) {
     await page.goto(`${app.url}/#/profile`);
     const region = section(page);
     await expect(region.getByRole('heading', { name: 'Your best moves' })).toBeVisible({ timeout: 60_000 });
-    await expect(region.getByText('Each was clearly the best move, and few players at your level find it.')).toBeVisible();
-    await expect(region.getByRole('listitem').filter({ hasText: '10. Nxe4' })).toHaveText(/^10\. Nxe4\s+against Them, 12 Jan$/);
+    await expect(region.getByText('Each was clearly the best move, and few players at your level find it:')).toBeVisible();
+    await expect(region.getByRole('link', { name: '12 Jan, 10. Nxe4', exact: true })).toBeVisible();
     expect(await app.rows('coach_calls')).toEqual([]);
     await region.getByRole('textbox', { name: 'Your question' }).fill('What is the best move I ever played?');
     await region.getByRole('button', { name: 'Ask the Coach' }).click();

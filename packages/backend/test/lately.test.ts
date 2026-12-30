@@ -3,6 +3,7 @@ import { INITIAL_FEN, moveLabel, otherSide, playLine } from '@chess-coach/shared
 import { isBadGrade } from '@chess-coach/shared/grader';
 import type { RequestBody } from '@chess-coach/shared/protocol';
 import { findGames } from '../src/find-games.ts';
+import { gamesNamed } from '../src/games-named.ts';
 import { latelyLines } from '../src/lately.ts';
 import { lookIdle } from '../src/player-picture.ts';
 import { KEPT_BACK } from '../src/quick-look.ts';
@@ -205,7 +206,30 @@ it('tells the Coach which game’s summary the Player asks under, and where it t
   expect(await heard(2)).toMatch(/from under its summary\.$/);
   // A game against the computer is theirs too, the sample game isn't.
   app.app.db.prepare("UPDATE games SET source = 'engine' WHERE id = 1").run();
-  expect(await heard(1)).toContain(', against the computer. ');
+  expect(await heard(1)).toContain(', against the app, so in none of the counts of their games. ');
   app.app.db.prepare("UPDATE games SET source = 'sample' WHERE id = 1").run();
   expect(await heard(1)).toBeUndefined();
+});
+
+it('tells the Coach of the last game against the app too, as one that no count has', async () => {
+  const { app, c } = await twoEvenings();
+  const { db, context } = app.app;
+  const ask = async () => {
+    await c.request('coach.ask', { job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question: 'How was my game just now?' });
+    return app.coach.lastBrief!.lately ?? [];
+  };
+  db.prepare("UPDATE games SET source = 'engine' WHERE id = 1").run();
+  const lately = await ask();
+  expect(lately[0]).toMatch(/^The last 7 days: 1 game, /);
+  expect(lately.filter((l) => l.includes('against the app'))).toEqual([expect.stringMatching(/^Today, .* moves, against the app, so in none of the counts of their games\. \d+\. /)]);
+  // A move of it leads to it.
+  db.exec('DELETE FROM games WHERE id = 2');
+  const [named] = lately.find((l) => l.startsWith('Today'))!.match(/\d+(\.|…) [A-Z][a-h1-8x]+/)!;
+  expect(gamesNamed(context, `You went wrong with ${named} there.`, lately)).toEqual([expect.objectContaining({ gameId: 1 })]);
+  // From its Review, all of it.
+  await c.request('coach.ask', typed());
+  expect(app.coach.lastBrief!.wholeGame!.moves).toMatch(/^1\. e4 e5 2\. /);
+  // Not one of last month.
+  db.prepare('UPDATE games SET played_at = ? WHERE id = 1').run(new Date(context.clock.now().getTime() - 30 * 86_400_000).toISOString());
+  expect((await ask()).join()).not.toContain('against the app');
 });

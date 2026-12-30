@@ -425,7 +425,7 @@
             <p class="muted" data-room={AN_EVENING} data-last={lastEvening}><span>
               {#if keptWork.now && !offline}
                 {#if day}{day.says} {#if day.at}<a href={gameAt(day.at)}>{day.at.text}</a>{day.at.after}{/if} {day.usual ?? ''}
-                {:else}You are working on this. After your next {bullet ? 'non-bullet ' : ''}games it says here how it went.{/if}
+                {:else}You are working on this. After your next {bullet ? 'non-bullet ' : ''}games against other people it says here how it went.{/if}
               {/if}
             </span></p>
           {/if}

@@ -56,7 +56,7 @@ class OfThisGame<T> {
       const gameId = of();
       void api.playerPicture;
       if (gameId !== this.gameId) [this.gameId, this.now] = [gameId, null];
-      if (api.state === 'online' && !this.now) void this.ask(gameId).then((said) => { if (gameId === this.gameId) this.now ??= said; }, () => undefined);
+      if (gameId && api.state === 'online' && !this.now) void this.ask(gameId).then((said) => { if (gameId === this.gameId) this.now ??= said; }, () => undefined);
     });
   }
 }

@@ -1,11 +1,11 @@
 // The one piece of work the Player agreed to (shared/work.ts): kept here, with what their games since show.
 import type { Start } from '@chess-coach/shared/coach/types';
-import { legalMoves, moveLabel, playLine } from '@chess-coach/shared/chess';
+import { INITIAL_FEN, legalMoves, moveLabel, playLine, playUci } from '@chess-coach/shared/chess';
 import { VALUE } from '@chess-coach/shared/coach/explain';
 import { goneSince, named } from '@chess-coach/shared/material-down';
 import { workOn } from '@chess-coach/shared/player-picture';
-import type { PlayTopic, Turn } from '@chess-coach/shared/traits';
-import { PRACTISE, TOOK_NOTHING, WORK, type DayAtWork, type LeftPiece, type LostPiece, type LostPieces, type WorkIn, type WorkSoFar } from '@chess-coach/shared/work';
+import { ABOUT, type PlayTopic, type Turn } from '@chess-coach/shared/traits';
+import { PRACTISE, TOOK_NOTHING, UNCOUNTED, wentSays, WORK, type DayAtWork, type LeftPiece, type LostPiece, type LostPieces, type WorkIn, type WorkSoFar } from '@chess-coach/shared/work';
 import { all, getMeta, one, setMeta } from './db.ts';
 import { practiceDay, tookAsMuch } from '@chess-coach/shared/second-chance';
 import { GRADE_THRESHOLDS, isBadGrade, standing, type MoveGrade } from '@chess-coach/shared/grader';
@@ -13,8 +13,9 @@ import { AppError } from './errors.ts';
 import type { AppContext } from './handlers/index.ts';
 import { dayOf } from './lately.ts';
 import { speedOf } from './game-record.ts';
-import { ownRows, pictureOf, scoreOf, type OwnGame } from './player-picture.ts';
-import { hasOf, quickLooks } from './quick-look.ts';
+import { againstApp, ownRow, ownRows, pictureOf, scoreOf, type OwnGame } from './player-picture.ts';
+import { onlyTakenBack } from './games.ts';
+import { hasOf, quickLooks, type QuickLook } from './quick-look.ts';
 import { ENOUGH_BEFORE, ENOUGH_TO_SAY, sinceThen, WENT_WRONG, wentWrongIn, type Game, type Since } from './since.ts';
 import { leftBehind } from './turns.ts';
 
@@ -58,33 +59,79 @@ const HERE = 2;
  * went to by themselves, and nobody opened How you play from the menu.
  */
 export function workIn(app: AppContext, gameId: number): WorkIn | null {
+  const row = ownRow(app.db, gameId);
+  if (row?.source === 'engine') return workAgainstApp(app, row);
   const [rows, looks] = [ownRows(app.db), quickLooks(app)];
-  const row = rows.find((g) => g.id === gameId);
-  const trait = row && workOn(pictureOf(app))?.trait;
-  if (!trait) return null;
+  const trait = rows.some((g) => g.id === gameId) && workOn(pictureOf(app))?.trait;
+  if (!row || !trait) return null;
   const { topic, costs, because } = trait;
   const look = looks.get(gameId);
   const kept = keptIn(app);
   const since = !!kept && Date.parse(row.played_at) > Date.parse(kept.at);
-  const [went, kind] = [wentWrongIn(topic, row, look), WENT_WRONG[topic]];
-  if (went === undefined) return null;
-  const left = topic === 'taken' && look ? leftIn(row, look.seen) : [];
-  const plies = kind && look ? look.seen.filter((s) => hasOf(kind, { ...look, seen: [s] }) && !(topic === 'taken' && !left.some((l) => l.ply === s.ply) && isTrade(row, s))).map((s) => s.ply) : [];
-  const wrong = went && (topic !== 'taken' || plies.length > 0);
+  const how = wentHow(topic, row, look);
   // Of the clock and of resigning, the result has said already that it went well.
-  if (!wrong && !(since && kind)) return null;
+  if (!how || (!how.wrong && !(since && WENT_WRONG[topic]))) return null;
   // After a loss nobody believes it: one had lost a knight to a fork that no single move gave away.
-  if (!wrong && scoreOf(row) === 0) return null;
-  // A piece lost at once comes before one that nobody took: the first two of the game were named, and the knight and the bishop it lost weren't.
-  const weight = (l: ReturnType<typeof leftIn>[number] | undefined) => (l ? VALUE[l.role] + (l.lost ? VALUE.queen : 0) : 0);
-  const worst = plies.map((ply) => ({ ply, here: left.find((l) => l.ply === ply) })).sort((a, b) => weight(b.here) - weight(a.here)).slice(0, HERE).sort((a, b) => a.ply - b.ply);
+  if (!how.wrong && scoreOf(row) === 0) return null;
   return {
     topic,
-    ...(since ? { went: WENT[topic][wrong ? 'wrong' : 'right'] } : {}),
-    moves: worst.map(({ ply, here }) => here ?? { ply, move: played(row, ply).label }),
+    ...(since ? { went: WENT[topic][how.wrong ? 'wrong' : 'right'] } : {}),
+    moves: how.moves,
     before: since || topic !== 'taken' ? null : lostLately(rows.flatMap((g) => (looks.has(g.id) ? [{ row: g, turns: looks.get(g.id)!.seen }] : [])), gameId)?.biggest[0] ?? null,
     costs: costs ?? because[0]!,
   };
+}
+
+/** Whether it went wrong in a game, and at which moves; undefined where the game can't say. */
+function wentHow(topic: PlayTopic, row: OwnGame, look: QuickLook | undefined): { wrong: boolean; moves: WorkIn['moves'] } | undefined {
+  const [went, kind] = [wentWrongIn(topic, row, look), WENT_WRONG[topic]];
+  if (went === undefined) return undefined;
+  const left = topic === 'taken' && look ? leftIn(row, look.seen) : [];
+  const plies = kind && look ? look.seen.filter((s) => hasOf(kind, { ...look, seen: [s] }) && !(topic === 'taken' && !left.some((l) => l.ply === s.ply) && isTrade(row, s))).map((s) => s.ply) : [];
+  // A piece lost at once comes before one that nobody took: the first two of the game were named, and the knight and the bishop it lost weren't.
+  const weight = (l: ReturnType<typeof leftIn>[number] | undefined) => (l ? VALUE[l.role] + (l.lost ? VALUE.queen : 0) : 0);
+  const worst = plies.map((ply) => ({ ply, here: left.find((l) => l.ply === ply) })).sort((a, b) => weight(b.here) - weight(a.here)).slice(0, HERE).sort((a, b) => a.ply - b.ply);
+  return { wrong: went && (topic !== 'taken' || plies.length > 0), moves: worst.map(({ ply, here }) => here ?? { ply, move: played(row, ply).label }) };
+}
+
+/** How a game against the app went for what they work on, played since they agreed. It is said and never counted: a move that the app let them take back went wrong all the same. */
+function workAgainstApp(app: AppContext, row: OwnGame): WorkIn | null {
+  const [kept, look] = [keptIn(app), quickLooks(app).get(row.id)];
+  if (!kept || !look || Date.parse(row.played_at) <= Date.parse(kept.at)) return null;
+  const { topic } = kept;
+  // Played on from a position, it has no first ten moves; and against the app nobody's time runs out.
+  const how = topic === 'time' || topic === 'resigning' || (topic === 'opening-moves' && row.start_fen !== INITIAL_FEN) ? undefined : wentHow(topic, row, look);
+  const back = takenBackAt(app, topic, row);
+  const wrong = how?.wrong || back.length > 0;
+  return {
+    topic,
+    ...(!how ? {} : { went: wrong ? WENT[topic].wrong : scoreOf(row) ? WENT[topic].right : 'lost to something else' }),
+    moves: how ? [...how.moves, ...back].slice(0, HERE).sort((a, b) => a.ply - b.ply) : [],
+    uncounted: true, before: null, costs: '',
+  };
+}
+
+/** The moves they took back that went wrong in this way. */
+function takenBackAt({ db }: AppContext, topic: PlayTopic, row: OwnGame): WorkIn['moves'] {
+  if (topic !== 'taken' && topic !== 'opening-moves') return [];
+  const line = playLine(row.start_fen, row.moves.split(' '));
+  return onlyTakenBack(db, row).flatMap(({ position, uci }) => {
+    const [at, move] = [line.findIndex((m) => m.fenBefore === position), playUci(position, uci)];
+    if (at < 0 || !move) return [];
+    const back = { ply: at + 1, move: moveLabel(position, move.san), takenBack: true as const };
+    if (topic === 'opening-moves') return ABOUT[topic]({ ply: back.ply }) ? [back] : [];
+    const role = leftBehind({ ...move, side: row.player_side })?.piece;
+    const mated = legalMoves(move.fenAfter).some((reply) => playUci(move.fenAfter, reply)!.san.endsWith('#'));
+    return role && role.role !== 'pawn' && !mated && !tookAsMuch(move, role.square, line[at - 1]) ? [{ ...back, role: role.role }] : [];
+  });
+}
+
+/** Of the games against the app since they agreed: that they aren't counted, and how the last one went. */
+function appGamesSay(app: AppContext, { topic, at }: Kept): string {
+  const [last] = againstApp(app.db, at);
+  if (!last) return '';
+  const went = wentSays(workAgainstApp(app, last) ?? { topic, moves: [] }).map((p) => p.text).join('');
+  return ` ${UNCOUNTED}${went ? ` In your last game against it ${went}` : ''}`;
 }
 
 /**
@@ -271,7 +318,7 @@ export function workSoFar(app: AppContext): WorkSoFar | null {
   const { topic, at } = kept;
   const since = sinceThen(app, at);
   const clearly = changeIn(topic, since);
-  return { ...dayAtWork(app, kept), topic, since: `${sinceSays(topic, since)}${newOnesSay(app, topic)}`, ...(clearly ? { changed: CLEARLY[clearly] } : since.looked >= NO_CHANGE ? { stuck: true } : {}) };
+  return { ...dayAtWork(app, kept), topic, since: `${sinceSays(topic, since)}${newOnesSay(app, topic)}${appGamesSay(app, kept)}`, ...(clearly ? { changed: CLEARLY[clearly] } : since.looked >= NO_CHANGE ? { stuck: true } : {}) };
 }
 
 /** How far back a mistake counts as one that came back. */
@@ -313,7 +360,7 @@ function newOnesSay(app: AppContext, topic: PlayTopic): string {
 /** For the Coach, which hears of it before its own advice. */
 export function workLine(app: AppContext): string[] {
   const kept = keptIn(app);
-  return kept ? [`${dayOf(kept.at, app.clock.now())}, they said they would work on this: “${WORK[kept.topic]}” ${sinceSays(kept.topic, sinceThen(app, kept.at))}${newOnesSay(app, kept.topic)}`] : [];
+  return kept ? [`${dayOf(kept.at, app.clock.now())}, they said they would work on this: “${WORK[kept.topic]}” ${sinceSays(kept.topic, sinceThen(app, kept.at))}${newOnesSay(app, kept.topic)}${appGamesSay(app, kept)}`] : [];
 }
 
 /** After so many games without a clear change, keeping it in mind hasn't been enough. */
@@ -332,7 +379,7 @@ function leftAndLost(since: Since): 'fewer' | 'more' | null {
 }
 
 function sinceSays(topic: PlayTopic, since: Since): string {
-  if (!since.games) return 'Your next game counts.';
+  if (!since.games) return 'Your next game against another person counts.';
   const games = `${since.games} ${since.games === 1 ? 'game' : 'games'} since`;
   // What the menu counts of an evening. Pieces left were counted here, and lost ones there: the two pages didn't agree.
   const lost = topic === 'taken' ? lostGames(since.now) : undefined;

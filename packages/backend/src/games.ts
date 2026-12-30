@@ -87,7 +87,7 @@ export function getGame(db: Db, id: number): GameDetail {
 
 function toDetail(db: Db, row: GameRow): GameDetail {
   const moves = row.moves ? row.moves.split(' ') : [];
-  const takenBack = countTakenBack(db, row, moves);
+  const takenBack = onlyTakenBack(db, row).length;
   return { ...toSummary(row), pgn: row.pgn, moves, startFen: row.start_fen, ...(takenBack ? { takenBack } : {}) };
 }
 
@@ -95,12 +95,12 @@ function toDetail(db: Db, row: GameRow): GameDetail {
 export const takenBackIn = (db: Db, gameId: number): { position: string; uci: string }[] =>
   all(db, 'SELECT DISTINCT position, uci FROM game_looks WHERE game_id = ? AND taken_back = 1', gameId);
 
-/** As the end of the game counts them: a move taken back and then played again after all is one of the game's moves. */
-function countTakenBack(db: Db, row: GameRow, moves: readonly string[]): number {
-  const looks = takenBackIn(db, row.id);
-  if (!looks.length) return 0;
-  const played = playLine(row.start_fen, moves);
-  return looks.filter((l) => !played.some((m) => m.fenBefore === l.position && m.uci === l.uci)).length;
+/** Those that aren't among the game's moves, as the end of the game counts them: one taken back and then played again after all is. */
+export function onlyTakenBack(db: Db, { id, start_fen, moves }: Pick<GameRow, 'id' | 'start_fen' | 'moves'>): { position: string; uci: string }[] {
+  const looks = takenBackIn(db, id);
+  if (!looks.length) return [];
+  const played = playLine(start_fen, moves ? moves.split(' ') : []);
+  return looks.filter((l) => !played.some((m) => m.fenBefore === l.position && m.uci === l.uci));
 }
 
 /** A game in the game list, or undefined when there is none with this id. */

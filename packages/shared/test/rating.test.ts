@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { inRatingOrder, luckIn, ratingStory, type RatedGame, type RatingStory } from '../src/rating.ts';
+import { comesBack, fallSays, inRatingOrder, luckIn, ratingStory, type RatedGame, type RatingStory } from '../src/rating.ts';
 
 const DAY = 24 * 60 * 60_000;
 const NOW = Date.parse('2026-12-01T18:00:00Z');
@@ -92,13 +92,18 @@ describe('a rating over a year', () => {
   });
 });
 
-it('sets a fall beside the falls everyone has, and leaves it out when small or when the year is down', () => {
+it('sets a fall beside the falls everyone has, and leaves it out when small', () => {
   const level = Array.from({ length: 200 }, (_, i) => ({ at: NOW - (200 - i) * (DAY / 2), rating: 1500 + 6 * (i % 2) }));
   const drop = (by: number) => [...level, ...Array.from({ length: by / 6 }, (_, i) => ({ at: NOW + i, rating: level.at(-1)!.rating - 6 * (i + 1) }))];
   expect(ratingStory(RAPID, drop(30))).toMatchObject({ verdict: 'same', fall: null });
   // Half of players fall 10 steps in 100 games, and one in ten 17: 60 and 100 where a game moves a rating by 6.
   expect(ratingStory(RAPID, drop(60))).toMatchObject({ verdict: 'same', now: 1446, fall: { by: 60, best: 1506, half: 60, tenth: 100 } });
-  expect(ratingStory(RAPID, drop(300))).toMatchObject({ verdict: 'down', fall: null });
+  const far = ratingStory(RAPID, drop(300))!;
+  expect(far).toMatchObject({ verdict: 'down', fall: { by: 300 } });
+  expect(fallSays(far.fall!)).toContain('one in ten players falls as far');
+  // Nobody is told that the old best comes back: few are there again soon.
+  expect(comesBack(far.fall!)).toContain('don’t promise it');
+  expect(comesBack({ ...far.fall!, by: 60 })).toBe('');
 });
 
 it('lets luck reach further with more games and bigger steps, up to a point', () => {

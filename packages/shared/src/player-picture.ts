@@ -6,7 +6,7 @@ import type { Did, Idea, IdeaSeen } from './ideas.ts';
 import { answerTopic, changeIn, luckApart, PLAY_TOPICS, TRAITS, typicallyFound, type Change, type LookedGame, type PlayAnswer, type PlayRecord, type PlayTopic } from './traits.ts';
 import { clockSays, leavingSays, type PlayerClock } from './move-times.ts';
 import { lostSays, WORK, type LostPieces } from './work.ts';
-import { RATING, ratingName, type RatingStory } from './rating.ts';
+import { comesBack, fallSays, RATING, ratingName, type RatingStory } from './rating.ts';
 
 /** One time the Player had a position in a game, with their move there. */
 export interface Visit {
@@ -273,7 +273,7 @@ function ratingLine(s: RatingStory): string {
   if (s.verdict === 'early') return `${name}, after ${count(s.games, 'rated game')} in the past year. Too early to say whether it is getting better.`;
   const moved = s.now === s.then ? 'the same as' : `${s.now > s.then ? 'up' : 'down'} ${Math.abs(s.now - s.then)} from ${s.then} in`;
   const since = new Date(s.since).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
-  return `${name}, ${moved} ${since}, ${s.games} rated games ago. ${RATING[s.verdict]}${s.sure || s.verdict === 'same' ? '' : ', probably'}.`;
+  return `${name}, ${moved} ${since}, ${s.games} rated games ago. ${RATING[s.verdict]}${s.sure || s.verdict === 'same' ? '' : ', probably'}.${s.fall ? ` ${fallSays(s.fall)} ${comesBack(s.fall)}`.trimEnd() : ''}`;
 }
 
 /** What a trait costs, its numbers and what to get to. */

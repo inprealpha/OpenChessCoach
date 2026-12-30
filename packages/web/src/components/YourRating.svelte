@@ -2,7 +2,7 @@
   // Whether the Player is getting better, by the rating of their own account over a year, beside how
   // far luck alone moves such a rating. A bad week is shown for what it usually is.
   import type { PlayerProfile } from '@chess-coach/shared/protocol';
-  import { ratingName, SITE_NAME, type RatingStory } from '@chess-coach/shared/rating';
+  import { fallSays, ratingName, SITE_NAME, type RatingStory } from '@chess-coach/shared/rating';
   import { api, isOffline } from '../lib/api.svelte.ts';
 
   let { account, rating }: { account: PlayerProfile['ratingSource']; rating: number | null } = $props();
@@ -44,9 +44,6 @@
     const moved = now === then ? `Still ${now} after ${many} since ${start(of)}` : `${now > then ? 'Up' : 'Down'} ${Math.abs(now - then)} in ${many}, from ${then} ${when(of)}`;
     return `${moved}. ${verdict === 'same' ? 'Luck alone often moves it as far.' : `That is ${of.sure ? '' : 'probably '}more than luck.`}`;
   }
-
-  const fell = ({ by, half, tenth }: NonNullable<RatingStory['fall']>) =>
-    (by <= 1.2 * half ? 'That is ordinary: in any 100 games half of all players fall about as far.' : `In any 100 games, ${by < tenth ? 'fewer than half of all players fall' : 'one in ten players falls'} as far.`);
 
   // ---------- The line ----------
   const HEIGHT = 96;
@@ -92,8 +89,8 @@
       {/if}
       <p class="verdict" data-testid="rating-verdict"><strong>{said(story)}</strong></p>
       <p class="muted">{because(story)}</p>
-      {#if story.fall}
-        <p class="muted">You’re {story.fall.by} below your recent high, {story.fall.best} on {day(story.fall.at)}. {fell(story.fall)}</p>
+      {#if story.fall && story.verdict !== 'down'}
+        <p class="muted">{fallSays(story.fall)}</p>
       {/if}
       {#if stories && stories.length > 1}
         <ul>

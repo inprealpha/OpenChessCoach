@@ -110,7 +110,7 @@ test('a step whose doing takes it off the list of exercises counts as done, not 
   await page.goto(app.url);
   await page.getByRole('region', { name: 'Your plan' }).getByRole('link', { name: 'Begin' }).click();
   await play(page, 'b1c3');
-  await expect(page.getByText('Step 1 of your plan is done.')).toBeVisible();
+  await expect(page.getByText('Plan: step 1 done.')).toBeVisible();
   expect(await c.request('play.plan', {})).toMatchObject({ past: [{ name: again, did: true }] });
   await c.close();
 });

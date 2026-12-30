@@ -900,16 +900,16 @@ it('has the Coach’s words written before the Player needs them, and gives them
   expect(calls()).toBe(0);
   const { position, data } = at(23);
   const mistake = JSON.parse(data);
-  app.coach.script({ kind: 'reply', reply: { text: 'It opens the way for your bishop.' } });
+  app.coach.ask = async ({ brief }) => ({ text: isSoundGrade(brief.move!.grade) ? 'It opens the way for your bishop.' : 'It leaves your king in the open.', arrows: [], highlights: [] });
   expect(await c.request('chances.ahead', { position, uci: null })).toEqual({});
-  app.coach.script({ kind: 'reply', reply: { text: 'It leaves your king in the open.' } });
+  // The game's own move is among them, so trying it again costs nothing.
   expect(await c.request('chances.ahead', { position, uci: mistake.uci })).toEqual({});
   expect(calls()).toBe(2);
 
   const failed = await c.request('chances.answer', { position, uci: mistake.uci });
   expect(failed).toMatchObject({ said: 'It leaves your king in the open.', solution: null });
   expect(JSON.stringify(failed)).not.toContain('your bishop');
-  expect(await c.request('chances.answer', { position, uci: null })).toMatchObject({ move: null, solution: { said: 'It opens the way for your bishop.' } });
+  expect(await c.request('chances.answer', { position, uci: null })).toMatchObject({ move: null, solution: { said: 'It opens the way for your bishop.', game: { said: 'It leaves your king in the open.' } } });
   expect(await c.request('chances.answer', { position, uci: mistake.candidates[0].uci })).toMatchObject({ said: 'It opens the way for your bishop.' });
   // Asked for once more, on this day or another, they are there.
   await c.request('chances.ahead', { position, uci: null });
@@ -918,5 +918,7 @@ it('has the Coach’s words written before the Player needs them, and gives them
   await c.request('settings.update', { quality: 'balanced' });
   await c.request('chances.ahead', { position, uci: null });
   expect(calls()).toBe(2);
-  expect((await c.request('chances.answer', { position, uci: null })).solution).not.toHaveProperty('said');
+  const { solution } = await c.request('chances.answer', { position, uci: null });
+  expect(solution).not.toHaveProperty('said');
+  expect(solution!.game).not.toHaveProperty('said');
 });

@@ -1,11 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { besideYou, drawMove, FULL_STRENGTH, isRatedOpponent, nearestOpponent, OPPONENT_RATINGS, opponentName, scoreFor, stockfishLevel, temperature } from '../src/opponent.ts';
+import { besideYou, drawMove, FULL_STRENGTH, isRatedOpponent, nearestOpponent, OPPONENT_RATINGS, opponentName, scoreFor, stockfishLevel, temperature, whyNextOpponent } from '../src/opponent.ts';
 
 describe('the opponents of an Engine Game', () => {
   it('are named by their rating, and older games by their level', () => {
-    expect(opponentName(1400)).toBe('about 1400');
-    expect([1, 2, 3, FULL_STRENGTH].map(opponentName)).toEqual(['Beginner', 'Casual', 'Club', 'Strong']);
-    expect(opponentName(1450)).toBeUndefined();
+    expect(opponentName(1400, 'lichess')).toBe('about 1400');
+    expect([1, 2, 3, FULL_STRENGTH].map((s) => opponentName(s, 'chess_rapid'))).toEqual(['Beginner', 'Casual', 'Club', 'Strong']);
+    expect(opponentName(1450, 'lichess')).toBeUndefined();
+  });
+
+  it('are named in the numbers of the site the Player plays on, each its own', () => {
+    expect(OPPONENT_RATINGS.map((r) => opponentName(r, 'chess_rapid'))).toEqual(
+      ['under 100', 'about 200', 'about 550', 'about 750', 'about 950', 'about 1200', 'about 1500', 'about 1700', 'about 1900']);
+    expect(OPPONENT_RATINGS.map((r) => opponentName(r, 'chess_blitz'))).toEqual(
+      ['under 100', 'about 100', 'about 300', 'about 450', 'about 650', 'about 950', 'about 1250', 'about 1550', 'about 1900']);
+    expect(whyNextOpponent({ strength: 400, from: 600 }, 'chess_rapid')).toBe('Under 100 should be a more even game for you than 200.');
   });
 
   it('start from the one nearest to a rating, within the ratings on offer', () => {

@@ -4,7 +4,8 @@ import { INITIAL_FEN, isValidFen, playLine, type Side } from '@chess-coach/share
 import { breathe, READ_AT_ONCE } from '@chess-coach/shared/breathe';
 import { headerDate, makeSimplePgn, movesHash, parseSinglePgn, PgnImportError, sideOf, splitPgn, type ParsedGame } from '@chess-coach/shared/pgn';
 import { opponentName } from '@chess-coach/shared/opponent';
-import type { EngineGameRecord, GameDetail, GameSource, GameSummary, PgnsImported, ResponseBody } from '@chess-coach/shared/protocol';
+import { scaleOf, type RatingScale } from '@chess-coach/shared/rating-scale';
+import type { EngineGameRecord, GameDetail, GameSource, GameSummary, PgnsImported, RatingSite, ResponseBody } from '@chess-coach/shared/protocol';
 import { SAMPLE_GAME_PGN, SAMPLE_GAME_SIDE } from '@chess-coach/shared/sample-game';
 import { type Clock, iso } from './clock.ts';
 import { all, one, transaction, type Db } from './db.ts';
@@ -35,13 +36,23 @@ interface GameRow {
 
 const SELECT = `SELECT g.*, (SELECT COUNT(*) FROM reviews r WHERE r.game_id = g.id) AS has_review FROM games g`;
 
-/** Engine Games saved before the levels were named say "Engine (level 2)": they read with the name. */
-const NUMBERED_ENGINE = /^Engine \(level (\d+)\)$/;
+/**
+ * An Engine Game is saved with the opponent's rating on Lichess's scale, and reads with the number the Player knows it
+ * by. Those saved before the levels were named say "Engine (level 2)".
+ */
+const NUMBERED_ENGINE = /^Engine \((?:level|about) (\d+)\)$/;
 
-function toSummary(r: GameRow): GameSummary {
+/** Reads rows as the Player sees them. */
+function summaries(db: Db): (r: GameRow) => GameSummary {
+  const account = one<{ site: RatingSite | null; pool: string | null }>(db, 'SELECT rating_site AS site, (SELECT pool FROM rating_pools WHERE id = 1) AS pool FROM profile WHERE id = 1');
+  const scale = scaleOf(account?.site ? { site: account.site, pool: account.pool } : null);
+  return (r) => toSummary(r, scale);
+}
+
+function toSummary(r: GameRow, scale: RatingScale): GameSummary {
   const named = (player: string): string => {
-    const level = r.source === 'engine' ? NUMBERED_ENGINE.exec(player)?.[1] : undefined;
-    return level ? ENGINE_NAME(Number(level)) : player;
+    const strength = r.source === 'engine' ? NUMBERED_ENGINE.exec(player)?.[1] : undefined;
+    return strength ? ENGINE_NAME(Number(strength), scale) : player;
   };
   const white = named(r.white);
   const black = named(r.black);
@@ -62,7 +73,7 @@ function toSummary(r: GameRow): GameSummary {
 
 /** Games newest first: `limit` of them after skipping `offset`, or all of them without a limit. */
 export function listGames(db: Db, offset = 0, limit = -1): GameSummary[] {
-  return all<GameRow>(db, `${SELECT} ORDER BY g.played_at DESC, g.id DESC LIMIT ? OFFSET ?`, limit, offset).map(toSummary);
+  return all<GameRow>(db, `${SELECT} ORDER BY g.played_at DESC, g.id DESC LIMIT ? OFFSET ?`, limit, offset).map(summaries(db));
 }
 
 export function countGames(db: Db): number {
@@ -88,7 +99,7 @@ export function getGame(db: Db, id: number): GameDetail {
 function toDetail(db: Db, row: GameRow): GameDetail {
   const moves = row.moves ? row.moves.split(' ') : [];
   const takenBack = onlyTakenBack(db, row).length;
-  return { ...toSummary(row), pgn: row.pgn, moves, startFen: row.start_fen, ...(takenBack ? { takenBack } : {}) };
+  return { ...summaries(db)(row), pgn: row.pgn, moves, startFen: row.start_fen, ...(takenBack ? { takenBack } : {}) };
 }
 
 /** The moves the Player took back when a game against the computer stopped for them. */
@@ -111,7 +122,7 @@ export function findGame(db: Db, id: number): GameDetail | undefined {
 
 function findBySource(db: Db, source: GameSource, sourceId: string): GameSummary | undefined {
   const row = one<GameRow>(db, `${SELECT} WHERE g.source = ? AND g.source_id = ?`, source, sourceId);
-  return row ? toSummary(row) : undefined;
+  return row ? summaries(db)(row) : undefined;
 }
 
 interface InsertGame {
@@ -180,7 +191,7 @@ function savedCopy(db: Db, game: ParsedGame): GameSummary | undefined {
     if (key && other) return key === other;
     return row.result === game.result && !differentPlayersOrDate(headers, game.headers);
   });
-  return match && toSummary(match);
+  return match && summaries(db)(match);
 }
 
 /** Reads one finished game, with errors written for the Player. */
@@ -310,7 +321,7 @@ export function setPlayerSide(db: Db, id: number, side: Side): GameSummary {
     db.prepare('DELETE FROM game_turns WHERE game_id = ?').run(id);
   }
   db.prepare('UPDATE games SET player_side = ? WHERE id = ?').run(side, id);
-  return toSummary(gameRow(db, id));
+  return summaries(db)(gameRow(db, id));
 }
 
 /**
@@ -428,7 +439,8 @@ export function setPlaying(db: Db, site: 'lichess' | 'chesscom', username: strin
   else db.prepare('DELETE FROM site_import_playing WHERE site = ? AND username = ? AND game_id = ?').run(site, usernameKey(username), gameId);
 }
 
-export const ENGINE_NAME = (strength: number) => `Engine (${opponentName(strength) ?? `level ${strength}`})`;
+/** Saved on Lichess's scale; read on the Player's. */
+export const ENGINE_NAME = (strength: number, scale: RatingScale = 'lichess') => `Engine (${opponentName(strength, scale) ?? `level ${strength}`})`;
 
 export function saveEngineGame(db: Db, clock: Clock, record: EngineGameRecord): { game: GameSummary; duplicate: boolean } {
   if (!/^[\w-]{6,64}$/.test(record.clientId)) throw new AppError('bad-request', 'Engine Game id is not valid.');

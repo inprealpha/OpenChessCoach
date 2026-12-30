@@ -19,7 +19,7 @@ it('says less where the Player held: such positions are easier than the estimate
 });
 
 it('says more of somebody else’s position, where nobody is known to have held', () => {
-  const said = (estimate: number) => goWrongElsewhere(estimate, 1200);
+  const said = (estimate: number) => goWrongElsewhere(estimate, 'about 1200');
   expect(said(0.4)).toBe('Some players rated about 1200 go wrong here');
   expect(said(0.5)).toBe('Many players rated about 1200 go wrong here');
   expect(said(0.65)).toBe('More than half the players rated about 1200 go wrong here');

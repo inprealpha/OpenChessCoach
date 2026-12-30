@@ -1,5 +1,5 @@
 // What is said after a wrong move in a Second chance, while the Player may still try again. Where the
-// reasons of a Review end at "In the Engine's line …" or at the reply's name, this says what the reply
+// reasons of a Review end at "If both sides play well, …" or at the reply's name, this says what the reply
 // takes and where that leaves the Player, or nothing at all: the arrow and the row of moves show the
 // reply already. Measured on Maia-3's wrong moves: docs/research/wrong-tries.md.
 import { legalMoves, otherSide, SIDE_NAMES } from '@chess-coach/shared/chess';

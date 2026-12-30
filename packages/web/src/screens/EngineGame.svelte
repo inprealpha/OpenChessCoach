@@ -69,6 +69,7 @@
   import { playerFirst, positionAfter, winItLink, type PlayOnFrom } from '../lib/play-on.ts';
   import { planToPlay } from '../lib/review-words.ts';
   import { profile } from '../lib/profile.svelte.ts';
+  import { SCALE_NAME } from '@chess-coach/shared/rating-scale';
   import { randomId } from '../lib/random-id.ts';
   import { router } from '../lib/router.svelte.ts';
   import { currentSlot, recordOf, type BetterMove, type Saved } from '../lib/game-slot.ts';
@@ -162,7 +163,7 @@
   $effect(() => {
     if (next && !picked) strength = next.strength;
   });
-  const whyThisOne = $derived(next?.strength === strength ? whyNextOpponent(next) : undefined);
+  const whyThisOne = $derived(next?.strength === strength ? whyNextOpponent(next, profile.scale) : undefined);
   // In memory only while there is an opponent to play.
   $effect(() => {
     maiaOnDevice.start();
@@ -219,9 +220,13 @@
   /** How the opponent picked in the form plays. */
   const opponentNote = $derived.by(() => {
     if (!isRatedOpponent(strength)) return 'The Engine at full strength.';
-    if (maiaOnDevice.ready || opponents?.human) return `Plays like a person rated about ${strength} on Lichess.`;
-    if (api.state === 'online') return `The opponent that plays like a person is still being downloaded. Until it is here, the Engine plays, set to about ${strength} on Lichess.`;
-    return `The Engine, set to about ${strength} on Lichess. With your desktop connected, the opponent plays like a person.`;
+    const linked = Boolean(profile.profile?.ratingSource);
+    const rated = `${opponentName(strength, profile.scale)} ${SCALE_NAME[profile.scale]}`;
+    // Somebody without an account anywhere asked what Lichess is, and what 800 counts.
+    const scale = linked ? '' : ' A higher number is a stronger opponent. The numbers are ratings on Lichess, a chess site.';
+    if (maiaOnDevice.ready || opponents?.human) return linked ? `Plays like a person rated ${rated}.` : `Plays like a person, mistakes included.${scale}`;
+    if (api.state === 'online') return `The opponent that plays like a person is still being downloaded. Until it is here, the Engine plays${linked ? `, set to ${rated}` : ''}.${scale}`;
+    return `The Engine${linked ? `, set to ${rated}` : ' plays'}. With your desktop connected, the opponent plays like a person.${scale}`;
   });
   let thinking = $state(false);
   let awaitingChoice = $state(false);
@@ -251,7 +256,7 @@
   let screen = $state<HTMLElement>();
 
   const finished = $derived(Boolean(game?.result));
-  const strengthName = $derived(opponentName(game?.strength ?? strength) ?? '');
+  const strengthName = $derived(opponentName(game?.strength ?? strength, profile.scale) ?? '');
   const plays = $derived(game?.like ? `Begins like ${game.like.name}, ${strengthName}` : `Engine strength: ${strengthName}`);
   /** The Player turned the board; the Winning Chances bar turns with it. */
   let flipped = $state(false);
@@ -1273,8 +1278,8 @@
         <div class="options">
           {#each [...OPPONENT_RATINGS, FULL_STRENGTH] as value (value)}
             <label>
-              <input type="radio" name="strength" bind:group={strength} {value} onchange={() => (picked = true)} />
-              {#if isRatedOpponent(value)}<i class="visually-hidden">About</i> {value}{:else}{opponentName(value)}{/if}
+              <input type="radio" name="strength" bind:group={strength} {value} aria-label={opponentName(value, profile.scale)} onchange={() => (picked = true)} />
+              {opponentName(value, profile.scale)?.replace('about ', '').replace('under ', '<')}
             </label>
           {/each}
         </div>

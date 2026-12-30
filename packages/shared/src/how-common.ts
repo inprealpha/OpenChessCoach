@@ -34,11 +34,11 @@ export function goWrongWhereHeld(estimate: number): string {
 }
 
 /**
- * Of players of `level`, the ones who go wrong in somebody else's position. Nobody is known to have held
+ * Of players of `level` ("about 1200"), the ones who go wrong in somebody else's position. Nobody is known to have held
  * there, so the words above say too little: from 0.65 on, 7 to 9 in 10 went wrong. From 0.42 to 0.65 it was
  * between a third and two thirds, too wide for a number.
  */
-export function goWrongElsewhere(estimate: number, level: number): string {
+export function goWrongElsewhere(estimate: number, level: string): string {
   const share = estimate >= 0.65 ? 'More than half the' : estimate >= 0.42 ? 'Many' : 'Some';
-  return `${share} players rated about ${level} go wrong here`;
+  return `${share} players rated ${level} go wrong here`;
 }

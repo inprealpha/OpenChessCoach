@@ -30,7 +30,7 @@ const lastGames = (db: Db): PlayedGame[] => all<PlayedGame>(db, `
   FROM (SELECT *, CASE player_side WHEN 'white' THEN black ELSE white END AS opponent FROM games WHERE source = 'engine' AND start_fen = ?) g
   LEFT JOIN game_levels l ON l.game_id = g.id
   WHERE opponent IN (${OPPONENT_RATINGS.map(() => '?').join(', ')})
-  ORDER BY played_at DESC, id DESC LIMIT ${LEVEL_GAMES}`, INITIAL_FEN, ...OPPONENT_RATINGS.map(ENGINE_NAME));
+  ORDER BY played_at DESC, id DESC LIMIT ${LEVEL_GAMES}`, INITIAL_FEN, ...OPPONENT_RATINGS.map((r) => ENGINE_NAME(r)));
 
 export function levelRecord(db: Db, profile: Pick<PlayerProfile, 'level' | 'rating' | 'ratingSource'>): LevelRecord {
   const strengths = new Map(OPPONENT_RATINGS.map((r) => [ENGINE_NAME(r), r]));

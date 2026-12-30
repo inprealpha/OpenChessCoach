@@ -23,7 +23,7 @@ import { AppError } from './errors.ts';
 import { ownersGame } from './game-record.ts';
 import { getGame, listGames } from './games.ts';
 import type { AppContext, RequestContext } from './handlers/index.ts';
-import { guessAt, howCommon, shareWrong } from './how-common.ts';
+import { guessAt, shareWrong } from './how-common.ts';
 import { answerSeen, goodAnswers } from './looks.ts';
 import type { OtherPosition } from './new-positions.ts';
 import { getProfile } from './profile.ts';
@@ -366,12 +366,8 @@ export function stillToTry({ db, clock }: AppContext): (gameId: number, ply: num
   const now = clock.now().getTime();
   const games = new Set(ownGames(db).map((g) => g.id));
   const scanned = new Set(all<{ id: number }>(db, 'SELECT game_id AS id FROM game_scans').map(({ id }) => id));
-  // Of a game not looked through yet, some can be here already (`checkReturning`), and even be tried.
-  const moves = new Map(entries(db, games).flatMap((e) => {
-    const waits = !e.tries.length || (schedule(e.tries).due ?? Infinity) <= now;
-    return e.rows.map((r) => [`${r.game_id} ${r.ply}`, waits] as const);
-  }));
-  return (gameId, ply) => moves.get(`${gameId} ${ply}`) ?? (games.has(gameId) && !scanned.has(gameId));
+  const waits = new Map(entries(db, games).flatMap((e) => e.rows.map((r) => [`${r.game_id} ${r.ply}`, !e.tries.length || (schedule(e.tries).due ?? Infinity) <= now] as const)));
+  return (gameId, ply) => waits.get(`${gameId} ${ply}`) ?? (games.has(gameId) && !scanned.has(gameId));
 }
 
 /**
@@ -416,18 +412,16 @@ export function chanceOpened({ db, clock }: AppContext, position: string): void 
 }
 
 /**
- * The Player read in a game's Review what they should have played, or that they got a hard move
- * right (`review.held`): finding it today would prove nothing, so the position waits until tomorrow,
- * like one they asked to be shown here.
+ * The Player read in a game's Review what they should have played: finding it today would prove nothing,
+ * so the position waits until tomorrow, like one they asked to be shown here.
  */
 export function chanceSeen({ db, clock, broadcast }: AppContext, { gameId, ply, at }: RequestMap['chances.seen']['req']): void {
   checkTime(at);
   const game = getGame(db, gameId);
   const move = getReview(db, gameId)?.moves[ply - 1];
-  if (!move || move.side !== game.playerSide || !isOwn(getProfile(db), game)) return;
+  if (!move || move.side !== game.playerSide || !isBadGrade(move.grade) || !isOwn(getProfile(db), game)) return;
   const position = positionKey(move.fenBefore);
   const rows = all<Row>(db, ROWS('c.position = ?'), position);
-  if (!isBadGrade(move.grade) && !rows.some((r) => r.game_id === gameId && r.ply === ply && heldIn(r))) return;
   const held = isHeld(rows);
   const when = Math.min(at ?? Infinity, clock.now().getTime());
   const tries = (triesOf(db).get(position) ?? []).filter((t) => t.at <= when);
@@ -497,14 +491,12 @@ async function lookInto(app: AppContext, { mistake, from }: ReturnType<typeof as
     : await desktopEngine.grade(mistake.fenBefore, uci, mistake.ply, signal, whose, game && { startFen: game.startFen, moves: playLine(game.startFen, game.moves.slice(0, mistake.ply - 1)) })
       .then((g) => ({ move: g.move, replies: g.move.repeats ? repliesTo([g.move], 1) : g.replies[0]?.pv ?? [] }));
   // A try made away has been explained there already.
-  const over = !tried || isSoundGrade(tried.move.grade);
-  const [why, common, expected] = await Promise.all([
+  const [why, expected] = await Promise.all([
     at === undefined ? reasonsFor(analyse, mistake, tried) : NO_REASONS,
-    at === undefined && over && game && !mistake.held ? howCommon(app, game, mistake, signal) : undefined,
     tried && look ? expecting(analyse, tried, look.reply) : undefined,
   ]);
   if (tried && expected) tried.expected = expected;
-  return { tried, why, common };
+  return { tried, why };
 }
 
 /**
@@ -577,7 +569,7 @@ export async function answerChance(app: AppContext, req: RequestMap['chances.ans
   if (look !== undefined && !isLook(look)) throw new AppError('bad-request', 'That is not an answer.');
   const asked = askedAbout(app, position, req.uci);
   const { mistake, from, level } = asked;
-  const { tried, why, common } = await lookInto(app, asked, req, signal);
+  const { tried, why } = await lookInto(app, asked, req, signal);
   // A desktop waking from sleep reads what a device asked hours ago. Its Player has long had an answer
   // there, and the device sends that try with its own time.
   if (!connected()) throw new AppError('cancelled', 'The connection closed before that move was checked.');
@@ -599,7 +591,7 @@ export async function answerChance(app: AppContext, req: RequestMap['chances.ans
   }
   const again = left && logged.first && at === undefined && !answer.before ? leftAgain(app, when) : undefined;
   if (again) return { ...answer, leftAgain: again };
-  return common !== undefined && answer.solution ? { ...answer, solution: { ...answer.solution, common } } : answer;
+  return answer;
 }
 
 /** The best answer takes what the move left to be taken. Where it mates, the piece is beside the point. */
@@ -755,11 +747,6 @@ export async function gradeSoon(app: AppContext, gameId: number, whose: Whose = 
 export async function lookThrough(app: AppContext, gameId: number): Promise<void> {
   scanSoon(app, [gameId], true);
   await lookingAt(app).now.get(gameId);
-}
-
-/** The sound moves of a game that Second chances kept as held, the most dangerous first. */
-export function heldMoves(db: Db, gameId: number): KnownMistake[] {
-  return all<Row>(db, ROWS('c.game_id = ?'), gameId).map(mistakeIn).filter((m) => m.held).sort((a, b) => b.held!.danger - a.held!.danger);
 }
 
 /** Positions that wait for the Player before other work goes first: a try takes them about as long as the desktop needs to find one. */

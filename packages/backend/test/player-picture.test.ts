@@ -343,3 +343,43 @@ it.each([
   const { fenBefore, fenAfter } = playLine(INITIAL_FEN, [...moves, uci]).at(-1)!;
   expect(leftBehind({ side: 'white', uci, fenBefore, fenAfter }, reply)).toMatchObject({ how, piece });
 });
+
+/** 10. Nxe4 is clearly the best move, and on the board it isn't the only capture that suggests itself. */
+const HARD = '1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 e5 6. Bb5+ Bd7 7. Bxd7+ Qxd7 8. Nf5 Nxe4 9. Nxg7+ Bxg7 10. Nxe4 d5';
+
+/** One game of the Player's with that move, where Maia-3 expects it of this share of players. */
+async function withHard(share: number, tails = ['O-O']) {
+  const app = await instance({ seed: 'empty' });
+  const c = await client(app);
+  app.app.db.prepare("UPDATE profile SET onboarded = 1, rating = 1500, rating_site = 'lichess', rating_username = 'Us' WHERE id = 1").run();
+  for (const [i, tail] of tails.entries()) await c.request('games.importPgn', { pgn: `[White "Us"]\n[Black "Them"]\n[Result "1-0"]\n[UTCDate "2026.01.0${i + 1}"]\n\n${HARD} 11. ${tail} 1-0` });
+  const { moves: game } = await c.request('games.get', { gameId: 1 });
+  const { temptingMoves } = app.app.context;
+  const status = vi.spyOn(temptingMoves, 'status').mockReturnValue({ source: 'off', model: 'off', detail: '' });
+  vi.spyOn(temptingMoves, 'suggestMaia').mockImplementation(async ({ moves }) => ({ moves: [], probabilities: new Map([[game[moves.length]!, moves.length === 18 ? share : 0.9]]) }));
+  const look = async () => {
+    await c.request('play.picture', {});
+    await lookIdle(app.app.context);
+    await scanIdle(app.app.context);
+    return (await c.request('play.picture', {})).best;
+  };
+  return { app, c, look, arrive: () => status.mockReturnValue({ source: 'maia', model: 'ready', detail: '' }) };
+}
+
+it('keeps the hard moves the Player found, once Maia-3 is here, and tells the Coach', async () => {
+  const { app, c, look, arrive } = await withHard(0.1);
+  expect(await look()).toEqual([]);
+  expect(rows(app, 'SELECT hard_finds FROM game_turns')).toEqual([{ hard_finds: null }]);
+  arrive();
+  expect(await look()).toMatchObject([{ ply: 19, move: '10. Nxe4', opponent: 'Them' }]);
+  expect((await c.request('play.picture', {})).looking).toBeNull();
+  await c.request('coach.ask', { job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question: 'What is the best move I ever played?' });
+  expect(app.coach.lastBrief?.player?.join('\n')).toContain('10. Nxe4 on 1 January 2026.');
+});
+
+it.each([['many at their level find', 0.4, ['O-O']], ['they had met before', 0.1, ['O-O', 'Bg5']]])('names no move that %s', async (_, share, tails) => {
+  const { app, look, arrive } = await withHard(share, tails);
+  arrive();
+  expect(await look()).toEqual([]);
+  expect(rows<{ hard_finds: string }>(app, 'SELECT hard_finds FROM game_turns').map((r) => r.hard_finds)).toEqual(tails.map(() => (share < 0.2 ? '[[19,0.1]]' : '[]')));
+});

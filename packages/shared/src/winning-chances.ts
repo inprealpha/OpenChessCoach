@@ -5,7 +5,7 @@
 // differently.
 import { otherSide, SIDE_NAMES, type Side } from './chess.ts';
 import type { Score } from './engine.ts';
-import { formatScore, negateScore, scoreToCp } from './grader.ts';
+import { formatScore, negateScore, scoreToCp, type Standing } from './grader.ts';
 
 /**
  * Measured on whole days of Lichess games between players within 100 points of each other
@@ -59,6 +59,17 @@ export interface WinningChances {
    * Winning Chances are for: "+1.40" favours White, "-M3" is Black mating in 3 (#32).
    */
   evaluation: string;
+}
+
+/**
+ * The word for a number the Player reads: "a lost one" beside 33% was doubted by three of three. `standing` in grader.ts
+ * is for strong players, and doesn't count that a mistake is often not punished, which this number does.
+ */
+export function standingShown({ percent }: Pick<WinningChances, 'percent'>): Standing {
+  const shown = Math.round(percent);
+  if (shown > 70) return 'winning';
+  if (shown < 30) return 'losing';
+  return shown >= 55 ? 'better' : shown <= 45 ? 'worse' : 'level';
 }
 
 /** "White mates in 3", or "White has checkmated" once the mate is on the board. */

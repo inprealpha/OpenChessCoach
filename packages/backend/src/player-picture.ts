@@ -10,7 +10,7 @@ import { ideaOf } from '@chess-coach/shared/ideas';
 import { alikeFor, sameAnswer, type Faced } from '@chess-coach/shared/same-decision';
 import { isDecided } from '@chess-coach/shared/key-moments';
 import { CHANCES, gamesBehind, missedIn, missedToo, LAST_LOSSES, nextLevel, onTimeSays, playingOn, wentWrong, type LookedGame, type PlayedGame, type PlayRecord, type PlayTopic } from '@chess-coach/shared/traits';
-import { forksIn, ideaLine, ideaRecords, pictureLines, repeatSays, repeatState, traitsOf, type PlayerPicture, type Repeat, type Seen, type Visit } from '@chess-coach/shared/player-picture';
+import { forksIn, ideaLine, ideaRecords, pictureLines, repeatSays, repeatState, traitsOf, type BestMove, type PlayerPicture, type Repeat, type Seen, type Visit } from '@chess-coach/shared/player-picture';
 import type { GameDetail, GameSource } from '@chess-coach/shared/protocol';
 import { gameTimes, hurry, isQuick, PLENTY, ranOut, timeControl, type ClockRecord, type PlayerClock } from '@chess-coach/shared/move-times';
 import { couldBeSaved, resignedOrMated } from '@chess-coach/shared/resigning';
@@ -26,7 +26,8 @@ import { chancesFirst, copiesOf, oneToTry, reachOf, save, toTry } from './second
 import { keptIn, lostLately } from './work.ts';
 import { DEFAULT_RATING } from './tempting-moves/port.ts';
 import { knownPlayerMaiaRating, maiaRating } from './tempting-moves/rating.ts';
-import { keepTurns, keptTurns } from './turns.ts';
+import { keepHardFinds, nextToRate } from './best-moves.ts';
+import { keepTurns, keptTurns, type HardFind } from './turns.ts';
 
 /** The Player's newest games whose results count: older ones say less about today. */
 const RESULT_GAMES = 1000;
@@ -94,7 +95,7 @@ export function played(g: Row): PlayedGame | undefined {
   };
 }
 
-type Looked = LookedGame & { row: Row };
+type Looked = LookedGame & { row: Row; hard: HardFind[] };
 interface OwnRecord extends PlayRecord {
   games: (PlayedGame & { row: Row })[];
   looked: Looked[];
@@ -112,7 +113,7 @@ function lookedGames(db: Db, rows: readonly Row[], most = LOOK_GAMES): Looked[] 
   const kept = keptTurns(db);
   return rows.slice(0, most).flatMap((row) => {
     const t = kept.get(row.id);
-    return t ? [{ row, at: Date.parse(row.played_at), score: scoreOf(row), onTime: lostOnTime(row), ...gaveUp(row, t.ended), turns: t.turns, ideas: t.ideas }] : [];
+    return t ? [{ row, at: Date.parse(row.played_at), score: scoreOf(row), onTime: lostOnTime(row), ...gaveUp(row, t.ended), turns: t.turns, ideas: t.ideas, hard: t.hard }] : [];
   });
 }
 
@@ -244,6 +245,20 @@ const lastSeen = (behind: readonly { game: { row: Row }; ply?: number }[]): Seen
   return { gameId: row.id, ply: moves.length, playedAt: row.played_at, move: ply ? labelOf(row.start_fen, moves) : `move ${Math.ceil(moves.length / 2)}` };
 });
 
+/** More than this is a list nobody reads. */
+const BEST = 5;
+
+/** The hardest moves the Player found, one of each game. In a position that came up before they may have known the move. */
+function bestMoves(looked: readonly Looked[]): BestMove[] {
+  const met = (g: Looked, ply: number) => {
+    const position = positionsIn(g.row).get(ply);
+    return !!position && looked.some(({ row }) => row !== g.row && positionsIn(row).get(ply) === position);
+  };
+  return looked.flatMap((g) => g.hard.filter(({ ply }) => !met(g, ply)).sort((a, b) => a.share - b.share).slice(0, 1).map((h) => ({ ...h, g })))
+    .sort((a, b) => a.share - b.share).slice(0, BEST)
+    .map(({ g, ply }) => ({ ...lastSeen([{ game: g, ply }])[0]!, opponent: g.row.player_side === 'white' ? g.row.black : g.row.white }));
+}
+
 /** Starts the Engine on the games it hasn't looked through. The main menu asks only this: the whole picture kept its card waiting. */
 export async function startLooking(app: AppContext): Promise<void> {
   await readGames(app);
@@ -283,6 +298,7 @@ export function pictureOf(app: AppContext): PlayerPicture {
     repeats: known.map((r) => ({ ...r, tryIt: oneToTry(app, r.positions, due.map((d) => d.position)) })),
     ideas,
     ideasAgain,
+    best: bestMoves(looked),
     forks: forks && { ...forks, again: ideasAgain['knight-fork'] ?? null, last: lastSeen(record.looked.flatMap((game) => { const ply = missedIn('knight-fork', game); return ply ? [{ game, ply }] : []; })) },
   };
 
@@ -479,7 +495,7 @@ function lookSoon(app: AppContext, rows: readonly Row[], again: () => Decision[]
   if (running.has(app)) return true;
   if (app.stopping.aborted) return false;
   const unchecked = () => !failed.get(app)?.has(CHECKING) && again().some((d) => d.unchecked.length);
-  if (nextToLook(app, rows) === undefined && !unchecked()) return false;
+  if (nextToLook(app, rows) === undefined && toRate(app, rows) === undefined && !unchecked()) return false;
   running.set(app, look(app).finally(() => {
     running.delete(app);
     if (!app.stopping.aborted) app.broadcast({ kind: 'player-picture' });
@@ -498,6 +514,9 @@ function nextToLook(app: AppContext, rows: readonly Row[]): number | undefined {
   const known = new Set(all<{ game_id: number }>(app.db, 'SELECT game_id FROM game_turns WHERE ideas IS NOT NULL').map((r) => r.game_id));
   return rows.slice(0, LOOK_GAMES).find((g) => !known.has(g.id) && !failed.get(app)?.has(g.id))?.id;
 }
+
+/** After all of them were looked through: what goes wrong is waited for, and the best moves aren't. */
+const toRate = (app: AppContext, rows: readonly Row[]) => nextToRate(app, rows.slice(0, LOOK_GAMES).map((g) => g.id).filter((id) => !failed.get(app)?.has(id)));
 
 async function look(app: AppContext): Promise<void> {
   const attempt = async (id: number, what: string, work: () => Promise<void>) => {
@@ -526,6 +545,13 @@ async function look(app: AppContext): Promise<void> {
     if (i % TELL_EVERY === 0) app.broadcast({ kind: 'player-picture' });
   }
   if (!app.stopping.aborted) await attempt(CHECKING, 'positions that came back', () => checkReturning(app));
+  for (let i = 1; ; i++) {
+    if (app.stopping.aborted) return;
+    const id = toRate(app, ownRows(app.db));
+    if (id === undefined) return;
+    await attempt(id, `the best moves of game ${id}`, () => keepHardFinds(app, id));
+    if (i % CHECK_EVERY === 0) app.broadcast({ kind: 'player-picture' });
+  }
 }
 
 /** Resolves when no game is being looked through, for tests and coachctl. */

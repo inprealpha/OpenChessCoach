@@ -275,7 +275,7 @@ async function writeOverview(deps: ReviewDeps, review: Review, signal?: AbortSig
   const { gameId, moves: graded } = review;
   const game = getGame(db, gameId);
   const winLost = wonButNotWon(game, review);
-  const facts = { ...gameFacts(game, graded, review.moments.map((m) => graded[m.ply - 1]!)), ...(winLost ? { winLost } : {}) };
+  const facts = { ...gameFacts(game, graded, review.moments.map((m) => graded[m.ply - 1]!), getProfile(db).lichessRating), ...(winLost ? { winLost } : {}) };
   const reply = await coach.ask(
     {
       job: 'review-overview',

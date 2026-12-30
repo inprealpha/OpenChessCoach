@@ -210,7 +210,7 @@
           <span role="status">Your desktop has looked through {picture.looking.done} of {picture.looking.total} games. This follows along{picture.looking.done < SETTLED && picture.looking.total > SETTLED ? `, and what to work on stands here after ${SETTLED}` : ''}.</span>
         {:else}
           {#if !work}{picture.games ? `From your last ${picture.games === 1 ? 'game' : `${picture.games} games`}. What to work on stands here after ${LOOKED_GAMES} games slower than bullet.` : 'This fills in from games you play against other people.'}{/if}
-          {#if picture.looking}<span role="status">Your desktop is now checking the positions that came back.</span>{/if}
+          {#if picture.looking}<span role="status">Your desktop is now taking a closer look at some of your moves.</span>{/if}
         {/if}
       </p>
     {/if}
@@ -229,6 +229,13 @@
       {#if !coach.entries.length}<p class="muted ideas">What do you think costs you most games? Say it, and see if it’s true. Or ask what kind of player you are, or to practise something on your own games.</p>{/if}
       {#if talkBoard.shown && !boardBeside}<TalkBoard board={talkBoard} onclose={closeBoard} onanother={canAsk() ? another : undefined} fetching={coach.busy} />{/if}
       <CoachPanel thread={coach} onwhy={ask} onboard={showAgain} onBoard={talkBoard.shown} placeholder={suggested} aboutPlayer standalone onremembered={() => remembers?.show()} />
+    {/if}
+    {#if picture.best.length}
+      <h3>Your best moves</h3>
+      <p class="muted">Each was clearly the best move, and few players at your level find it.</p>
+      <ul class="best">
+        {#each picture.best as b (b.gameId)}<li><a href={gameAt(b)}>{b.move}</a> <span class="muted">against {b.opponent}, {day(b.playedAt)}</span></li>{/each}
+      </ul>
     {/if}
     {#each sides as { title, verdict, traits, forks, repeats } (title)}
       <h3>{title}</h3>
@@ -272,6 +279,8 @@
   .says { margin-top: 8px; font-size: var(--type-18); font-weight: var(--weight-strong); line-height: 1.3; letter-spacing: var(--space-text); text-wrap: balance; }
   ul { margin: 0; padding: 0; list-style: none; }
   li { padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .best li { display: flex; align-items: center; gap: 10px; padding: 0; }
+  .best a { flex: none; margin: 0; }
   p { margin: 4px 0 0; }
   h2 + p, .ideas { margin-top: 10px; }
   .well { margin-top: 8px; line-height: 1.4; }

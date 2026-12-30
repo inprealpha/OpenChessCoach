@@ -20,6 +20,11 @@ it('leaves the first move of each side alone: it names an opening', () => {
 it.each([
   ['At the end I took with 2... Nc6 and lost. What else?', 3],
   ['and 3.Bb5?', 4],
+  ['what should i play instead of Nc6 on move 2? i lost the pawn', 3],
+  ['Was my move 2 Nf3 fine?', 2],
+  ['Was Nf3 on move 2 worse than Nc6 on move 2?', undefined],
+  ['Why not Bc4 on move 3?', undefined],
+  ['Is there anything on move 2?', undefined],
   ['Why not 2. Nc6?', 3],
   ['Was 1. e4 or 2. Nf3 worse?', undefined],
   ['Why not 3. Bc4?', undefined],

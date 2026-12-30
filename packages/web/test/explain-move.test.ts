@@ -4,7 +4,8 @@ import type { GradedMove } from '@chess-coach/shared/analysis';
 import { playUci, turnOf } from '@chess-coach/shared/chess';
 import type { Score } from '@chess-coach/shared/engine';
 import { gradeMove } from '@chess-coach/shared/grader';
-import { explainMove, whyItFails, whyTrapFails } from '../src/score/explain-move.ts';
+import { explainMove, whyItFails } from '../src/score/explain-move.ts';
+import { chanceMissed } from '../src/score/reasons.ts';
 
 function mistake(fen: string, uci: string, playedScore: Score, best: readonly string[], score: Score, replies: string[]): GradedMove[] {
   const move = playUci(fen, uci)!;
@@ -94,12 +95,12 @@ it('says what the move stopped guarding once the answer is out, and not before',
 it('names what the better move wins at once, and not only what goes after it', () => {
   const [move] = mistake('r3kb1r/1p2pppp/2p1b3/p1P5/1nB5/8/P3QPPP/qNBR2K1 w kq - 0 17', 'c4e6', { cp: -380 },
     ['c1b2', 'a1b2', 'e2b2', 'e6c4', 'a2a3', 'e7e6', 'a3b4', 'a5b4', 'b2b4', 'b7b5', 'b4d2', 'c4d5', 'd2d4', 'f7f6', 'b1c3', 'e8f7'], { cp: 15 }, []);
-  expect(whyTrapFails({ move: move!, replies: ['f7e6', 'e2e6', 'a1a2'] }, {})).toBe('Bxe6 misses Bb2, which wins a queen for two bishops.');
+  expect(whyItFails(move!, ['f7e6', 'e2e6', 'a1a2'], chanceMissed(move!), {}, 'named').why.join(' ')).toBe('Bxe6 misses Bb2, which wins a queen for two bishops.');
 });
 
 it('says nothing of the usual mistake where nothing shows why it fails', () => {
   const [move] = mistake('8/8/8/1P5Q/K3rb2/3k4/8/8 w - - 1 54', 'a4a3', { cp: -20 }, ['a4b3'], { cp: 272 }, []);
-  expect(whyTrapFails({ move: move!, replies: ['f4d6'] }, {})).toBe('');
+  expect(whyItFails(move!, ['f4d6'], chanceMissed(move!), {}, 'named').why.join(' ')).toBe('');
 });
 
 it('says why a piece is not taken back where that is mate', () => {
@@ -148,4 +149,10 @@ it('says what a move comes to only where nothing else shows why it fails, and ne
   expect(why('Nd5 misses Bb5+, which wins a pawn.', 'hidden')).toEqual([]);
   const [queen, takes] = mistake('1k1r4/pp3ppp/8/4RB2/8/5P2/2q1K1nP/1R6 w - - 1 37', 'e2f1', { cp: -700 }, ['f5c2', 'g2f4', 'e2f2'], { cp: 780 }, ['c2d2', 'f5d3', 'g2e3']);
   expect(explainMove([queen!, takes!], 1, { game: { comes: 'White loses a pawn.' }, best: {} })!.fails).toBe('Kf1 misses Bxc2, which wins a queen.');
+});
+
+it('shows how a piece is won where the first capture is only a trade', () => {
+  // 18. Bxh6 Nxh6 19. Qxh6: "wins a knight" alone was read as false, as Black takes back at once.
+  const { fails } = explain('rn2k1nr/p1p1p2p/1p2R1pb/5pB1/8/2NP4/PPPQ1Pq1/2KR4 w kq - 2 18', 'g5f4', { cp: 60 }, ['g5h6', 'g8h6', 'd2h6', 'b8a6', 'h6f4', 'e8c8', 'e6e7'], { cp: 480 }, ['h6g7', 'd3d4', 'e8f8', 'd2e2', 'b8c6', 'c3b5']);
+  expect(fails).toBe('Bf4 misses Bxh6, which wins a knight (Bxh6 Nxh6 Qxh6).');
 });

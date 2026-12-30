@@ -12,9 +12,13 @@ export interface NamedMove {
 export const movesNamed = (text: string): NamedMove[] => [...text.matchAll(NUMBERED)].map(([all, n, dots, san]) => ({ text: all, ply: 2 * Number(n) - Number(dots === '.'), san: tidySan(san!) }));
 export const names = (text: string, { ply, san }: NamedMove): boolean => movesNamed(text).some((m) => m.ply === ply && m.san === san);
 
+/** How people name one without its dot: "Nd4 on move 6", "move 6, Nd4". */
+const SAID = new RegExp(String.raw`${SAN_IN_TEXT.source}[+#!?]*,? (?:on|at|in) move (\d{1,3})\b|\bmove (\d{1,3}),? ${SAN_IN_TEXT.source}`, 'gi');
+const withNumbers = (question: string): string => question.replace(SAID, (_, san: string | undefined, after: string, before: string, other: string) => `${after ?? before}. ${san ?? other}`);
+
 /** The move of the game that somebody names with its number, right or wrong side's dots alike: its place in `sans`. None when they name several, or none that was played. */
 export function moveAskedAbout(sans: readonly string[], question: string): number | undefined {
-  const asked = movesNamed(question).flatMap(({ ply, san }) => [ply, ply + (ply % 2 ? 1 : -1)].find((p) => sans[p - 1] !== undefined && tidySan(sans[p - 1]!).replace(/[+#]$/, '') === san) ?? []);
+  const asked = movesNamed(withNumbers(question)).flatMap(({ ply, san }) => [ply, ply + (ply % 2 ? 1 : -1)].find((p) => sans[p - 1] !== undefined && tidySan(sans[p - 1]!).replace(/[+#]$/, '') === san) ?? []);
   return new Set(asked).size === 1 ? asked[0]! - 1 : undefined;
 }
 

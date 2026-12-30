@@ -648,7 +648,7 @@ for (const [width, height] of [[1280, 800], [390, 664]] as const) {
     await page.setViewportSize({ width, height });
     await page.goto(`${app.url}/#/menu`);
     await page.getByRole('link', { name: /Play a game Or win one that got away/ }).click();
-    await page.getByRole('link', { name: /^Win a game that got away There is 1 in your last \d+ games?\.$/ }).click();
+    await page.getByRole('link', { name: /^Win a game that got away In 1 of your last \d+ games your moves gave away a clear lead\.$/ }).click();
     await expect(page.getByRole('heading', { name: 'You have White, and you are winning' })).toBeInViewport();
     await expect(page.getByText('Your game against Sam got away. Now win it.')).toBeInViewport();
     // What was missed there isn't said.
@@ -664,7 +664,7 @@ for (const [width, height] of [[1280, 800], [390, 664]] as const) {
     const summary = page.getByRole('region', { name: 'Game summary' });
     await summary.or(page.getByRole('button', { name: /summary/i })).first().waitFor();
     if (!(await summary.isVisible())) await page.getByRole('button', { name: /summary/i }).first().click();
-    await expect(summary.getByText('Before 4. Qxg7 you were winning.')).toBeVisible();
+    await expect(summary.getByText('You can play it again from before 4. Qxg7, when you were ahead and winning.')).toBeVisible();
     await expect(summary.getByRole('link', { name: 'Win it this time' })).toHaveAttribute('href', /against=Sam/);
     // Won since, by a game on the desktop: nobody has to win it twice.
     await desktop.request('games.saveEngineGame', { game: { clientId: 'won-it-since', playerSide: 'white', strength: 800, startFen: 'r1b1kbnr/pppp1ppp/2n5/4p1Q1/4P3/8/PPPP1PPP/RNB1KBNR w KQkq - 1 4', moves: ['g5g3'], result: '1-0', termination: 'resignation', startedAt: '2026-01-01T10:00:00Z', finishedAt: '2026-01-01T10:10:00Z' } });
@@ -683,6 +683,9 @@ test('won after all, a game that got away leads on to the next', async ({ paired
     games.push(game.id);
   }
   await expect.poll(async () => (await desktop.request('play.letGo', {})).all).toBe(2);
+  // The button under the goal and under the Coach's words leads to the game itself.
+  await page.goto(`${app.url}/#/engine-game?got-away=1`);
+  await expect(page.getByText(/^Your game against (Sam|Kim) got away\. Now win it\.$/)).toBeVisible();
   // One move from mate, by a link like the app's own.
   await page.goto(`${app.url}/#/engine-game?${new URLSearchParams({ side: 'white', moves: 'e2e4 e7e5 d1h5 b8c6 f1c4 g8f6', against: 'Sam', game: String(games[0]) }).toString()}`);
   await page.getByRole('button', { name: 'Play on' }).click();

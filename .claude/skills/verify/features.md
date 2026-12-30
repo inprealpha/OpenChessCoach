@@ -75,7 +75,7 @@ The Coach panel beside a board, or `Ask why` on a phone. Journeys: `board`, `rev
 - It opens before the move, and the percentage beside a move is the one after it.
 - A Review being made goes on when the page is closed. It stops only with the desktop.
 - `Auto reply` makes the opponent answer a move the Player tries. Turn it off to play both sides.
-- "How many go wrong here" and "You got this right" need Maia-3 and the looking through that Second chances does.
+- "How many go wrong here" needs Maia-3 and the looking through that Second chances does.
 
 ## Second chances
 
@@ -127,6 +127,7 @@ Any board once the answer is out. Journey: `explore`.
 Regions of `#/profile`. Journeys: `rating`, `player-picture`.
 
 - The recorded sites have too few games for either. The journeys bring their own.
+- "Your best moves" needs Maia-3 and comes last.
 - Only the question box in How you play asks the Coach. Opening the screen starts the Engine on the newest 300 games, and the region follows along.
 
 ## The piece of work

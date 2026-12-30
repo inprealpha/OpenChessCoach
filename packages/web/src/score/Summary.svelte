@@ -17,8 +17,7 @@
   import { endingMove } from '@chess-coach/shared/how-it-ended';
   import { resignedEarly } from '@chess-coach/shared/resigning';
   import { noMoments } from '@chess-coach/shared/key-moments';
-  import { goWrongWhereHeld } from '@chess-coach/shared/how-common';
-  import type { GameDetail, HeldMove, KeyMoment, Review } from '@chess-coach/shared/protocol';
+  import type { GameDetail, KeyMoment, Review } from '@chess-coach/shared/protocol';
   import { api } from '../lib/api.svelte.ts';
   import { letGoHere, workInGame } from '../lib/work.svelte.ts';
   import CoachWriting from '../components/CoachWriting.svelte';
@@ -29,7 +28,7 @@
   import WorkInGame from './WorkInGame.svelte';
   import Icon from './Icon.svelte';
 
-  let { game, review, way, onall, moves, current, through, withMoves, onpick, onwin, held, writing, onwrite }: {
+  let { game, review, way, onall, moves, current, through, withMoves, onpick, onwin, writing, onwrite }: {
     game: GameDetail; review: Review;
     /** The key moments the Review leads through, in its order, and what asks for the others. */
     way: readonly KeyMoment[]; onall: () => void;
@@ -39,8 +38,6 @@
     onpick: (ply: number) => void;
     /** The Player won with no key moment: try the winning move again. */
     onwin?: () => void;
-    /** The hardest move the Player got right. */
-    held?: HeldMove;
     /** Whether the Coach is writing the overview, and asks for it again. */
     writing?: 'writing' | 'failed'; onwrite: () => void;
   } = $props();
@@ -69,17 +66,12 @@
     list?.querySelectorAll('button')[at]?.focus({ preventScroll: true });
   }
 
-  const heldMove = $derived(held && review.moves[held.ply - 1]);
-
   const letGo = $derived(letGoHere.now);
   const stopped = $derived(ranOutWith(game, review) ?? wonButNotWon(game, review)?.text);
   const resigned = $derived(resignedWith(game, review));
   const ending = $derived(endingMove(review));
-  /** Unless the Coach's overview tells it. */
-  const won = $derived.by(() => {
-    const it = whatWonIt(game, review);
-    return it && !review.overview?.moves.some((m) => m.ply === it.slip.ply) ? it : undefined;
-  });
+  /** Beside the Coach's overview too: that tells the game in its order, and 15 of 20 won games began with what the Player did wrong. */
+  const won = $derived(whatWonIt(game, review));
 
   /** The story of a lost game that the Coach's overview tells, where no Coach writes one. */
   const twice = $derived(!review.overview && !writing && !awaited ? lostTwice(review) : undefined);
@@ -111,7 +103,7 @@
     <div class="play-on"><a class="button secondary" href={playOnLink(game, game.playerSide, 'resigned')}>Play on from where you resigned</a></div>
   {:else if letGo}
     <!-- A draw has said it already. -->
-    {#if !stopped}<p>Before {@render link(letGo.ply, letGo.move, letGo.move)} you were winning.</p>{/if}
+    {#if !stopped}<p>You can play it again from before {@render link(letGo.ply, letGo.move, letGo.move)}, when you were ahead and winning.</p>{/if}
     <div class="play-on"><a class="button secondary" href={winItLink(letGo)}>Win it this time</a></div>
   {/if}
   <div class:awaited>
@@ -148,16 +140,6 @@
   {:else if !onwin && !review.overview}
     <p>{none}</p>
   {/if}
-  {#if heldMove && held}
-    {@render part('You got this right')}
-    <ol>
-      <li>
-        <button type="button" class="moment" aria-current={current === held.ply ? 'step' : undefined} onclick={() => onpick(held.ply)}>
-          <strong>{moveLabel(heldMove.fenBefore, heldMove.san)}</strong> <span class="held">{goWrongWhereHeld(held.danger)}.</span>
-        </button>
-      </li>
-    </ol>
-  {/if}
   {#if !above}<WorkInGame {link} {part} />{/if}
   {#if withMoves}
     {@render part('All moves')}
@@ -184,7 +166,6 @@
   .moment[aria-current] { background: var(--inset); }
   .moment span:last-child { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: var(--weight-strong); }
   .moment strong { flex: none; }
-  .moment span.held { margin: 6px 0; font-weight: var(--weight-text); line-height: 1.3; }
   /* A move the overview names reads as part of its sentence, marked as something to press. */
   .link { display: inline; padding: 0; border: 0; border-radius: 0; background: none; font: inherit; letter-spacing: inherit; color: var(--accent); text-decoration: underline; text-underline-offset: .15em; }
   .link[aria-current] { font-weight: var(--weight-bold); }

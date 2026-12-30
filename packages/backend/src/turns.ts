@@ -41,17 +41,29 @@ function turnsIn(swept: readonly GradedMove[], side: Side): Turn[] {
 }
 
 export function keepTurns(db: Db, gameId: number, swept: readonly GradedMove[], side: Side): void {
-  db.prepare('INSERT OR REPLACE INTO game_turns (game_id, turns, ideas, ended) VALUES (?, ?, ?, ?)')
+  // Second chances may sweep it again. The hard moves found stay.
+  db.prepare('INSERT INTO game_turns (game_id, turns, ideas, ended) VALUES (?, ?, ?, ?) ON CONFLICT(game_id) DO UPDATE SET turns = excluded.turns, ideas = excluded.ideas, ended = excluded.ended')
     .run(gameId, JSON.stringify(turnsIn(swept, side).map((t) => [t.ply, t.before, t.loss, t.left ? 1 + LEFT.indexOf(t.left) : 0, t.best, ...(t.reply ? [t.reply] : [])])), JSON.stringify(ideasIn(swept, side).map((s) => [s.ply, s.idea, s.did])), endFor(swept, side) ?? null);
 }
 
+/** A hard move the Player found (best-moves.ts). `share`: how many at their level Maia-3 expects to play it, from 0 to 1. */
+export interface HardFind {
+  ply: number;
+  share: number;
+}
+
 /** What was kept of every game looked through. */
-export const keptTurns = (db: Db): Map<number, { turns: Turn[]; ideas: IdeaSeen[]; ended?: number }> =>
-  new Map(all<{ game_id: number; turns: string; ideas: string; ended: number | null }>(db, 'SELECT game_id, turns, ideas, ended FROM game_turns WHERE ideas IS NOT NULL')
+export const keptTurns = (db: Db): Map<number, { turns: Turn[]; ideas: IdeaSeen[]; hard: HardFind[]; ended?: number }> =>
+  new Map(all<{ game_id: number; turns: string; ideas: string; ended: number | null; hard_finds: string | null }>(db, 'SELECT game_id, turns, ideas, ended, hard_finds FROM game_turns WHERE ideas IS NOT NULL')
     .map((row) => {
       const ideas = readIdeas(row.ideas);
-      return [row.game_id, { turns: readTurns(row.turns, ideas), ideas, ...(row.ended === null ? {} : { ended: row.ended }) }];
+      return [row.game_id, { turns: readTurns(row.turns, ideas), ideas, hard: readHard(row.hard_finds), ...(row.ended === null ? {} : { ended: row.ended }) }];
     }));
+
+const readHard = (json: string | null): HardFind[] => (JSON.parse(json ?? '[]') as [number, number][]).map(([ply, share]) => ({ ply, share }));
+
+/** The Player's decisions in one game looked through. */
+export const turnsOf = (db: Db, gameId: number): Turn[] => readTurns(one<{ turns: string }>(db, 'SELECT turns FROM game_turns WHERE game_id = ?', gameId)?.turns ?? '[]', []);
 
 /** How the Player stood at the end of a game looked through. */
 export const endKept = (db: Db, gameId: number): number | undefined => one<{ ended: number | null }>(db, 'SELECT ended FROM game_turns WHERE game_id = ?', gameId)?.ended ?? undefined;

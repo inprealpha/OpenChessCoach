@@ -83,6 +83,8 @@
   let { from, asked }: { from?: PlayOnFrom | undefined; /** The Player's own opening that the form begins with. */ asked?: { name: string; side: Side } | undefined } = $props();
   /** They came here to play somebody they know. */
   const askWho = untrack(() => router.route.query.somebody === '1');
+  /** They pressed "Win a game that got away" somewhere else: it takes them to that game, not to a page with the same words on it. */
+  const winNext = untrack(() => router.route.query['got-away'] === '1');
 
   const slot = currentSlot();
   let closed = false;
@@ -182,7 +184,11 @@
     void Promise.all([
       api.request('play.openings', {}).then((r) => { void store.set('ownOpenings', openings = r.openings); }),
       api.request('games.list', { limit: 30 }).then((r) => { void store.set('winners', winners = lastWinners(r.games)); }),
-      api.request('play.letGo', {}).then((r) => { void store.set('letGo', gotAway = r); }),
+      api.request('play.letGo', {}).then((r) => {
+        void store.set('letGo', gotAway = r);
+        const [first] = r.games;
+        if (winNext && first && !closed) router.replace(winItLink(first).slice('#/'.length));
+      }),
     ]).catch(() => undefined).then(() => (filled = true));
   });
   /** The next to win after all. At the end of one that is the same again until it is won, then another. */
@@ -1203,10 +1209,10 @@
           </div>
         </fieldset>
         {#if toWin && gotAway && !askWho}
-          <!-- One game, not a list to choose from: the next comes after it. Not "in 12 of 100 games you were winning and didn’t win": those lost on time aren’t here, and How you play counts them. -->
+          <!-- One game, not a list to choose from: the next comes after it. Not "you were winning and didn’t win": those lost on time, or won for one unseen move only, aren’t here. The Coach and How you play count them, and one Player met both numbers. -->
           <a class="got-away" href={winItLink(toWin)}>
             <span><strong>Win a game that got away</strong>
-              <span class="muted">There {gotAway.all === 1 ? 'is' : 'are'} {gotAway.all} in your last {gotAway.of} games.{gotAway.won ? ` You have won ${gotAway.won} of them since.` : ''}</span></span>
+              <span class="muted">In {gotAway.all} of your last {gotAway.of} games your moves gave away a clear lead.{gotAway.won ? ` You have won ${gotAway.won} of them since.` : ''}</span></span>
             <Icon name="right" size={19} />
           </a>
         {/if}

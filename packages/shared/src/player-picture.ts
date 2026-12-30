@@ -82,6 +82,11 @@ export interface Seen {
   move: string;
 }
 
+/** One of the hardest moves the Player found: clearly the best one there, and few players at their level play it. */
+export interface BestMove extends Seen {
+  opponent: string;
+}
+
 export interface Trait extends PlayAnswer {
   topic: PlayTopic;
   /** One of the Player's own mistakes of this kind, to play again as a second chance. */
@@ -126,6 +131,8 @@ export interface PlayerPicture {
   agreed: PlayTopic | null;
   /** Pieces they lost lately because they left them to be taken. */
   lost: LostPieces | null;
+  /** The hardest first. */
+  best: BestMove[];
   /** Null unless the Player is clearly weak or good at them, or has clearly changed. */
   forks: (Forks & Pick<Trait, 'again' | 'last'>) | null;
 }
@@ -250,9 +257,11 @@ export const withoutBullet = ({ kinds }: PlayerClock): string => (kinds.some((k)
 /** How many repeated positions the Coach hears of, of each kind. */
 const TOLD_REPEATS = 3;
 
+const dayInFull = (at: string) => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+
 /** When they last had a repeated decision, for the Coach to name the games by. */
 function lastDays({ last, right, moves, positions }: Repeat): string {
-  const days = (of: Seen[], named: boolean) => of.map((g) => `${new Date(g.playedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}${named ? ` (${g.move})` : ''}`).join(', ');
+  const days = (of: Seen[], named: boolean) => of.map((g) => `${dayInFull(g.playedAt)}${named ? ` (${g.move})` : ''}`).join(', ');
   return `Wrong there most recently on ${days(last, moves.length > 1 || positions.length > 1)}.${right.length ? ` Right there on ${days(right, true)}.` : ''}`;
 }
 
@@ -289,6 +298,8 @@ export function pictureLines(picture: PlayerPicture, ratings: readonly RatingSto
     ...(forks ? [`${LISTED_IDEAS['knight-fork']}: ${forks.change ? (forks.change.better ? 'better than before' : 'worse than before') : VERDICT[forks.verdict]}. ${forks.says}`] : []),
     ...told('again').map((r) => `Keeps happening (${r.opening}): ${repeatSays(r)} ${lastDays(r)}`),
     ...told('over').map((r) => `Got over (${r.opening}): ${repeatSays(r)} ${lastDays(r)}`),
+    // Before the clock: what comes last is cut from a full brief, and the Coach then told a Player that the app doesn't rank their moves.
+    ...(picture.best.length ? [`The best moves they played, the hardest first (each clearly the best there, and few players at their level find it): ${picture.best.map((b) => `${b.move} on ${dayInFull(b.playedAt)}`).join(', ')}.`] : []),
     ...[...clockSays(clock), ...(leaving ? [leaving] : [])].map((says) => `The clock: ${says}`),
     ...traitLines('no', 'unsure'),
     ...ideas.filter((i) => !forks || i.idea !== 'knight-fork').map(ideaLine),

@@ -43,7 +43,7 @@ it('says what the games since show, and calls a change clear only when luck hard
   const { app, clock, play, keep, since } = await setUp();
   await keep(TAKEN);
   const next = (left?: boolean, bullet = false) => { clock.advance(60_000); play(left, { bullet }); return since(); };
-  expect(next(false)).toBe('1 game since: left nothing. Before that, in 50 of 100 games.');
+  expect(next(false)).toBe('1 game since: left nothing to be taken. Before that, in 50 of 100 games.');
   expect(next(true)).toBe('2 games since: left something in 1. Before that, in 50 of 100 games.');
   expect(next(true, true)).toBe('3 games since, 2 counted (bullet isn’t): left something in 1. Before that, in 50 of 100 games.');
   // No number that would change while they look at it, but one game that the Engine can't get through doesn't hold up twenty.
@@ -53,7 +53,7 @@ it('says what the games since show, and calls a change clear only when luck hard
   await keep(TAKEN);
   expect(workSoFar(app.app.context)).not.toHaveProperty('counted');
   for (let i = 0; i < 5; i++) next(false);
-  expect(next(false)).toBe('6 games since: left nothing. Before that, in 51 of 100 games.');
+  expect(next(false)).toBe('6 games since: left nothing to be taken. Before that, in 51 of 100 games.');
   for (let i = 0; i < 17; i++) next(false);
   expect(next(false)).toBe('24 games since: you left something 0 times in 10 games, before that 5. Clearly less often than before.');
   // The page then leaves its own count of the same thing out: two numbers for it stood side by side.
@@ -162,7 +162,7 @@ describe('in the Review of a game', () => {
     const before = queen('Ann');
     await keep(TAKEN);
     expect(says(before)!.went).toBeUndefined();
-    expect(says(nothing('Bob', '1-0'))).toMatchObject({ went: 'left nothing', moves: [] });
+    expect(says(nothing('Bob', '1-0'))).toMatchObject({ went: 'left nothing to be taken', moves: [] });
     // Nobody believes it of a game they lost.
     expect(says(nothing('Dee', '0-1'))).toBeNull();
     expect(says(queen('Cy'))).toMatchObject({ went: 'left something', moves: [{ move: '3. Qg4' }], before: null });

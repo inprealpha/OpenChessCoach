@@ -21,7 +21,7 @@ import type { Threat } from './threat.ts';
 import type { Screen, UsageSharing } from './usage.ts';
 
 /** Raised whenever a message changes shape, so a client running older code is told to reload. */
-export const PROTOCOL_VERSION = 16;
+export const PROTOCOL_VERSION = 17;
 
 // ---------- Domain types ----------
 
@@ -248,13 +248,6 @@ export interface SecondChances {
   everTried: number;
 }
 
-/** A sound move of the Player's where many go wrong, and the wrong move they make most often. */
-export interface HeldMove {
-  ply: number;
-  danger: number;
-  trap: { move: GradedMove; replies: string[]; further: LinePoint };
-}
-
 /** An answer of the opponent's that is a Mistake or Blunder, and what beats it. */
 export interface FailedAnswer {
   move: GradedMove;
@@ -294,8 +287,6 @@ export interface SecondChanceAnswer {
     game: { move: GradedMove; replies: string[]; further: LinePoint };
     /** The game's move was sound, where players at the Player's rating go wrong this often (0 to 1), and how. */
     held?: { danger: number; trap: { move: GradedMove; replies: string[]; further: LinePoint } };
-    /** How often players at the Player's level go wrong where the game's move did (how-common.ts), when that is common. */
-    common?: number;
     /** What the Coach wrote about this move in the game's Review, when there is one. */
     explained?: string;
     /** Why the best move works, as `said`. */
@@ -675,12 +666,6 @@ export interface RequestMap {
   'review.get': { req: { gameId: number }; res: { review: Review | null; beingMade: boolean } };
   /** Why a move of a saved Review fails and why the best move works, as far as the desktop's Engine can show it with no Coach. */
   'review.points': { req: { gameId: number; ply: number }; res: MovePoints & { common?: number; free?: FailedAnswer } };
-  /**
-   * The hardest position the Player held in their own game, where about half of the players at their
-   * level go wrong. The answer comes once Second chances has looked through the game; null
-   * when there is none, in someone else's game, or without Maia-3 on this desktop.
-   */
-  'review.held': { req: { gameId: number }; res: { held: HeldMove | null } };
 
   /**
    * The next second chance: one that has come back, else a new one within the day's share (or any,

@@ -978,6 +978,8 @@
     // is looking: when the Engine's reply ends the game, it shows the final position the card is about.
     backToGame();
     coach.reset();
+    // At once, too: while it was being saved, a page with large text stood at its top and then jumped down.
+    void statusInView();
     await save();
     if (game !== ending) return;
     // Resign and an agreed draw take away the button that ended the game: carry on from the card's

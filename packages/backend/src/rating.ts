@@ -1,6 +1,6 @@
 // The Player's ratings as the measure of whether they are getting better, read from the
 // games already on the desktop. Counted each time it is asked for, like how they play (player-picture.ts).
-import { inRatingOrder, RATING_DAYS, ratingStory, type RatedGame, type RatingStory } from '@chess-coach/shared/rating';
+import { inRatingOrder, RATING_DAYS, ratingName, ratingStory, type RatedGame, type RatingStory } from '@chess-coach/shared/rating';
 import type { GameSource } from '@chess-coach/shared/protocol';
 import type { Side } from '@chess-coach/shared/chess';
 import { all, one, type Db } from './db.ts';
@@ -26,8 +26,15 @@ interface Rated {
   games: RatedGame[];
 }
 
+/** One rating for each site and time control: the linked username's, or else whoever has the most games there. */
 export function ratingStories(db: Db): RatingStory[] {
-  return inRatingOrder(ratedGames(db).flatMap(({ of, games }) => ratingStory(of, games) ?? []));
+  const username = getProfile(db).ratingSource?.username.trim().toLowerCase();
+  const shown = new Map<string, Rated>();
+  for (const r of ratedGames(db)) {
+    const other = shown.get(ratingName(r.of));
+    if (!other || r.name === username || (other.name !== username && r.games.length > other.games.length)) shown.set(ratingName(r.of), r);
+  }
+  return inRatingOrder([...shown.values()].flatMap(({ of, games }) => ratingStory(of, games) ?? []));
 }
 
 /** Rated games that say what the Player plays now. */

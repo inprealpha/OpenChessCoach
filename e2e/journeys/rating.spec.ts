@@ -1,5 +1,6 @@
 // Feature map: Your rating, in the Player Profile.
 import type { Page } from '@playwright/test';
+import { CoachClient } from '../../packages/backend/src/client.ts';
 import { expect, test, type AppFixture } from '../fixtures/app.ts';
 import { updateProfile } from '../../packages/backend/src/profile.ts';
 
@@ -109,4 +110,17 @@ test('without an account, and with too few games, it says what is missing', asyn
   await page.goto(`${app.url}/#/profile`);
   await expect(region(page).getByTestId('rating-verdict')).toHaveText('Too early to say.');
   await expect(region(page).getByText('It takes at least 51 rated games at one time control to tell progress from luck. You have 20 here.')).toBeVisible();
+});
+
+test('games of two other people on one site don’t take the Player’s own rating away', async ({ paired: page, app }) => {
+  ratings = level(20);
+  link(app);
+  const theirs = ['Friend', 'Stranger'].map((name, i) => `[Site "Chess.com"]\n[White "${name}"]\n[Black "Them"]\n[Result "1-0"]\n[UTCDate "2025.12.2${i}"]\n[UTCTime "18:00:00"]\n[WhiteElo "2100"]\n[BlackElo "1500"]\n[TimeControl "600"]\n\n1. e4 e5 2. ${['Nf3', 'Nc3'][i]} 1-0`);
+  await (await CoachClient.connect(app.url, app.token)).request('games.importPgns', { names: ['Friend', 'Stranger'], pgn: theirs.join('\n\n') });
+  await page.goto(`${app.url}/#/`);
+  await page.reload();
+  await expect.poll(async () => (await app.rows('games')).length).toBeGreaterThan(12);
+  await page.goto(`${app.url}/#/profile`);
+  await expect(region(page).getByTestId('rating-verdict')).toHaveText('Too early to say.');
+  await expect(region(page).getByRole('button')).toHaveCount(1);
 });

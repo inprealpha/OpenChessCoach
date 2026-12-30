@@ -123,6 +123,16 @@ jobs:
           name: standalone-bundles
           path: dist-standalone/
           retention-days: 14
+      # What the owner needs to try this version on a Mac before publishing it: a third of the size.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: try-on-a-mac
+          path: |
+            dist-standalone/openchesscoach-darwin-*.tar.gz
+            dist-standalone/install.sh
+            dist-standalone/SHA256SUMS.txt
+          compression-level: 0
+          retention-days: 14
 
   standalone-check:
     # Installs the standalone archive with each OS's native installer and runs it with NO system Node/npm on PATH.

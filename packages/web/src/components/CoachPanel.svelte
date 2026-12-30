@@ -199,6 +199,7 @@
   class:unavailable={!available}
   class:fill
   class:reading={readingReply}
+  class:busy-under={aboutPlayer && thread.busy}
   aria-label={boxOnly ? 'Ask' : 'Coach'}
   id={tab?.panel}
   role={tab?.selected ? 'tabpanel' : undefined}
@@ -233,9 +234,8 @@
   {#snippet message(entry: Entry)}
       <p class="entry from-{entry.from}" class:error={entry.error} class:streaming={entry.streaming} aria-busy={entry.streaming}>
         {#if entry.from === 'player'}<span class="who">You:</span>{/if}
-        {#each withStops(withGames(entry.text, entry.games), ({ game }) => Boolean(game && game.gameId === here?.gameId)) as { text, game, stop }, i (i)}{#if game && game.gameId === here?.gameId}<span class="with-stop"><button type="button" class="link" onclick={() => here.show(game.ply)}>{text}</button>{stop}</span>{:else if game}<a href={gameAt(game)}>{text}</a>{:else}{text}{/if}{/each}{#if entry.streaming}<span class="cursor" aria-hidden="true"></span>{/if}
+        {#each withStops(withGames(entry.text, entry.games), ({ game }) => Boolean(game && game.gameId === here?.gameId)) as { text, game, stop }, i (i)}{#if game && game.gameId === here?.gameId}<span class="with-stop"><button type="button" class="link" onclick={() => here.show(game.ply)}>{text}</button>{stop}</span>{:else if game}<a href={gameAt(game)}>{text}</a>{:else}{text}{/if}{/each}{#if entry.streaming && entry.status && !entry.text}<!-- Where the answer will begin: on a line of its own it moved the question up and down again. --><span class="note" role="status">{entry.status}</span>{:else if entry.streaming}<span class="cursor" aria-hidden="true"></span>{/if}
       </p>
-      {#if entry.streaming && entry.status && !entry.text}<p class="note" role="status">{entry.status}</p>{/if}
       {#if entry.brokeOff}<p class="note error" role="status">{entry.brokeOff}</p>{/if}
       {#if entry.board && onboard && JSON.stringify(entry.board.position) !== JSON.stringify(onBoard)}
         {@const { board } = entry}
@@ -341,6 +341,10 @@
   /* Keep the recovery action and any earlier messages legible during an outage. */
   .unavailable .thumb-row > form { opacity: 0.6; filter: grayscale(1); }
   header { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+  /* On the Player Profile this row stands under the answer: above it, it moved what is being read when it went. */
+  .busy-under > header { order: 1; }
+  .busy-under > .thumb-row { order: 2; }
+  .busy-under > .chars-left { order: 3; }
   header button { font-size: var(--type-14); padding: 0.3rem 0.6rem; }
   .off { color: var(--muted); font-size: var(--type-14); text-align: center; }
   .off a { min-height: var(--tap); display: inline-flex; align-items: center; font-weight: var(--weight-strong); }
@@ -394,6 +398,8 @@
   .coach.fill .log, .coach.fill:focus-within .log { flex: 1 1 auto; max-height: none; }
   /* Where the page scrolls, no panel gives the conversation its height. */
   :global(html.page-scrolls) .coach.fill .log-wrap:has(.entry) { flex: none; height: 40dvh; }
+  /* "Answering…" and Cancel take their row from it, so that the page doesn't move when they come and go. */
+  :global(html.page-scrolls) .coach.fill header:not(:global(.visually-hidden)) ~ .log-wrap:has(.entry) { height: calc(40dvh - var(--tap) - 0.3rem); }
   /* As in a chat, the newest message sits right above the Ask box, and earlier ones above it. */
   .coach.fill .log > :first-child { margin-top: auto; }
   .entry { margin: 0; line-height: 1.45; }

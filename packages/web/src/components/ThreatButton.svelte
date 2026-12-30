@@ -28,7 +28,8 @@
 <span class="visually-hidden" role="status">{(active && active.detail) || ''}</span>
 
 <style>
-  .finding { font-size: var(--type-13); line-height: 1.1; white-space: nowrap; }
+  /* Its two lines make the button no taller than its name does, or the header grows and pushes the board down. */
+  .finding { display: block; margin-block: -0.6rem; font-size: var(--type-13); line-height: 1.1; white-space: nowrap; }
   .threat-button[aria-pressed='true'] {
     background: var(--arrow-threat);
     border-color: var(--arrow-threat);

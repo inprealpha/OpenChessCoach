@@ -40,7 +40,7 @@
   import { SETTLED } from '@chess-coach/shared/player-picture';
   import { PRACTISE, WORK } from '@chess-coach/shared/work';
   import { keptWork } from '../lib/work.svelte.ts';
-  import { choiceOf, rememberChoice } from '../lib/folds.ts';
+  import { choiceOf, rememberChoice, wordsOf } from '../lib/folds.ts';
 
   /**
    * Which games the Player has: none, only the sample game (which isn't theirs), or games of their
@@ -133,6 +133,14 @@
     if (api.state === 'online') void api.request('play.looking', {}).catch(() => undefined);
   });
   keptWork.follow();
+  /** What an evening mostly comes to, and what stood here last: the line under what they work on has their room from the start, or it would move the rows below from under a finger when it comes. */
+  const AN_EVENING = 'In 2 of today’s 4 games you lost a piece you left hanging, among them a queen for a pawn. In your 100 games before today, you lost such a piece in 25.';
+  const lastEvening = wordsOf('evening');
+  $effect(() => {
+    if (!keptWork.now) return;
+    const { says = '', at, usual = '' } = keptWork.now.day ?? {};
+    rememberChoice('evening', [says, at && `${at.text}${at.after}`, usual].filter(Boolean).join(' '));
+  });
   const lost = $derived(!card || card === 'loss' ? newGames.now.lost : null);
   /** It stays the one shown, also when the desktop finds a costlier mistake or the game gets its Review on another device. */
   let led = $state.raw<NewGames['lost']>(null);
@@ -326,6 +334,9 @@
   });
 </script>
 
+<!-- While the card waits: as tall as its button will be, which takes two lines in large text. -->
+{#snippet buttonsRoom()}<span class="button room" aria-hidden="true">Choose your move <Icon name="arrow" /></span>{/snippet}
+
 {#snippet game(g: GameSummary)}
   <a href={`#/review/${g.id}?view=score`}>
     <div>
@@ -350,6 +361,7 @@
         <h2 style:color="transparent">Second chance</h2><span class="measure">&nbsp;</span>
         <div class="art"><Diagram fen={undefined} side="white" /></div>
         <p class="name"></p>
+        {@render buttonsRoom()}
       </div>
     {:else if searching}
       <section class="next hold" aria-labelledby="continue-heading">
@@ -357,6 +369,7 @@
         <span class="measure">{lost ? 'Looking through the game' : chances?.scan.total ? `${chances.scan.done} of ${chances.scan.total} games` : coming ? `From ${site}` : ''}</span>
         <div class="art" aria-hidden="true"><Diagram fen={undefined} side="white" /></div>
         <p class="name">{lost ? `You lost to ${lost.opponent}` : coming ? 'Bringing in your games' : 'Looking through your games'}</p>
+        {@render buttonsRoom()}
       </section>
     {:else if playing || resigned || won || offered || playNext || nextLesson}
       {@const resume = nextLesson?.why === 'unfinished'}
@@ -409,11 +422,12 @@
           </a>
           {#if practise}<a class="more" href="#/profile" aria-label="Progress: How you play">Progress</a>{/if}
           {#if topic === 'taken'}
-            <p class="muted">
-              {#if !keptWork.now || offline}&nbsp;
-              {:else if !day}You are working on this. After your next {bullet ? 'non-bullet ' : ''}games it says here how it went.
-              {:else}{day.says} {#if day.at}<a href={gameAt(day.at)}>{day.at.text}</a>{day.at.after}{/if} {day.usual ?? ''}{/if}
-            </p>
+            <p class="muted" data-room={AN_EVENING} data-last={lastEvening}><span>
+              {#if keptWork.now && !offline}
+                {#if day}{day.says} {#if day.at}<a href={gameAt(day.at)}>{day.at.text}</a>{day.at.after}{/if} {day.usual ?? ''}
+                {:else}You are working on this. After your next {bullet ? 'non-bullet ' : ''}games it says here how it went.{/if}
+              {/if}
+            </span></p>
           {/if}
         </div>
       {/if}
@@ -506,6 +520,7 @@
   .name.game { font-size: var(--type-20); line-height: 1.2; }
   .button, button { display: flex; align-items: center; justify-content: center; text-align: center; gap: 9px; min-height: 44px; padding: 6px 14px; font-weight: var(--weight-bold); line-height: 1.15; }
   .next .button::before { content: ''; position: absolute; inset: 0; }
+  .button.room { visibility: hidden; }
   .button:hover { opacity: .87; }
   .secondary:hover { border-color: var(--text); }
   [aria-disabled=true] { opacity: .55; pointer-events: none; }
@@ -515,8 +530,11 @@
   .agreed { display: flex; flex-wrap: wrap; align-items: center; border-bottom: 1px solid var(--line); }
   .does { display: flex; flex: 1; min-width: 0; align-items: center; gap: 12px; min-height: var(--tap); padding: 9px 0; font-size: var(--type-15); line-height: 1.3; }
   .does > span { flex: 1; }
-  /* It always stands there, two lines high, three or four on a phone: what comes later would move the rows below from under a finger. */
-  .agreed p { flex-basis: 100%; min-height: 2lh; margin: 0 0 7px; font-size: var(--type-14); line-height: 1.35; }
+  .agreed p { flex-basis: 100%; display: grid; margin: 0 0 7px; font-size: var(--type-14); line-height: 1.35; }
+  .agreed p > *, .agreed p::before, .agreed p::after { grid-area: 1 / 1; }
+  .agreed p::before { content: attr(data-room); visibility: hidden; }
+  .agreed p::after { content: attr(data-last); visibility: hidden; }
+  .agreed p > * { z-index: 1; }
   .agreed p a { padding: 6px 0; color: var(--accent); text-underline-offset: .15em; }
   .does > span > * { display: block; text-wrap: balance; }
   .piece { width: 45px; height: 45px; flex: none; }
@@ -548,15 +566,13 @@
     .next h2 { grid-area: 1 / 2; font: 500 var(--type-12) var(--mono); text-transform: uppercase; letter-spacing: var(--space-wide); min-height: 0; color: var(--muted); border: 0; }
     .name { grid-area: 2 / 2; padding: 0; font-weight: var(--weight-heavy); line-height: 1.03; margin-top: 7px; }
     .name.game { grid-row: 2 / 4; font-size: var(--type-18); }
-    .agreed p { min-height: 3lh; }
     /* A username has no place to break: smaller, it mostly fits on its line. */
     .name.long { font-size: var(--type-18); }
     .measure { grid-area: 3 / 2; align-self: start; justify-self: start; text-transform: none; font: 500 var(--type-14) Inter, sans-serif; letter-spacing: var(--space-text); margin-top: 6px; }
     .measure span { display: none; }
     .next .button { grid-area: 4 / 2; padding: 5px 6px; margin-top: 14px; font-size: var(--type-15); }
     /* Always tall enough for a name over three lines, and while it waits for the button: the rows below stay where they are. */
-    .next::before { content: ''; grid-area: 2 / 2 / 4 / 3; width: 0; height: calc(3.09 * var(--type-title) + 7px + 6px + 17px); }
-    .hold::after { content: ''; grid-area: 4 / 2; height: 44px; margin-top: 14px; }
+    .next::before { content: ''; grid-area: 2 / 2 / 4 / 3; width: 0; height: calc(3.09 * var(--type-title) + 7px + 6px + 1.22 * var(--type-14)); }
     h1 { position: absolute; width: 1px; height: 1px; min-height: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     h2 { font-size: var(--type-20); }
     .main { min-height: 76px; gap: 12px; }
@@ -571,7 +587,7 @@
   @media (max-width: 355px) {
     .does { padding: 4px 0; font-size: var(--type-14); line-height: 1.25; }
     .agreed .more { width: auto; }
-    .agreed p { min-height: 4lh; font-size: var(--type-13); }
+    .agreed p { font-size: var(--type-13); }
     .agreed:has(p) .does { padding-block: 0; }
     .name, .name.game { font-size: var(--type-18); }
     .name.long { font-size: var(--type-16); }

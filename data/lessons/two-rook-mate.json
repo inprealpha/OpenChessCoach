@@ -376,6 +376,7 @@
    ]
   }
  ],
+ "anySound": true,
  "playOut": {
   "title": "Mate the lone king with two rooks",
   "fen": "8/8/8/8/5k2/R6R/6K1/8 w - - 8 61",

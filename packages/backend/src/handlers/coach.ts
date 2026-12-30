@@ -117,6 +117,9 @@ async function askOf(app: AppContext, req: CoachRequest, asked: OwnGame | undefi
   const game = typeof req.gameId === 'number' ? findGame(app.db, req.gameId) : undefined;
   if (game && (game.source === 'sample' || !ownersGame(getProfile(app.db), game))) ask.ownGame = false;
   else if (req.job === 'why' && ask.move && ask.playerSide === turnOf(ask.fen) && !ask.othersMoves && !ask.lessonFocus) ask.player = aboutMove(app, ask);
+  // Read beside a move that is no key moment, or in a second chance of this game.
+  const said = req.job === 'why' && game && !ask.shown && ask.move ? app.coach.saidOfTry(ask, ask.move.uci) : undefined;
+  if (said) ask.shown = said;
   // Only for what somebody typed: with nothing to ask of it, it would only distract from the move.
   if (req.job === 'why' && req.question?.trim() && ask.ownGame !== false && !ask.lessonFocus) {
     const from = game?.id ?? (Number.isInteger(req.fromGame) ? req.fromGame : undefined);

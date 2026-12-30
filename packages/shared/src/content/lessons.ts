@@ -139,7 +139,7 @@ export interface LessonData {
   /** A text kept from Wikibooks or Wikipedia carries its credit. */
   intro: { text: string; credit?: Credit };
   parts: LessonPart[];
-  /** Any move graded Best or Good is right at every decision: the habit counts, not which safe move the Player finds. */
+  /** Any move graded Best or Good is right at every decision: the habit counts, not which safe move the Player finds. Nor does a lone king mind which way it is mated: sent back for moves that force mate, five of five simulated beginners were annoyed. */
   anySound?: true;
   playOut?: PlayOut;
   /** Where the popularity numbers come from. */

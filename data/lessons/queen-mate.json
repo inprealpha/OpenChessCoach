@@ -373,6 +373,7 @@
    ]
   }
  ],
+ "anySound": true,
  "playOut": {
   "title": "Mate the lone king yourself",
   "fen": "7Q/8/8/3k4/8/8/8/5K2 w - - 1 70",

@@ -1,7 +1,7 @@
 // How the Coach's words reach a Review that is already open.
 import type { Page } from '@playwright/test';
 import { CoachClient } from '../../packages/backend/src/client.ts';
-import { expect, openSummary, reviewMade, test, type AppFixture } from '../fixtures/app.ts';
+import { coachIdle, expect, openQuestion, openSummary, reviewMade, settled, test, type AppFixture } from '../fixtures/app.ts';
 
 const comparison = (page: Page) => page.getByRole('region', { name: 'Move comparison' });
 const writing = (page: Page) => page.getByText(/^The Coach is writing about/);
@@ -195,3 +195,57 @@ test('a piece that the better move leaves to be taken: the Review says why it ca
     await expect(comparison(page)).toContainText(why, { timeout: 2000 });
   }).toPass();
 });
+
+for (const width of [1280, 390]) {
+  test(`at ${width}px, the Coach says what is wrong with a move the app has no reason for, once the Player stays on it`, async ({ paired: page, app }) => {
+    const client = await CoachClient.connect(app.url, app.token);
+    const { game } = await client.request('games.importPgn', { playerSide: 'white', pgn: '[White "Ann"]\n[Black "Ben"]\n[Result "1-0"]\n\n1. e4 e5 2. f3 Nc6 3. h4 a5 4. Na3 h5 5. Rh3 d5 6. b3 f6 1-0' });
+    await client.request('review.start', { gameId: game.id });
+    client.close();
+    const ask = app.coach.ask.bind(app.coach);
+    const tried: string[] = [];
+    let answer = () => {};
+    let moment = () => {};
+    app.coach.ask = async (call, onText) => {
+      if (call.job !== 'try') {
+        if (call.job === 'review-moment') await new Promise<void>((done) => (moment = done));
+        return ask(call, onText);
+      }
+      tried.push(call.brief.move!.san);
+      await new Promise<void>((done) => (answer = done));
+      return { text: 'Your knight looks at nothing from the edge.', arrows: [], highlights: [] };
+    };
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(`${app.url}/#/review/${game.id}?ply=4`);
+    await reviewMade(page);
+    await settled(page);
+    const words = width < 820 ? page.locator('.caption') : comparison(page);
+    // Stepping over 3. h4 to 4. Na3, both Inaccuracies without a reason, asks about the one they stay on.
+    // It opens on a move of Black's, where nobody is asked however long it takes. The first step shows that move on the board.
+    for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight');
+    await expect(words).toContainText('Looking at why…');
+    await expect.poll(() => tried).toEqual(['Na3']);
+    // What it writes about a key moment comes in between, and asks for nothing twice.
+    moment();
+    await expect.poll(async () => (await app.rows<{ job: string }>('coach_calls')).filter((c) => c.job === 'review-moment').length).toBeGreaterThan(0);
+    await page.waitForTimeout(1200);
+    expect(tried).toEqual(['Na3']);
+    await expect(words).toContainText('Looking at why…');
+    answer();
+    await expect(words).toContainText('Your knight looks at nothing from the edge.');
+
+    // Coming back finds it there, without another call.
+    await page.keyboard.press('ArrowRight');
+    await expect(words).not.toContainText('Your knight looks');
+    await page.keyboard.press('ArrowLeft');
+    await expect(words).toContainText('Your knight looks at nothing from the edge.');
+    expect(tried).toEqual(['Na3']);
+
+    // Asked about the move, the Coach knows what the Player has just read.
+    if (width < 820) await openQuestion(page);
+    await page.getByRole('button', { name: 'Ask the Coach why' }).click();
+    await coachIdle(page);
+    const calls = await app.rows<{ job: string; brief: string }>('coach_calls');
+    expect(JSON.parse(calls.findLast((c) => c.job === 'why')!.brief)).toMatchObject({ shown: 'Your knight looks at nothing from the edge.' });
+  });
+}

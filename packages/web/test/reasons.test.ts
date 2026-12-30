@@ -81,7 +81,7 @@ it('does not call a pawn a piece', () => {
 
 it('names a draw by stalemate', () => {
   const m = played('7k/8/5K2/8/8/8/8/6Q1 w - - 0 1', 'g1g6', { cp: 0 }, { mate: 1 });
-  expect(whyWrong(m, [])).toMatchObject({ why: ['Qg6 is stalemate: Black has no legal move, so the game is a draw.'], now: 'White went from winning to level.' });
+  expect(whyWrong(m, [])).toMatchObject({ why: ['Qg6 is stalemate: Black has no legal move, so the game is a draw. Before a move that isn’t check, make sure Black still has a move.'], now: 'White went from winning to level.' });
 });
 
 it('names a draw by repetition, whoever repeats, and before the mate that was there', () => {

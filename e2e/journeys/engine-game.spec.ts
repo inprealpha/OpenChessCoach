@@ -579,7 +579,7 @@ test('a stalemate in a won game stops it before the draw counts, and the move ca
   await play(paired, 'c8e6', BOARD);
   const status = paired.getByRole('status', { name: 'Game status' });
   await expect(status).toContainText('Take the move back, or accept the draw?');
-  await expect(paired.getByRole('main')).toContainText('Qe6 is stalemate: Black has no legal move, so the game is a draw.');
+  await expect(paired.getByRole('main')).toContainText('Qe6 is stalemate: Black has no legal move, so the game is a draw. Before a move that isn’t check, make sure Black still has a move.');
   // Still there after a reload, and not over yet.
   await paired.reload();
   await expect(status).toContainText('Take the move back, or accept the draw?');
@@ -594,7 +594,7 @@ test('a stalemate in a won game stops it before the draw counts, and the move ca
   await paired.goto(`${app.url}/#/lessons`);
   const next = paired.getByRole('region', { name: 'Your next Lesson' });
   await expect(next.getByRole('heading', { name: 'Stalemate and other draws' })).toBeVisible();
-  await expect(next).toContainText('From your last game that came to this: you were far ahead, and it ended in stalemate, a draw.');
+  await expect(next).toContainText('From one of your games: you were far ahead, and it ended in stalemate, a draw.');
 });
 
 test('a mate the Player took long to find leads to its Lesson, or straight to the board to try it again', async ({ paired, app }) => {

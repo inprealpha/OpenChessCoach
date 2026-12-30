@@ -379,7 +379,10 @@ function whatItMissed(m: GradedMove, replies: readonly string[], chance: 'mate' 
     if (answer === 'hidden') return won.mate.in === 1 ? 'a checkmate' : `a mate in ${won.mate.in}`;
     return won.mate.in === 1 ? `checkmate with ${san.replace('#', '')}` : `mate in ${won.mate.in}, starting with ${san}`;
   }
-  const wins = describeOutcome(mainly(won), false).replace(`${SIDE_NAMES[m.side]} `, '');
+  // Taken back at once, it is won only by what comes next: "wins a knight" was read as false without those moves.
+  const [first, back] = readLine(m.fenBefore, m.candidates[0]!.pv);
+  const comes = answer === 'named' && !later && !won.losses.length && !!first?.captured && VALUE[first.captured] <= VALUE[first.role] && back?.capturedAt === first.to;
+  const wins = describeOutcome(mainly(won), comes).replace(`${SIDE_NAMES[m.side]} `, '');
   if (answer === 'hidden') return `a chance to ${plain(wins)}${later ? ' a few moves on' : ''}`;
   // Further on, the other side can choose another way: it is the Engine's line that wins it.
   return `${san}, which ${later ? `in the Engine's line ${wins} a few moves on` : wins}`;

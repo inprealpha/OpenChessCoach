@@ -166,6 +166,8 @@ export interface BriefGameMove {
   player?: string;
   /** Graded Best, and every other move the Engine listed would have given up at least a Mistake's worth. */
   only?: true;
+  /** From here on one side stood winning to the end, though the number right after it may not say so yet. */
+  decided?: true;
 }
 
 export function briefSize(brief: Brief): number {
@@ -402,8 +404,8 @@ function gameBrief(game: GameFacts): NonNullable<Brief['game']> {
     result: clip(game.result, 8),
     ...(game.winLost ? { ending: howItEnded(game.winLost) } : {}),
     ...(game.end ? { playerAtTheEnd: game.end } : {}),
-    moves: game.moves.map(({ label, side, grade, stood, only }) => ({
-      move: label, by: side, grade, ...(stood ? { player: `${stood.before}, then ${stood.after}` } : {}), ...(only ? { only } : {}),
+    moves: game.moves.map(({ label, side, grade, stood, only, decided }) => ({
+      move: label, by: side, grade, ...(stood ? { player: `${stood.before}, then ${stood.after}` } : {}), ...(only ? { only } : {}), ...(decided ? { decided } : {}),
     })),
   };
 }

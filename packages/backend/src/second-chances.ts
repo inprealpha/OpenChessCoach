@@ -23,7 +23,7 @@ import { AppError } from './errors.ts';
 import { ownersGame } from './game-record.ts';
 import { getGame, listGames } from './games.ts';
 import type { AppContext, RequestContext } from './handlers/index.ts';
-import { guessAt, howCommon, shareWrong } from './how-common.ts';
+import { guessAt, shareWrong } from './how-common.ts';
 import { answerSeen, goodAnswers } from './looks.ts';
 import type { OtherPosition } from './new-positions.ts';
 import { getProfile } from './profile.ts';
@@ -365,9 +365,8 @@ export function stillToTry({ db, clock }: AppContext): (gameId: number, ply: num
   const now = clock.now().getTime();
   const games = new Set(ownGames(db).map((g) => g.id));
   const scanned = new Set(all<{ id: number }>(db, 'SELECT game_id AS id FROM game_scans').map(({ id }) => id));
-  const waiting = entries(db, games).filter((e) => !e.tries.length || (schedule(e.tries).due ?? Infinity) <= now);
-  const moves = new Set(waiting.flatMap((e) => e.rows.map((r) => `${r.game_id} ${r.ply}`)));
-  return (gameId, ply) => moves.has(`${gameId} ${ply}`) || (games.has(gameId) && !scanned.has(gameId));
+  const waits = new Map(entries(db, games).flatMap((e) => e.rows.map((r) => [`${r.game_id} ${r.ply}`, !e.tries.length || (schedule(e.tries).due ?? Infinity) <= now] as const)));
+  return (gameId, ply) => waits.get(`${gameId} ${ply}`) ?? (games.has(gameId) && !scanned.has(gameId));
 }
 
 /**
@@ -491,14 +490,12 @@ async function lookInto(app: AppContext, { mistake, from }: ReturnType<typeof as
     : await desktopEngine.grade(mistake.fenBefore, uci, mistake.ply, signal, whose, game && { startFen: game.startFen, moves: playLine(game.startFen, game.moves.slice(0, mistake.ply - 1)) })
       .then((g) => ({ move: g.move, replies: g.move.repeats ? repliesTo([g.move], 1) : g.replies[0]?.pv ?? [] }));
   // A try made away has been explained there already.
-  const over = !tried || isSoundGrade(tried.move.grade);
-  const [why, common, expected] = await Promise.all([
+  const [why, expected] = await Promise.all([
     at === undefined ? reasonsFor(analyse, mistake, tried) : NO_REASONS,
-    at === undefined && over && game && !mistake.held ? howCommon(app, game, mistake, signal) : undefined,
     tried && look ? expecting(analyse, tried, look.reply) : undefined,
   ]);
   if (tried && expected) tried.expected = expected;
-  return { tried, why, common };
+  return { tried, why };
 }
 
 /**
@@ -571,7 +568,7 @@ export async function answerChance(app: AppContext, req: RequestMap['chances.ans
   if (look !== undefined && !isLook(look)) throw new AppError('bad-request', 'That is not an answer.');
   const asked = askedAbout(app, position, req.uci);
   const { mistake, from, level } = asked;
-  const { tried, why, common } = await lookInto(app, asked, req, signal);
+  const { tried, why } = await lookInto(app, asked, req, signal);
   // A desktop waking from sleep reads what a device asked hours ago. Its Player has long had an answer
   // there, and the device sends that try with its own time.
   if (!connected()) throw new AppError('cancelled', 'The connection closed before that move was checked.');
@@ -593,7 +590,7 @@ export async function answerChance(app: AppContext, req: RequestMap['chances.ans
   }
   const again = left && logged.first && at === undefined && !answer.before ? leftAgain(app, when) : undefined;
   if (again) return { ...answer, leftAgain: again };
-  return common !== undefined && answer.solution ? { ...answer, solution: { ...answer.solution, common } } : answer;
+  return answer;
 }
 
 /** The best answer takes what the move left to be taken. Where it mates, the piece is beside the point. */

@@ -130,7 +130,7 @@ export interface GameFacts {
   opening: string;
   result: string;
   /** The key moments, the other moves that stood out on both sides (see `pickStandouts`) and the one that settled the game, in game order. */
-  moves: (GameMoveFact & { only: boolean })[];
+  moves: (GameMoveFact & { only: boolean; /** A bad move after which one side stood winning to the end. */ decided?: true })[];
   /** How the Player stood when it stopped, unless mate or a drawn position ended it. */
   end?: Standing;
   /** The Player was winning and didn't win, which the app says above the overview in these words. */

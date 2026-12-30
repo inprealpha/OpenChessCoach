@@ -8,7 +8,7 @@
   // The Safe moves among the Puzzles are other people's positions, asked the same way. Below COMPARES_BELOW they ask which of three moves are mistakes.
   import { onDestroy, untrack } from 'svelte';
   import { moveLabel, moveNumberOf, otherSide, playLine, SIDE_NAMES } from '@chess-coach/shared/chess';
-  import { goWrongElsewhere, goWrongWhereHeld, sourced, wentWrongToo } from '@chess-coach/shared/how-common';
+  import { goWrongElsewhere, goWrongWhereHeld } from '@chess-coach/shared/how-common';
   import { withoutLines } from '@chess-coach/shared/kept-back';
   import type { AnsweredMove, Look, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
   import type { PlayTopic } from '@chess-coach/shared/traits';
@@ -715,7 +715,7 @@
                 {#if safeMoves}
                   {#if !solution.held}<p>No trap here: players rated about {chance.level} usually play a move that works.</p>{/if}
                 {:else if !solution.held}
-                  <p class="point"><b>{solution.game.move.san}</b> <GradeBadge grade={solution.game.move.grade} /> <span class="muted">You played this in the {place}{lesson ? ` “${lesson}”` : ''}{chance.games > 1 ? ', and went wrong here in other games too' : ''}.{solution.common === undefined ? '' : ` ${sourced(wentWrongToo(solution.common))}`}</span></p>
+                  <p class="point"><b>{solution.game.move.san}</b> <GradeBadge grade={solution.game.move.grade} /> <span class="muted">You played this in the {place}{lesson ? ` “${lesson}”` : ''}{chance.games > 1 ? ', and went wrong here in other games too' : ''}.</span></p>
                   <p>{solution.explained || toYou(whyWrong, side)}</p>
                 {/if}
                 {#if invite && !asksWhy}<p><strong>{invite}</strong></p>{/if}

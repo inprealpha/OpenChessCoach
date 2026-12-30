@@ -637,20 +637,22 @@
   <b>{focus?.side === side || chance.mate ? '' : `${player} `}{value(chance)}</b>
 {/snippet}
 
+<!-- On a phone the move takes the size that leaves room for the word: “15… Nxd5?? Played” ran into the best move beside it. -->
+{#snippet name(move: string, word: string)}
+  <span class="name" style:--move={move.length} style:--word={word.length}><strong class:long={move.length > 10}>{move}</strong><span>{word}</span></span>
+{/snippet}
+
 {#snippet pair()}
   {#if focus && played}
     <div class="pair" class:single={!first || !best || best.played}>
       <button type="button" class="choice" aria-label={`${before ? 'Show after' : 'Show before'} ${label}, ${focus.grade}. ${valueSpoken(played)}`}
         onclick={() => pick(current, !before)}>
-        <span class="name">
-          <strong class:long={label.length + notation(focus.grade).length > 10}>{label}{notation(focus.grade)}</strong>
-          <span>{best?.played ? 'Played · Best' : 'Played'}</span>
-        </span>
+        {@render name(label + notation(focus.grade), best?.played ? 'Played · Best' : 'Played')}
         {@render reading(played)}
       </button>
       {#if first && best && !best.played}
         <button type="button" class="choice best" aria-label={`Try ${first.san}, ${comparable ? 'also good' : 'best'}. ${valueSpoken(best.chances)}`} data-trial="best" onclick={() => tryMove(first.uci)}>
-          <span class="name"><strong class:long={first.label.length > 10}>{first.label}{comparable ? '' : '!'}</strong><span>{comparable ? 'Also good' : 'Best'}</span></span>
+          {@render name(`${first.label}${comparable ? '' : '!'}`, comparable ? 'Also good' : 'Best')}
           {@render reading(best.chances)}
         </button>
       {/if}
@@ -1137,14 +1139,12 @@
     .actions button:disabled { opacity: 1; }
     .actions button:disabled :global(svg) { opacity: .38; }
     .actions .primary { flex: 1.75; }
-    .pair { display: grid; grid-template-columns: 1fr 1fr; height: var(--pair); flex: none; margin-inline: 10px; padding-block: calc(4px + var(--room) * .06); border-block: 1px solid var(--line); }
-    .pair.single { grid-template-columns: 1fr; }
+    .pair { display: grid; grid-template-columns: 1fr 1fr; height: var(--pair); flex: none; margin-inline: 10px; padding-block: calc(4px + var(--room) * .06); border-block: 1px solid var(--line); --half: 50cqi; --full: calc(22px + var(--room) * .04); }
+    .pair.single { grid-template-columns: 1fr; --half: 100cqi; }
     .choice { min-width: 0; text-align: left; border-radius: 0; background: none; padding: 0 0 0 8px; color: var(--text); line-height: 1.05; }
     .name { display: flex; gap: 6px; align-items: baseline; white-space: nowrap; }
     .name span { font-size: calc(11.5px + var(--room) * .004); font-weight: var(--weight-strong); }
-    .choice strong { display: block; font-variant-numeric: proportional-nums; font-size: calc(22px + var(--room) * .04); font-weight: var(--weight-heavy); letter-spacing: var(--space-tightest); white-space: nowrap; }
-    .choice strong.long { font-size: var(--type-16); }
-    .choice .name:has(.long) { gap: 4px; }
+    .choice strong { display: block; font-variant-numeric: proportional-nums; font-size: min(var(--full), calc((var(--half) - 28px - var(--word) * 7.2px) / var(--move) / .56)); line-height: calc(var(--full) * 1.05); font-weight: var(--weight-heavy); letter-spacing: var(--space-tightest); white-space: nowrap; }
     .pair { container: reading-label / inline-size; }
     .choice small { display: block; font: 500 min(2.7cqw, 11px)/1.2 var(--mono); text-transform: uppercase; letter-spacing: var(--space-wide); margin: calc(2px + var(--room) * .024) 0 1px; }
     .choice small span + span { display: none; }
@@ -1254,8 +1254,8 @@
   /* One short header replaces both player strips. */
   .small:not(.question) { --bar: 0px; --pair: 50px; min-height: 437px; }
   .small .compact-turn span { flex: 0 1 auto; display: block; overflow: hidden; text-overflow: ellipsis; }
-  .small .choice strong { font-size: var(--type-20); margin-bottom: 2px; }
-  .small .choice strong.long { font-size: var(--type-15); }
+  .small .pair { --full: var(--type-20); }
+  .small .choice strong { margin-bottom: 2px; }
   .small .choice b { font-size: var(--type-15); font-weight: var(--weight-strong); }
   .small .choice small { display: inline; margin: 0 0 0 3px; font: inherit; font-size: var(--type-12); text-transform: none; color: var(--muted); letter-spacing: var(--space-text); }
 
@@ -1289,7 +1289,7 @@
     .question .mast { padding: 0 3px; }
     .question .ask-panel { padding: 0; }
     .mast .state { display: none; }
-    .choice strong { font-size: clamp(19px, 2.7vw, 24px); }
+    .pair { --full: clamp(19px, 2.7vw, 24px); }
     .caption { overflow: auto; font-size: clamp(15px, 2.2vw, 18px); }
     .caption span { -webkit-line-clamp: 3; line-clamp: 3; }
     .actions { padding-inline: 0; }
@@ -1306,7 +1306,7 @@
   @media (max-width: 360px) {
     .choice { padding-left: 6px; }
     .choice.best { padding-left: 10px; }
-    .choice strong { font-size: var(--type-20); }
+    .pair { --full: var(--type-20); }
     .caption { font-size: var(--type-14); }
     .mast .title h1 { font-size: var(--type-15); }
     .full .mast .state { display: none; }
@@ -1328,7 +1328,7 @@
     .mast h1 { white-space: normal; }
     .mast .title :is(h1, span) { white-space: normal; text-align: center; }
     .commentary { flex: 1 0 auto; }
-    .pair { height: auto; grid-template-columns: 1fr; padding-block: 0; }
+    .pair { height: auto; grid-template-columns: 1fr; padding-block: 0; --half: 100cqi; }
     .choice { padding: 8px; }
     .choice.best { padding-left: 8px; border-left: 0; border-top: 1px solid var(--line); }
     .choice small { font-size: var(--type-12); margin-block: 4px; }

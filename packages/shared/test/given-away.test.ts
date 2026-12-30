@@ -116,3 +116,14 @@ describe('what goes through', () => {
 it('the brief never holds the Lesson’s move sent for this check', () => {
   expect(JSON.stringify(buildBrief({ ask: lesson.bishopOut, profile }))).not.toMatch(/c1f4|Bf4|"answer"/);
 });
+
+describe('a piece that the words put where another one stands', () => {
+  // A real answer of the Coach's in a second chance.
+  const queen = { ...ask('r4rk1/p1p2ppp/1p2pb1q/5P2/4N3/1Q2B1P1/PP5P/3RK2R b K - 0 19', 'h6h5', 'e4f6', 'h6h3'), toFind: undefined };
+  it.each(['White’s pawn can take your e6 bishop.', 'White’s pawn attacks the bishop on e6.'])('drops the words, and the app says its own: %s', (text) => {
+    expect(said(queen, text)).toMatchObject({ text: '', stripped: ['text names a bishop on e6, where another piece stands'] });
+  });
+  it.each(['White’s pawn can take your e6 pawn.', 'White’s knight takes the bishop on f6.', 'The knight on f6 then gives check.', 'A bishop on e7 would be safer.'])('leaves what stands there, comes there or could: %s', (text) => {
+    expect(said(queen, text)).toMatchObject({ text, stripped: [] });
+  });
+});

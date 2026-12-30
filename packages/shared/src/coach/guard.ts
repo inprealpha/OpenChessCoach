@@ -2,7 +2,7 @@
 // against the Engine's candidates in that call's brief, and the answers the desktop's Engine gave
 // the Coach's questions in that call. Anything else is stripped. Words that give away a move the
 // Player may still find are dropped. How often that happens: docs/research/kept-back-words.md.
-import { playUci, positionKey } from '../chess.ts';
+import { piecesOf, playSan, playUci, positionKey } from '../chess.ts';
 import { namedIn } from '../kept-back.ts';
 import { threatFen, type Brief } from './brief.ts';
 import type { EngineMove } from './engine-tool.ts';
@@ -14,7 +14,7 @@ const MAX_ARROWS = 4;
 const MAX_HIGHLIGHTS = 4;
 
 export interface GuardResult {
-  /** The reply's words, or none when they gave a move away or called the wrong one best. */
+  /** The reply's words, or none when they gave a move away, called the wrong one best or named a piece that isn't there. */
   text: string;
   arrows: Arrow[];
   highlights: string[];
@@ -68,6 +68,47 @@ function wronglyBest({ question, move, candidates }: Brief, text: string): strin
   return [...text.matchAll(CALLED_BEST)].map((m) => m[1]!).find((san) => !listed.includes(plain(san)));
 }
 
+const ROLE = '(pawn|knight|bishop|rook|queen|king)';
+/** "your e6 bishop" and "the bishop on e6". */
+const PIECE_NAMED = [new RegExp(`\\b(?<square>[a-h][1-8])[ -]${ROLE.replace('(', '(?<role>')}\\b`, 'g'), new RegExp(`\\b${ROLE.replace('(', '(?<role>')} on (?<square>[a-h][1-8])\\b`, 'g')];
+
+/** The positions the words can speak of: the brief's own and those of the Engine's lines in it. */
+function positionsTold({ fen, move, candidates, replies = [], threat }: Brief, from: string | undefined): string[] {
+  const along = (start: string, uci: string, line: string): string[] => {
+    const out: string[] = [];
+    let at = playUci(start, uci);
+    for (const san of ['', ...line.split(' ')]) {
+      if (san) at = at && playSan(at.fenAfter, san);
+      if (at) out.push(at.fenAfter);
+    }
+    return out;
+  };
+  const after = move && playUci(fen, move.uci)?.fenAfter;
+  return [
+    fen,
+    ...(after ? [after] : []),
+    ...candidates.flatMap((c) => along(fen, c.uci, c.line)),
+    ...(after ? replies.flatMap((r) => along(after, r.uci, r.line)) : []),
+    ...(threat && from ? along(from, threat.uci, threat.line) : []),
+  ];
+}
+
+/**
+ * "White's pawn can take your e6 bishop", with a pawn on e6: a piece that the words put where another one stands, and that
+ * never comes there in the Engine's lines. An empty square, or one just taken on, may be about a move further on or before.
+ * An answer to a question can speak of any position.
+ */
+function wrongPiece(brief: Brief, text: string): string | undefined {
+  if (brief.question || brief.game) return undefined;
+  const named = PIECE_NAMED.flatMap((how) => [...text.matchAll(how)].map((m) => ({ square: m.groups!.square!, role: m.groups!.role! })));
+  if (!named.length) return undefined;
+  const here = new Map(piecesOf(brief.fen).map((p) => [p.square as string, p.role as string]));
+  const doubtful = named.filter(({ square, role }) => here.has(square) && here.get(square) !== role && !brief.recentMoves.includes(`x${square}`));
+  if (!doubtful.length) return undefined;
+  const seen = new Set(positionsTold(brief, threatFen(brief)).flatMap((fen) => piecesOf(fen).map((p) => `${p.role} on ${p.square}`)));
+  return doubtful.map(({ square, role }) => `${role} on ${square}`).find((piece) => !seen.has(piece));
+}
+
 /** `kept` are the moves the Player may still find (`keptBack`). */
 export function guardReply(brief: Brief, raw: CoachRawReply, answered: readonly EngineMove[] = [], kept: readonly string[] = []): GuardResult {
   const allowed = allowedMoves(brief);
@@ -113,6 +154,8 @@ export function guardReply(brief: Brief, raw: CoachRawReply, answered: readonly 
   if (leak) stripped.push(`text gives ${leak} away, which the Player may still find`);
   const wrong = wronglyBest(brief, raw.text);
   if (wrong) stripped.push(`text calls ${wrong} the best move, which the Engine didn't list`);
+  const nowhere = wrongPiece(brief, raw.text);
+  if (nowhere) stripped.push(`text names a ${nowhere}, where another piece stands`);
   // The app has words of its own to put there.
-  return { text: leak || wrong ? '' : raw.text, arrows, highlights, stripped };
+  return { text: leak || wrong || nowhere ? '' : raw.text, arrows, highlights, stripped };
 }

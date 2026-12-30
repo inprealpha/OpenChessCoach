@@ -131,8 +131,8 @@ describe('answers from the moves', () => {
     const leaves = (n: number) => looked(3, n, {}).map((g) => ({ ...g, turns: g.turns.map((t, i) => ({ ...t, left: i >= 30 && t.loss > 0 ? 'moved' as const : undefined })) }));
     const typical = answerTopic('taken', record({ looked: leaves(1).map((g, i) => (i % 2 ? g : { ...g, turns: g.turns.map((t) => ({ ...t, left: undefined })) })) }));
     // It can cost them the most all the same. That they leave less than others isn't said beside it: that read as a contradiction.
-    expect(typical).toMatchObject({ verdict: 'less', costs: expect.stringMatching(/^What you leave to be taken is \d+% of all that your mistakes cost you\.$/) });
-    expect(answerTopic('taken', record({ looked: leaves(3) }))).toMatchObject({ verdict: 'more', costs: expect.stringMatching(/^What you leave to be taken is/) });
+    expect(typical).toMatchObject({ verdict: 'less', costs: expect.stringMatching(/^Your mistakes cost you winning chances, and \d+% of those went when you left something to be taken\.$/) });
+    expect(answerTopic('taken', record({ looked: leaves(3) }))).toMatchObject({ verdict: 'more', costs: expect.stringMatching(/^Your mistakes cost you winning chances, and \d+% of those went/) });
     expect(answerTopic('taken', record({ looked: leaves(3), rating: 1000 })).because[0]).toBe('In 40 games you left a piece or pawn to be taken 120 times while the game was open, taken or not: 30 times in 10 games, sometimes more than once in a game. Players of your strength do it 23 times.');
     // Below 1000 it rises faster, down to 400 (docs/research/low-ratings.md).
     const beginner = answerTopic('taken', record({ looked: leaves(3), rating: 500 }));
@@ -159,7 +159,7 @@ describe('answers from the moves', () => {
   it('says how the pieces came to be left', () => {
     const left = (already: number, moved: number) => answerTopic('taken', record({ looked: looked(3, 0, {}).map((g, i) => ({ ...g, turns: g.turns.map((t) => (t.loss ? { ...t, left: i < already ? 'already' as const : i < already + moved ? 'moved' as const : 'uncovered' as const } : t)) })) }));
     // Three each game. As many moved there as could be taken already is what others do, near enough.
-    expect(left(20, 15)).toMatchObject({ costs: 'What you leave to be taken is 100% of all that your mistakes cost you.', because: [expect.any(String), '60 could be taken before your move too, 45 you moved to where they could be taken, and 15 your move left without cover.'] });
+    expect(left(20, 15)).toMatchObject({ costs: 'Your mistakes cost you winning chances, and 100% of those went when you left something to be taken.', because: [expect.any(String), '60 could be taken before your move too, 45 you moved to where they could be taken, and 15 your move left without cover.'] });
   });
   it('needs only what it counts', () => {
     const few = (n: number, ...turns: Partial<Turn>[]) => record({ looked: Array.from({ length: n }, () => ({ at: 0, score: 0.5, ideas: [], turns: turns.map(turn) })) });

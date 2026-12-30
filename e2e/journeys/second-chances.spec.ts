@@ -638,6 +638,61 @@ for (const [width, height] of [[1280, 800], [390, 844], [320, 568]] as const) {
   });
 }
 
+for (const [width, height] of [[1280, 800], [390, 664]] as const) {
+  test(`at ${width}px, a won game that got away can be won after all`, async ({ paired: page, app }) => {
+    const desktop = await CoachClient.connect(app.url, app.token);
+    // 2... Qg5 leaves the queen to 3. Qxg5; the game went 3. Nf3 Qxh5.
+    const { game } = await desktop.request('games.importPgn', { pgn: '[White "Alex"]\n[Black "Sam"]\n\n1. e4 e5 2. Qh5 Qg5 3. Nf3 Qxh5 0-1', playerSide: 'white' });
+    await desktop.request('chances.next', { gameId: game.id });
+    await expect.poll(async () => (await desktop.request('play.letGo', {})).all).toBe(1);
+    await page.setViewportSize({ width, height });
+    await page.goto(`${app.url}/#/menu`);
+    await page.getByRole('link', { name: /Play a game Or win one that got away/ }).click();
+    await page.getByRole('link', { name: /^Win a game that got away In 1 of your last \d+ games? you were winning and didn’t win\.$/ }).click();
+    await expect(page.getByRole('heading', { name: 'You have White, and you are winning' })).toBeInViewport();
+    await expect(page.getByText('Against Sam it got away from here. Now win it.')).toBeInViewport();
+    // What was missed there isn't said.
+    await expect(page.locator('main')).not.toContainText('Qxg5');
+    await page.getByRole('button', { name: 'Play on' }).click();
+    await expect.poll(() => fenOf(page)).toBe('rnb1kbnr/pppp1ppp/8/4p1qQ/4P3/8/PPPP1PPP/RNB1KBNR w KQkq - 2 3');
+    // Not won yet: it stays, and the summary of the game offers it too.
+    await resign(page);
+    await page.getByRole('link', { name: 'Back to your own game' }).click();
+    await desktop.request('review.start', { gameId: game.id });
+    await page.goto(`${app.url}/#/review/${game.id}?view=score`);
+    const summary = page.getByRole('region', { name: 'Game summary' });
+    await summary.or(page.getByRole('button', { name: /summary/i })).first().waitFor();
+    if (!(await summary.isVisible())) await page.getByRole('button', { name: /summary/i }).first().click();
+    await expect(summary.getByText('Before 3. Nf3 you were still winning.')).toBeVisible();
+    await expect(summary.getByRole('link', { name: 'Win it this time' })).toHaveAttribute('href', /against=Sam/);
+    // Won since, by a game on the desktop: nobody has to win it twice.
+    await desktop.request('games.saveEngineGame', { game: { clientId: 'won-it-since', playerSide: 'white', strength: 800, startFen: 'rnb1kbnr/pppp1ppp/8/4p1qQ/4P3/8/PPPP1PPP/RNB1KBNR w KQkq - 2 3', moves: ['h5g5'], result: '1-0', termination: 'resignation', startedAt: '2026-01-01T10:00:00Z', finishedAt: '2026-01-01T10:10:00Z' } });
+    await page.goto(`${app.url}/#/menu`);
+    await expect(page.getByText('At your level, or like somebody you know.')).toBeVisible();
+    desktop.close();
+  });
+}
+
+test('won after all, a game that got away leads on to the next', async ({ paired: page, app }) => {
+  const desktop = await CoachClient.connect(app.url, app.token);
+  const games = [];
+  for (const [black, moves] of [['Sam', '1. e4 e5 2. Qh5 Qg5 3. Nf3 Qxh5'], ['Kim', '1. e4 e5 2. Nf3 Nc6 3. Bc4 Qg5 4. d3 Qxg2']]) {
+    const { game } = await desktop.request('games.importPgn', { pgn: `[White "Alex"]\n[Black "${black}"]\n\n${moves} 0-1`, playerSide: 'white' });
+    await desktop.request('chances.next', { gameId: game.id });
+    games.push(game.id);
+  }
+  await expect.poll(async () => (await desktop.request('play.letGo', {})).all).toBe(2);
+  // One move from mate, by a link like the app's own.
+  await page.goto(`${app.url}/#/engine-game?${new URLSearchParams({ side: 'white', moves: 'e2e4 e7e5 d1h5 b8c6 f1c4 g8f6', against: 'Sam', game: String(games[0]) }).toString()}`);
+  await page.getByRole('button', { name: 'Play on' }).click();
+  await expect(board(page)).toHaveAccessibleName('Engine Game board');
+  await play(page, 'h5f7');
+  await expect(page.getByText('You won this time, by checkmate.')).toBeVisible();
+  await page.getByRole('link', { name: 'Win another that got away' }).click();
+  await expect(page.getByText('Against Kim it got away from here. Now win it.')).toBeVisible();
+  desktop.close();
+});
+
 for (const [side, pgn, better, mover] of [
   // Level until 3. Nxe5, which gives a knight for a pawn; the same for Black.
   ['White', '1. e4 e5 2. Nf3 Nc6 3. Nxe5 Nxe5 4. d4 Nc6 0-1', 'f1b5', 'You have White, and it isn’t lost'],

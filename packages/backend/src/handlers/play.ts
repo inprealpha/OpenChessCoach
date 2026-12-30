@@ -1,4 +1,5 @@
 import { fetchPastYear } from '../imports/new-games.ts';
+import { letGo } from '../let-go.ts';
 import { ownOpenings } from '../own-openings.ts';
 import { LOOK_GAMES, ownRows, pictureOf, readGames, startLooking } from '../player-picture.ts';
 import { ratingStories } from '../rating.ts';
@@ -15,8 +16,9 @@ async function looking(app: AppContext): Promise<null> {
   return null;
 }
 
-export const playHandlers: HandlerMap<'play.looking' | 'play.openings' | 'play.somebody' | 'play.picture' | 'play.work' | 'play.workAt' | 'play.workIn' | 'play.keepWork' | 'play.rating'> = {
+export const playHandlers: HandlerMap<'play.looking' | 'play.openings' | 'play.letGo' | 'play.somebody' | 'play.picture' | 'play.work' | 'play.workAt' | 'play.workIn' | 'play.keepWork' | 'play.rating'> = {
   'play.openings': async (_req, { app }) => ({ openings: ownOpenings(app.db) }),
+  'play.letGo': async ({ gameId }, { app }) => letGo(app.db, gameId),
   'play.somebody': async ({ site, username }, { app, signal, progress }) => {
     if (site !== 'lichess' && site !== 'chesscom') throw new AppError('bad-request', 'Pick Lichess or chess.com.');
     return somebody(app, site, username, signal, progress);

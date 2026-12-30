@@ -24,7 +24,7 @@
   import type { OwnOpening, Somebody } from '@chess-coach/shared/own-openings';
   import { offeredOpponent, type LevelRecord } from '@chess-coach/shared/player-level';
   import { ENOUGH_FORKS, forkIn } from '@chess-coach/shared/practise-forks';
-  import type { BlunderLook, EngineGameRecord } from '@chess-coach/shared/protocol';
+  import type { BlunderLook, EngineGameRecord, LetGoGames } from '@chess-coach/shared/protocol';
   import { movePoints, whyFails, whyWorks, type LinePoint, type SoundPoint } from '@chess-coach/shared/second-chance-why';
   import Board from '../components/Board.svelte';
   import BoardBar from '../components/BoardBar.svelte';
@@ -59,7 +59,7 @@
   import { maiaOnDevice } from '../lib/maia/on-device.svelte.ts';
   import { opponentMove } from '../lib/opponent.ts';
   import { scoreFromAnalysis } from '../lib/position-score.ts';
-  import { playerFirst, positionAfter, type PlayOnFrom } from '../lib/play-on.ts';
+  import { playerFirst, positionAfter, winItLink, type PlayOnFrom } from '../lib/play-on.ts';
   import { planToPlay } from '../lib/review-words.ts';
   import { profile } from '../lib/profile.svelte.ts';
   import { randomId } from '../lib/random-id.ts';
@@ -70,6 +70,14 @@
   import { toYou } from '../lib/to-you.ts';
   import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
   import { whatIsLeft } from '../lib/wrong-try.ts';
+
+  /** How the Player stands in a position to play on from, and what is said of it. */
+  const WHY = {
+    winning: { stands: ', and you are winning', then: 'Now win it.' },
+    shown: { stands: '', then: 'The game starts from this position.' },
+    mistake: { stands: ', and it isn’t lost', then: 'Your game went wrong here. This time it didn’t.' },
+    resigned: { stands: ', and it isn’t lost', then: 'You resigned here.' },
+  };
 
   /** The position of the Player's own game to play on from; the form then asks only for the opponent. */
   let { from, asked }: { from?: PlayOnFrom | undefined; /** The Player's own opening that the form begins with. */ asked?: { name: string; side: Side } | undefined } = $props();
@@ -156,11 +164,14 @@
    */
   let openings = $state.raw<OwnOpening[]>([]);
   let winners = $state.raw<Winner[]>([]);
+  /** Their won games that got away, to win one after all. Also for the end of such a game, which leads on to the next. */
+  let gotAway = $state.raw<LetGoGames>();
   let filled = $state(false);
   $effect(() => {
     if (from || filled) return;
-    void Promise.all([store.get<OwnOpening[]>('ownOpenings'), store.get<Winner[]>('winners')]).then(([o, w]) => {
+    void Promise.all([store.get<OwnOpening[]>('ownOpenings'), store.get<Winner[]>('winners'), store.get<LetGoGames>('letGo')]).then(([o, w, l]) => {
       if (filled) return;
+      if (l) gotAway = l;
       if (o) openings = o;
       if (w) winners = w;
       filled = Boolean(o && w) || api.state === 'offline';
@@ -171,8 +182,11 @@
     void Promise.all([
       api.request('play.openings', {}).then((r) => { void store.set('ownOpenings', openings = r.openings); }),
       api.request('games.list', { limit: 30 }).then((r) => { void store.set('winners', winners = lastWinners(r.games)); }),
+      api.request('play.letGo', {}).then((r) => { void store.set('letGo', gotAway = r); }),
     ]).catch(() => undefined).then(() => (filled = true));
   });
+  /** The next to win after all; at the end of one, another than that. */
+  const another = $derived(gotAway?.games.find((g) => g.gameId !== game?.from?.id));
   const ownHere = $derived(openings.filter((o) => o.side === side));
   /** The name of the opening to practise with each colour; empty for any. */
   let openingNames = $state<Record<Side, string>>({ white: '', black: '', ...untrack(() => asked && { [asked.side]: asked.name }) });
@@ -396,7 +410,7 @@
     if (from) {
       await slot.write(undefined).catch(() => undefined);
       // A game that can't be written stays with the slot, and its screen offers to try again.
-      await slot.write({ ...started, playerSide: from.side, from: { startFen: from.startFen, moves: from.moves, ...(from.id ? { id: from.id } : {}) } }).catch(() => undefined);
+      await slot.write({ ...started, playerSide: from.side, from: { startFen: from.startFen, moves: from.moves, ...(from.id ? { id: from.id } : {}), ...(from.against ? { letGo: true } : {}) } }).catch(() => undefined);
       // The plain address opens the game, now and after a reload.
       location.replace('#/engine-game');
       return;
@@ -1114,9 +1128,10 @@
     await persist();
   }
 
+  const won = (g: Saved): boolean => g.result === (g.playerSide === 'white' ? '1-0' : '0-1');
   function resultText(g: Saved): string {
     if (g.result === '1/2-1/2') return g.termination === 'draw agreed' ? 'Draw agreed.' : `Draw by ${g.termination}.`;
-    return `${(g.result === '1-0') === (g.playerSide === 'white') ? 'You won' : 'The Engine won'} by ${g.termination}.`;
+    return `${won(g) ? `You won${g.from?.letGo ? ' this time,' : ''}` : 'The Engine won'} by ${g.termination}.`;
   }
 </script>
 
@@ -1170,8 +1185,8 @@
       <div class="preview"><Diagram fen={from?.fen ?? openingFen ?? INITIAL_FEN} side={from?.side ?? side} /></div>
       {#if from}
         <div class="colours">
-          <h2>You have {SIDE_NAMES[from.side]}{from.because === 'shown' ? '' : from.because ? ', and it isn’t lost' : ', and you are winning'}</h2>
-          <p>{from.because === 'shown' ? 'The game starts from this position.' : from.because === 'mistake' ? 'Your game went wrong here. This time it didn’t.' : from.because ? 'You resigned here.' : 'Now win it.'}</p>
+          <h2>You have {SIDE_NAMES[from.side]}{WHY[from.because ?? 'winning'].stands}</h2>
+          <p>{from.against ? `Against ${from.against} it got away from here. Now win it.` : WHY[from.because ?? 'winning'].then}</p>
           {#if replaces}<p class="muted">This takes the place of your game in progress.</p>{/if}
         </div>
       {:else}
@@ -1187,6 +1202,14 @@
             {/each}
           </div>
         </fieldset>
+        {#if another && gotAway && !askWho}
+          <!-- One game, not a list to choose from: the next comes after it. -->
+          <a class="got-away" href={winItLink(another)}>
+            <span><strong>Win a game that got away</strong>
+              <span class="muted">In {gotAway.all} of your last {gotAway.of} games you were winning and didn’t win.{gotAway.won ? ` You have won ${gotAway.won} of them since.` : ''}</span></span>
+            <Icon name="right" size={19} />
+          </a>
+        {/if}
         <!-- Further down it slid behind the button at the foot of a phone, as the openings came in above it. -->
         {#if askWho}<div class="who">{@render who()}</div>{/if}
         {#if ownHere.length && !somebody}
@@ -1331,7 +1354,9 @@
                   <a class="button" class:secondary={worstToTry !== null} href={`#/review/${saved.id}?view=score&start=1`}>Review this game</a>
                 {/if}
                 <!-- Played on from a game of their own, the way on is what that game teaches. A new game starts from the main menu. -->
-                {#if game.from?.id}
+                {#if game.from?.letGo && another}
+                  <a class="button secondary" href={winItLink(another)}>Win another that got away</a>
+                {:else if game.from?.id}
                   <a class="button secondary" href={`#/review/${game.from.id}?view=score&ply=0&tried=${game.from.moves.length}`}>Back to your own game</a>
                 {:else}
                   <button type="button" class="secondary" disabled={!saved || saveFailed} onclick={askNewGame}>New game</button>
@@ -1423,7 +1448,11 @@
   /* A row more: from the top, so the way on stays in the first screen of a laptop. */
   .setup:not(.goes-on) { grid-template-rows: auto; row-gap: min(var(--space), 20px); }
   .setup:not(.goes-on) .preview { grid-row: 1 / 6; align-self: start; }
-  .setup:has(> .who) .preview { grid-row: 1 / 7; }
+  .setup:has(> .who, > .got-away) .preview { grid-row: 1 / 7; }
+  .got-away { display: flex; align-items: center; gap: 12px; min-height: var(--tap); padding-block: 10px; border-block: 1px solid var(--line); color: var(--text); text-decoration: none; }
+  .got-away span { flex: 1; }
+  .got-away .muted { display: block; font-size: var(--type-14); line-height: 1.4; }
+  .got-away:hover { background: var(--inset); }
   .own-opening label { display: flex; align-items: center; gap: 12px; font-weight: var(--weight-strong); }
   .own-opening select { flex: 1; min-width: 0; min-height: var(--tap); }
   .own-opening p { padding-top: 8px; }
@@ -1436,7 +1465,7 @@
   @media (max-width: 820px) {
     .engine-game.preparing { max-width: 35rem; padding-top: var(--space); }
     .setup { grid-template-columns: minmax(0, 47fr) minmax(0, 49fr); grid-template-rows: auto; column-gap: 4%; }
-    .preview, .setup:not(.goes-on) .preview, .setup:has(> .who) .preview { grid-row: auto; }
+    .preview, .setup:not(.goes-on) .preview, .setup:has(> .who, > .got-away) .preview { grid-row: auto; }
     .colours { align-self: center; }
     .setup > :not(.preview, .colours) { grid-column: 1 / -1; }
     .setup p { font-size: var(--type-14); }

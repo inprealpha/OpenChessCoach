@@ -140,8 +140,8 @@
   const checked = $derived(moment?.explanation || toYou(explained?.fails ?? '', side) || undefined);
   /** The words are about to be better ones: their place is kept, and they show once. */
   const unsettled = $derived(!own && !!explained && !moment?.explanation && movePointsStore.soon(review, current));
-  /** A mistake of the Player's with no reason to show: the Coach says it, once they stay on the move. */
-  const thin = $derived(!unsettled && !!explained && !checked && !moment && reviewingOwnSide && focus?.side === side);
+  /** A mistake with no reason to show: the Coach says it, once the Player stays on the move. */
+  const thin = $derived(!unsettled && !!explained && !checked && !moment && reviewingOwnSide);
   const coachSays = $derived(thin ? thinMoves.said(review, current) : undefined);
   const reason = $derived(checked ?? (coachSays || undefined));
   /** Why the better move's piece can't just be taken, unless it has been said. */
@@ -178,7 +178,7 @@
   // By its name: what the Coach writes about a key moment meanwhile makes the Review a new object, and the move the same.
   const stays = $derived(asksCoach ? `${review.gameId} ${review.createdAt} ${current}` : undefined);
   $effect(() => {
-    if (stays) return untrack(() => thinMoves.open(review, focus!));
+    if (stays) return untrack(() => thinMoves.open(review, focus!, side));
   });
   const looking = $derived(asksCoach && coachSays === undefined);
   let trialButton = $state<HTMLButtonElement>();

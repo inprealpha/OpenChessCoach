@@ -204,6 +204,7 @@ for (const width of [1280, 390]) {
     client.close();
     const ask = app.coach.ask.bind(app.coach);
     const tried: string[] = [];
+    const briefs: unknown[] = [];
     let answer = () => {};
     let moment = () => {};
     app.coach.ask = async (call, onText) => {
@@ -212,6 +213,7 @@ for (const width of [1280, 390]) {
         return ask(call, onText);
       }
       tried.push(call.brief.move!.san);
+      briefs.push(call.brief);
       await new Promise<void>((done) => (answer = done));
       return { text: 'Your knight looks at nothing from the edge.', arrows: [], highlights: [] };
     };
@@ -220,8 +222,8 @@ for (const width of [1280, 390]) {
     await reviewMade(page);
     await settled(page);
     const words = width < 820 ? page.locator('.caption') : comparison(page);
-    // Stepping over 3. h4 to 4. Na3, both Inaccuracies without a reason, asks about the one they stay on.
-    // It opens on a move of Black's, where nobody is asked however long it takes. The first step shows that move on the board.
+    // Stepping over 3. h4 and 3… a5 to 4. Na3, all Inaccuracies without a reason, asks about the one they stay on.
+    // It opens on a sound move, which the first step shows on the board.
     for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight');
     await expect(words).toContainText('Looking at why…');
     await expect.poll(() => tried).toEqual(['Na3']);
@@ -240,6 +242,14 @@ for (const width of [1280, 390]) {
     await page.keyboard.press('ArrowLeft');
     await expect(words).toContainText('Your knight looks at nothing from the edge.');
     expect(tried).toEqual(['Na3']);
+
+    // The opponent's mistakes get their reason in the same way.
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(() => tried).toEqual(['Na3', 'h5']);
+    expect(briefs[1]).toMatchObject({ playerSide: 'white' });
+    answer();
+    await expect(words).toContainText('Your knight looks at nothing from the edge.');
+    await page.keyboard.press('ArrowLeft');
 
     // Asked about the move, the Coach knows what the Player has just read.
     if (width < 820) await openQuestion(page);

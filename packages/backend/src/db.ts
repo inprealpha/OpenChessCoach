@@ -498,6 +498,8 @@ export const MIGRATIONS: string[] = [
     stands_for TEXT NOT NULL UNIQUE
   );
   `,
+  // The hard moves the Player found in a game (`HardFind`), as JSON; null: not looked for yet.
+  'ALTER TABLE game_turns ADD COLUMN hard_finds TEXT;',
 ];
 
 /** Tables `coachctl db get` may read. */

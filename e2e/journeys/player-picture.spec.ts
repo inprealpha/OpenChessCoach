@@ -586,3 +586,35 @@ test.describe('with a Coach that takes a moment', () => {
     });
   }
 });
+
+for (const width of [1280, 390]) {
+  test(`at ${width}px, a Player sees the best move they played, opens it, and the Coach knows it`, { tag: width === 390 ? '@browsers' : [] }, async ({ paired: page, app }) => {
+    await page.setViewportSize({ width, height: width === 1280 ? 800 : 664 });
+    app.app.db.prepare("UPDATE profile SET rating = 1500, rating_site = 'lichess', rating_username = 'Us'").run();
+    // Verify mode has no Maia-3: here, it expects hardly anybody to play 10. Nxe4 and everybody the other moves of the game.
+    const c = await CoachClient.connect(app.url, app.token);
+    await c.request('games.importPgns', { names: ['Us'], pgn: '[White "Us"]\n[Black "Them"]\n[Result "1-0"]\n[UTCDate "2026.01.12"]\n[UTCTime "18:00:00"]\n\n1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 e5 6. Bb5+ Bd7 7. Bxd7+ Qxd7 8. Nf5 Nxe4 9. Nxg7+ Bxg7 10. Nxe4 d5 11. O-O 1-0' });
+    const { games } = await c.request('games.list', {});
+    const { id } = games.find((g) => g.opponent === 'Them')!;
+    const { moves: game } = await c.request('games.get', { gameId: id });
+    await c.close();
+    const { temptingMoves } = app.app.context;
+    temptingMoves.status = () => ({ source: 'maia', model: 'ready', detail: '' });
+    temptingMoves.suggestMaia = async ({ moves }) => ({ moves: [], probabilities: new Map(game[moves.length] ? [[game[moves.length]!, moves.length === 18 ? 0.1 : 0.9]] : []) });
+
+    await page.goto(`${app.url}/#/profile`);
+    const region = section(page);
+    await expect(region.getByRole('heading', { name: 'Your best moves' })).toBeVisible({ timeout: 60_000 });
+    await expect(region.getByText('Each was clearly the best move, and few players at your level find it.')).toBeVisible();
+    await expect(region.getByRole('listitem').filter({ hasText: '10. Nxe4' })).toHaveText(/^10\. Nxe4\s+against Them, 12 Jan$/);
+    expect(await app.rows('coach_calls')).toEqual([]);
+    await region.getByRole('textbox', { name: 'Your question' }).fill('What is the best move I ever played?');
+    await region.getByRole('button', { name: 'Ask the Coach' }).click();
+    await expect(region.getByText(/Counted in your games/)).toBeVisible();
+    expect(app.coach.briefs.at(-1)!.player!.join('\n')).toContain('10. Nxe4 against Them on 12 January 2026.');
+    await region.getByRole('link', { name: '10. Nxe4' }).first().click();
+    await expect(page).toHaveURL(new RegExp(`#/review/${id}\\?`));
+    // As every Review, on the position before the move.
+    await expect.poll(() => fenOf(page)).toBe('rn2k2r/pp1q1pbp/3p4/4p3/4n3/2N5/PPP2PPP/R1BQK2R w KQkq - 0 10');
+  });
+}

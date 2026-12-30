@@ -395,18 +395,6 @@
     variation.leave();
   }
 
-  // Opening a saved line branches from BEFORE the selected move, even when
-  // the board shows the resulting position. Back retains both that position
-  // and the player's choice of Before or After.
-  function tryLine(path: string[]): void {
-    const trial = lineFrom(path);
-    if (!trial) return;
-    leavePosition();
-    branchOpen = false;
-    trialOpener = '';
-    trials.open(trial);
-  }
-
   /** A line played out from before the selected move, with its moves graded. */
   function lineFrom(path: string[]): Variation | undefined {
     const from = Math.max(0, line.cursor - 1);
@@ -758,7 +746,7 @@
 {:else if game}
   <Scoresheet bind:this={desk} pending={pendingNotice} starting={phase === 'done' ? undefined : starting} begin={phase === 'ready' || offersTry ? begin : undefined} {reviewingOwnSide} {game} review={shown} {line} {variation} {orientation} {boardFen} {shownIndex}
     stored={recorded ? currentLine : undefined} oninspect={inspectGame} {threats}
-    onpick={goto} onstep={step} ongoto={showVariationMove} ontry={tryLine} onmove={trialMove} onreply={askForReply} {opponent} onreturn={backToGame}
+    onpick={goto} onstep={step} ongoto={showVariationMove} onmove={trialMove} onreply={askForReply} {opponent} onreturn={backToGame}
     {onutility} onask={why} onflip={() => flipped = !flipped}
     movable={canPlayOn} {opened} {page} onpage={visit} onclose={() => visits.close()}
     {way} onall={() => (allMoments = true)} bind:bookmark bind:expanded={detailsOpen} bind:lineExpanded={branchOpen}

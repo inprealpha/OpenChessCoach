@@ -14,11 +14,11 @@ True everywhere:
 
 ## Main menu
 
-`#/`. Journeys: `menu`, `new-games`, `work`.
+`#/`. Journeys: `menu`, `new-games`, `work`, `plan`.
 
 - The card shows the first of these that fits: a game in progress, the newest game if the Player has just lost or won it, a second chance, the next game once the day's practice is done, the next Lesson. A game left alone for 12 hours comes after a second chance.
 - `Try a sample Review` shows until the Player has a game of their own. The sample never counts towards the Player Profile.
-- `Yes, work on it` in How you play puts a line here, which counts only later games.
+- `Yes, work on it` puts a line here, which counts only later games.
 - `#/menu` opens the menu on an `empty` run, before first run is done.
 
 ## First run and Player Profile
@@ -126,16 +126,17 @@ Any board once the answer is out. Journey: `explore`.
 
 Regions of `#/profile`. Journeys: `rating`, `player-picture`.
 
-- The recorded sites have too few games for either. The journeys bring their own.
+- The recorded sites have too few games. The journeys bring their own.
 - "Your best moves" needs Maia-3 and comes last.
 - Only the question box in How you play asks the Coach. Opening the screen starts the Engine on the newest 300 games, and the region follows along.
 
-## The piece of work
+## The piece of work and the plan
 
-On the menu, in the summary of a game's Review, after a second chance and in How you play. Journey: `work`.
+On the menu, in the summary of a game's Review, after a second chance and in How you play. Journeys: `work`, `plan`.
 
 - It is offered once the Engine has looked through 30 of the Player's games, about a minute after the first ones came in.
-- The Review offers it only where that game has a mistake of the kind. After the yes, games played later say how it went.
+- The Review offers it only where that game has such a mistake.
+- `coachctl coach script --reply '{"text":"…","plan":["Safe moves","Lesson: Pins"]}'` answers with a plan.
 
 ## Away from the desktop
 

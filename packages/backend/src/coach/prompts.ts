@@ -5,6 +5,7 @@ import { isOpponents, type Brief } from '@chess-coach/shared/coach/brief';
 import { isSoundGrade } from '@chess-coach/shared/grader';
 import { OPPONENT_RATINGS } from '@chess-coach/shared/opponent';
 import { FROM_HERE, THIS_AGAIN, withMove } from '@chess-coach/shared/coach/types';
+import { PLAN_STEPS } from '@chess-coach/shared/plan';
 import { LESSON_BUTTONS } from '@chess-coach/shared/lesson-buttons';
 import { saidInPlay, type CoachJob } from '@chess-coach/shared/protocol';
 import type { CoachCall } from './port.ts';
@@ -215,6 +216,9 @@ const START = `Under your answer can stand one button that takes the Player stra
 - "Keep in mind: …" is for what they can only watch in their games.
 Don't mention the button, or where else to find what it opens.`;
 
+/** They can keep it: a plan used to be a paragraph that nothing in the app remembered. */
+const PLAN = `Only when they ask for a plan or to change theirs, or what to do over several days: give its steps as "plan", ${PLAN_STEPS.from} to ${PLAN_STEPS.to} names from the same list in the order to do them, one for each time they sit down. A name may come again. The steps stand under your answer, so don't list them: say in two or three sentences what the plan is for and why it begins where it does. Otherwise "plan" is empty.`;
+
 /** Where the move they ask about is taken back: told of the position after it alone, the Coach promised a mate in three that wasn't there yet. */
 function whereItBegins({ move, sideToMove }: Brief, starts: readonly string[]): string {
   if (!move || !starts.includes(withMove(move.san, sideToMove))) return '';
@@ -239,7 +243,7 @@ const LIKELY = `"likely" is what people at this level often play there. Say how 
 /** The Coach's instructions for a call. */
 export function systemPromptFor({ brief, looked, people, engine, games, board, starts }: Pick<CoachCall, 'brief' | 'looked' | 'people' | 'engine' | 'games' | 'board' | 'starts'>): string {
   if (saidInPlay(brief.job)) return TRUE;
-  if (brief.job === 'about-player') return [ABOUT_THEM, games && gamesToolPrompt(games), board && BOARD, starts && START, starts && THE_APP].filter(Boolean).join('\n\n');
+  if (brief.job === 'about-player') return [ABOUT_THEM, games && gamesToolPrompt(games), board && BOARD, starts && START, starts && PLAN, starts && THE_APP].filter(Boolean).join('\n\n');
   return [
     SYSTEM_PROMPT,
     engine && engineToolPrompt(engine.questionsLeft),
@@ -415,6 +419,9 @@ const FACT_FIELD = { aboutThem: { type: ['string', 'null'], maxLength: 120 } };
 
 const startField = (starts?: readonly string[]): object => (starts ? { start: { type: ['string', 'null'], enum: [...starts, null] } } : {});
 
+// Names again, but not as an enum: the list would stand there twice.
+const PLAN_FIELD = { plan: { type: 'array', maxItems: PLAN_STEPS.to, items: { type: 'string' } } };
+
 /** The reply's schema, with the field for a wish only where the Player typed something. */
 export function replySchema(brief: Brief, starts?: readonly string[]): object {
   // Nothing is drawn, and each second counts.
@@ -422,8 +429,8 @@ export function replySchema(brief: Brief, starts?: readonly string[]): object {
   if (brief.job === 'about-player') {
     return {
       ...REPLY_SCHEMA,
-      required: [...REPLY_SCHEMA.required, 'line', ...(starts ? ['start'] : []), ...(noticesFact(brief) ? ['aboutThem'] : [])],
-      properties: { ...REPLY_SCHEMA.properties, line: { type: 'array', maxItems: 12, items: { type: 'string' } }, ...startField(starts), ...(noticesFact(brief) ? FACT_FIELD : {}) },
+      required: [...REPLY_SCHEMA.required, 'line', ...(starts ? ['start', 'plan'] : []), ...(noticesFact(brief) ? ['aboutThem'] : [])],
+      properties: { ...REPLY_SCHEMA.properties, line: { type: 'array', maxItems: 12, items: { type: 'string' } }, ...startField(starts), ...(starts ? PLAN_FIELD : {}), ...(noticesFact(brief) ? FACT_FIELD : {}) },
     };
   }
   if (!noticesWish(brief)) return REPLY_SCHEMA;
@@ -437,5 +444,5 @@ export function replySchema(brief: Brief, starts?: readonly string[]): object {
 /** Pi and OpenCode v2 take an example of the structured part in place of a JSON schema. */
 export const fencedReply = (brief: Brief, starts?: readonly string[]): string => `After your plain-language explanation, append a fenced JSON block with the structured data:
 \`\`\`json
-{"text":"<same plain-language explanation>","arrows":[],"highlights":[]${brief.job === 'about-player' ? ',"line":[]' : ''}${starts ? ',"start":null' : ''}${noticesWish(brief) ? ',"wish":null,"onlyNow":null' : ''}${noticesFact(brief) ? ',"aboutThem":null' : ''}}
+{"text":"<same plain-language explanation>","arrows":[],"highlights":[]${brief.job === 'about-player' ? `,"line":[]${starts ? ',"plan":[]' : ''}` : ''}${starts ? ',"start":null' : ''}${noticesWish(brief) ? ',"wish":null,"onlyNow":null' : ''}${noticesFact(brief) ? ',"aboutThem":null' : ''}}
 \`\`\`${starts ? `\nThe names for "start":\n${starts.join('\n')}` : ''}`;

@@ -9,6 +9,7 @@ import type { PositionScore } from '../position-score.ts';
 import type { CoachJob, ClientJob } from '../protocol.ts';
 import type { Threat } from '../threat.ts';
 import type { PlayTopic } from '../traits.ts';
+import type { PlanStep } from '../plan.ts';
 
 export type Brush = 'green' | 'blue' | 'red' | 'yellow';
 
@@ -228,6 +229,8 @@ export interface CoachRawReply {
   line?: string[];
   /** What the Player can start from this answer, by its name in the list the call came with. */
   start?: string;
+  /** The steps of a plan they asked for, by the same names. */
+  plan?: string[];
   /** What the Coach took for a lasting wish in the Player's message. */
   wish?: string;
   /** What the Player's message told about themselves, in their words. */
@@ -308,6 +311,8 @@ export interface CoachReply {
   board?: ShownBoard;
   /** What the Player can start from here. */
   start?: Start;
+  /** The plan it makes, which the Player can keep on the main menu. */
+  plan?: PlanStep[];
   /** The piece of work it advises, which the Player can keep on the main menu. */
   work?: PlayTopic;
   /** What was false in it, when that was the whole reason why the Player's move fails and only the better move is left. */

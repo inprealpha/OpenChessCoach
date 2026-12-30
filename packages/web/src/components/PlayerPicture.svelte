@@ -25,10 +25,12 @@
   import { landIfLost } from '../lib/screen-focus.ts';
   import { chanceLink, startLink } from '../lib/starts.ts';
   import { talkBoard, type PutBoard } from '../lib/talk-board.svelte.ts';
+  import { keptPlan } from '../lib/plan.svelte.ts';
   import { keptWork } from '../lib/work.svelte.ts';
   import CoachPanel from './CoachPanel.svelte';
   import CoachRemembers from './CoachRemembers.svelte';
   import KeepWork from './KeepWork.svelte';
+  import KeepPlan from './KeepPlan.svelte';
   import LostPieces from './LostPieces.svelte';
   import TalkBoard from './TalkBoard.svelte';
 
@@ -219,6 +221,11 @@
         {#if agreed || !askedBelow}<KeepWork topic={work.trait.topic} quiet />{/if}
         {@render ways(work.trait)}
       </div>
+    {/if}
+    <!-- Not while an answer below shows one. -->
+    {#if keptPlan.shown && !coach.entries.some((e) => e.plan)}
+      <h3>Your plan</h3>
+      <KeepPlan />
     {/if}
     {#if picture.games && api.coach.provider !== 'off'}
       {#if !coach.entries.length}<p class="muted ideas">What do you think costs you most games? Say it, and see if it’s true. Or ask what kind of player you are, or to practise something on your own games.</p>{/if}

@@ -81,7 +81,7 @@ it('does not call a pawn a piece', () => {
 
 it('names a draw by stalemate', () => {
   const m = played('7k/8/5K2/8/8/8/8/6Q1 w - - 0 1', 'g1g6', { cp: 0 }, { mate: 1 });
-  expect(whyWrong(m, [])).toMatchObject({ why: ['Qg6 is stalemate: Black has no legal move, so the game is a draw. Before a move that isn’t check, make sure Black still has a move.'], now: 'White went from winning to level.' });
+  expect(whyWrong(m, [])).toMatchObject({ why: ['Qg6 is stalemate: Black has no legal move, so the game is a draw.', 'Before a move that isn’t check, make sure Black still has a move.'], now: 'White went from winning to level.' });
 });
 
 it('names a draw by repetition, whoever repeats, and before the mate that was there', () => {
@@ -92,7 +92,10 @@ it('names a draw by repetition, whoever repeats, and before the mate that was th
   expect(fails('h8g8')).toBe('Qh1+ lets Black repeat the position a third time with Kg8, which is a draw.');
   // The same for a stalemate.
   const s = played('7k/8/5K2/8/8/8/8/6Q1 w - - 0 1', 'g1g6', { cp: 0 }, { mate: 6 });
-  expect(explainMove([{ ...s, candidates: [best] }], 1)?.fails).toContain('is stalemate');
+  const says = (reader: 'white' | 'black') => explainMove([{ ...s, candidates: [best] }], 1, undefined, reader)?.fails;
+  expect(says('white')).toBe('Qg6 is stalemate: Black has no legal move, so the game is a draw. Before a move that isn’t check, make sure Black still has a move.');
+  // The opponent's slip is no lesson for the Player: "make sure you still have a move" was said to somebody who had just been let off.
+  expect(says('black')).toBe('Qg6 is stalemate: Black has no legal move, so the game is a draw.');
 });
 
 it('says that checks save the game only when the Engine calls it even, and never that they go on for ever', () => {

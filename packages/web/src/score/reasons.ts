@@ -407,7 +407,7 @@ export function whyWrong(m: GradedMove, replies: readonly string[], chance: Seco
     const answer = m.repeats === m.uci ? undefined : playUci(m.fenAfter, m.repeats)?.san;
     return { why: [`${m.san} ${answer ? `lets ${them} repeat` : 'repeats'} the position a third time${answer ? ` with ${answer}` : ''}, which is a draw.`], now, plies: answer ? 2 : 1 };
   }
-  if (end && !end.winner) return { why: [end.reason === 'stalemate' ? `${m.san} is stalemate: ${them} has no legal move, so the game is a draw. ${leaveAMove(otherSide(m.side))}` : `The game is a draw after ${m.san}.`], now, plies: 1 };
+  if (end && !end.winner) return { why: end.reason === 'stalemate' ? [`${m.san} is stalemate: ${them} has no legal move, so the game is a draw.`, leaveAMove(otherSide(m.side))] : [`The game is a draw after ${m.san}.`], now, plies: 1 };
 
   const line = readLine(m.fenAfter, replies);
   const [reply] = line;

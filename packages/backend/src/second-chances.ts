@@ -517,8 +517,8 @@ export async function lookAhead(app: AppContext, { position, uci }: RequestMap['
   if (await app.desktopEngine.lanes() < 2) return;
   // Beside the game's grading, which starts now too. After it, "Show me the answer" would wait up to a minute on a slow computer.
   const [, { why }] = await Promise.all([app.desktopEngine.analyse(asked.mistake.fenBefore, undefined, signal, 'review'), lookInto(app, asked, { uci }, signal, 'review')]);
-  // Read whichever way it ends: found, or shown.
-  const words = writeBest(app, asked, why.best, signal);
+  // Both are read whichever way it ends: found, or shown.
+  const words = Promise.all([writeBest(app, asked, why.best, signal), writeGames(app, asked, signal)]);
   // The Player is told whether a move works once it has been searched, which takes most of a second.
   for (const likely of await likelyTries(app, asked, signal)) {
     if (signal.aborted) return;
@@ -533,6 +533,12 @@ async function writeBest(app: AppContext, { mistake, from }: ReturnType<typeof a
   const played = playUci(mistake.fenBefore, best.uci);
   if (!played || (from && explained(app.db, from.game_id, from.ply).explained)) return;
   await writeWhy(app, mistake, { move: { uci: best.uci, fenBefore: mistake.fenBefore, fenAfter: played.fenAfter, playedScore: best.score }, sound: true, replies: best.pv.slice(1), chance: null, further }, signal);
+}
+
+/** The Coach's sentence on the game's own mistake: the app's words missed its point in nearly half, the Coach's in about 1 in 10. */
+async function writeGames(app: AppContext, { mistake, from }: ReturnType<typeof askedAbout>, signal: AbortSignal): Promise<void> {
+  if (!isBadGrade(mistake.grade) || (from && explained(app.db, from.game_id, from.ply).explained)) return;
+  await writeWhy(app, mistake, { move: mistake, sound: false, replies: mistake.replies, chance: chanceIn(mistake), further: {} }, signal);
 }
 
 /**
@@ -579,9 +585,14 @@ export async function answerChance(app: AppContext, req: RequestMap['chances.ans
   // As the Engine names it, so the same move is the same try (castling has two spellings).
   const played = tried?.move.uci ?? null;
   const said = (uci: string | null | undefined) => (uci ? app.coach.saidOfTry({ fen: mistake.fenBefore, playerSide: mistake.side }, uci) : undefined);
-  const [ofTry, ofBest] = [said(played), said(answer.solution?.best[0])];
+  const ofTry = said(played);
   if (ofTry) answer.said = ofTry;
-  if (ofBest && !answer.solution!.explained) answer.solution!.said = ofBest;
+  const { solution } = answer;
+  if (solution && !solution.explained) {
+    const [ofBest, ofGame] = [said(solution.best[0]), solution.held ? undefined : said(solution.game.move.uci)];
+    if (ofBest) solution.said = ofBest;
+    if (ofGame) solution.game.said = ofGame;
+  }
   const left = !!tried && !answer.sound && takesWhatWasLeft(tried, from && lastBefore(getGame(db, from.game_id), from.ply));
   if (at === undefined || !known.some((t) => isSameTry(t, { uci: played, at: when }))) {
     db.prepare('INSERT INTO chance_tries (position, at, uci, grade, first, repeated, held, rules, reply, reply_good, move_ms, reply_ms, level, left_taken) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')

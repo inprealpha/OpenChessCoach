@@ -286,12 +286,12 @@ test.describe('why the Player’s own move works or fails', () => {
       app.coach.ask = async ({ brief }) => ({ text: brief.move!.grade === 'Best' ? 'Your pieces wake up at last.' : 'Your pieces stay asleep.', arrows: [], highlights: [] });
       const { mistake, best, words } = await openFirst(page, app);
       const written = async () => (await app.rows<{ brief: string }>('coach_calls')).map((c) => (JSON.parse(c.brief) as { move: { uci: string } }).move.uci);
-      await expect.poll(written).toEqual([best.uci]);
+      const both = [best.uci, mistake.uci].sort();
+      await expect.poll(async () => (await written()).sort()).toEqual(both);
       // Nothing of it is on the screen before the Player has moved.
       await expect(words).not.toContainText('Your pieces');
       await play(page, mistake.uci);
       await expect(page.getByText(/has a good answer to that/)).toBeVisible();
-      await expect.poll(written).toEqual([best.uci, mistake.uci]);
       await expect(page.getByRole('main')).not.toContainText('Your pieces');
       await page.evaluate(() => {
         const seen = ((window as unknown as { seen: string[] }).seen = []) as string[];
@@ -303,7 +303,9 @@ test.describe('why the Player’s own move works or fails', () => {
       await expect(words).toContainText(`${best.san} was the move.`);
       await expect(words).toContainText(`After ${best.san}, your pieces wake up at last.`);
       expect((await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).filter((text) => text.includes('Looking at why'))).toEqual([]);
-      expect(await written()).toEqual([best.uci, mistake.uci]);
+      // The game's own move has its reason from the Coach too, and none of the app's beside it.
+      await expect(words.locator('.point + p')).toHaveText('Your pieces stay asleep.');
+      expect((await written()).sort()).toEqual(both);
     });
   });
 

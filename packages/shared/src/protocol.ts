@@ -285,8 +285,8 @@ export interface SecondChanceAnswer {
   said?: string;
   /** Only once the position is over: found, or shown. */
   solution: {
-    /** The game's own move, with the Engine's line after it. */
-    game: { move: GradedMove; replies: string[]; further: LinePoint };
+    /** The game's own move, with the Engine's line after it, and why it fails, as `said` above. */
+    game: { move: GradedMove; replies: string[]; further: LinePoint; said?: string };
     /** The game's move was sound, where players at the Player's rating go wrong this often (0 to 1), and how. */
     held?: { danger: number; trap: { move: GradedMove; replies: string[]; further: LinePoint } };
     /** What the Coach wrote about this move in the game's Review, when there is one. */

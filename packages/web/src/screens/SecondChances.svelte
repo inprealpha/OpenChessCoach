@@ -737,7 +737,7 @@
                   {#if !solution.held}<p>No trap here: players rated about {chance.level} usually play a move that works.</p>{/if}
                 {:else if !solution.held}
                   <p class="point"><b>{solution.game.move.san}</b> <GradeBadge grade={solution.game.move.grade} /> <span class="muted">You played this in the {place}{lesson ? ` “${lesson}”` : ''}{chance.games > 1 ? ', and went wrong here in other games too' : ''}.</span></p>
-                  <p>{solution.explained || toYou(whyWrong, side)}</p>
+                  <p>{solution.explained || solution.game.said || toYou(whyWrong, side)}</p>
                 {/if}
                 {#if invite && !asksWhy}<p><strong>{invite}</strong></p>{/if}
                 <p class="muted">{@render ends(!solution.done, !!solution.earlier, answer?.sound)}</p>

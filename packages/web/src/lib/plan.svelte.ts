@@ -1,0 +1,42 @@
+// The plan of the Coach's that the Player keeps (shared/plan.ts), as the desktop has it, for every screen that shows it.
+import type { Plan } from '@chess-coach/shared/plan';
+import { api } from './api.svelte.ts';
+import { rememberChoice, wordsOf } from './folds.ts';
+
+class KeptPlan {
+  /** Undefined until the desktop says. */
+  now = $state.raw<Plan | null>();
+  /** What stood here last, until then: a line that comes later moves the rows below it from under the finger. */
+  readonly shown: Plan | null = $derived(this.now === undefined ? (JSON.parse(wordsOf('plan') || 'null') as Plan | null) : this.now);
+  /** How often the Player has changed it. What was asked before that comes too late. */
+  private said = 0;
+
+  /** For a screen that shows it: asked again when a Lesson is finished or games come in. */
+  follow(): void {
+    $effect(() => {
+      void api.changes;
+      if (api.state !== 'online') return;
+      const { said } = this;
+      void api.request('play.plan', {}).then((plan) => { if (said === this.said) this.set(plan); }, () => undefined);
+    });
+  }
+
+  /** In place of the one before it; null drops it. */
+  keep = (names: string[] | null): Promise<void> => this.change(() => api.request('play.keepPlan', { names }));
+
+  /** The Player opens the step that is next. */
+  begin = (): Promise<void> => this.change(() => api.request('play.beginStep', { done: this.shown?.done.length ?? 0 }));
+
+  private async change(ask: () => Promise<Plan | null>): Promise<void> {
+    const said = ++this.said;
+    const plan = await ask();
+    if (said === this.said) this.set(plan);
+  }
+
+  private set(plan: Plan | null): void {
+    this.now = plan;
+    rememberChoice('plan', plan ? JSON.stringify(plan) : '');
+  }
+}
+
+export const keptPlan = new KeptPlan();

@@ -23,9 +23,11 @@ import { knownPlayerMaiaRating } from '../tempting-moves/rating.ts';
 import { getProfile } from '../profile.ts';
 import type { KeptBack } from '../quick-look.ts';
 import { chanceTold, stillToTry } from '../second-chances.ts';
+import { PLAN_STEPS } from '@chess-coach/shared/plan';
 import { Starts } from '../starts.ts';
 import { getSettings } from '../settings.ts';
 import { forget, olderLines, remembered, toldLines, weAsked } from '../told.ts';
+import { planLine } from '../plan.ts';
 import { workLine } from '../work.ts';
 import { countToday } from '../usage.ts';
 import type { AppContext, HandlerMap, RequestContext } from './index.ts';
@@ -108,7 +110,7 @@ async function askOf(app: AppContext, req: CoachRequest, asked: OwnGame | undefi
   if (req.job === 'about-player') {
     const { question = '', threadId } = req;
     const said = app.coach.saidIn(threadId);
-    return { ask: { job: req.job, fen: INITIAL_FEN, recentMoves: [], candidates: [], question, player: everythingAbout(app), lately: latelyLines(app), told: [...workLine(app), ...toldLines(app, said), ...olderLines(app, said)], corrections: getSettings(app.db).corrections, ...(asked ? { thisGame: thisGame(app, asked) } : {}), ...(threadId ? { threadId } : {}) } };
+    return { ask: { job: req.job, fen: INITIAL_FEN, recentMoves: [], candidates: [], question, player: everythingAbout(app), lately: latelyLines(app), told: [...workLine(app), ...planLine(app), ...toldLines(app, said), ...olderLines(app, said)], corrections: getSettings(app.db).corrections, ...(asked ? { thisGame: thisGame(app, asked) } : {}), ...(threadId ? { threadId } : {}) } };
   }
   const rating = knownPlayerMaiaRating(app.db);
   const history = historyFromSans(req.fen, Array.isArray(req.recentMoves) ? req.recentMoves : []);
@@ -206,7 +208,7 @@ export const coachHandlers: HandlerMap<'coach.ask' | 'coach.prepare' | 'coach.ca
         app.coach.assertProvider(provider);
         ask = withReviewScores(app.db, req.gameId, ask);
       }
-      const { picked, ...reply } = await app.coach.ask(ask, (text) => delta(text), {
+      const { picked, planned, ...reply } = await app.coach.ask(ask, (text) => delta(text), {
         ...options,
         // Its own time ends just before this request's, so it can still say what it checked.
         ...(deadlineMs ? { deadlineMs: deadlineMs - (Date.now() - started) - 500 } : {}),
@@ -214,7 +216,8 @@ export const coachHandlers: HandlerMap<'coach.ask' | 'coach.prepare' | 'coach.ca
       if (req.job === 'why' && req.fromGame !== undefined && side === ask.playerSide) chanceTold(app, ask.fen);
       if (!starts && req.job !== 'about-player') return reply;
       const games = req.job !== 'about-player' && !inOwn ? [] : gamesNamed(app, reply.text, [...(ask.player ?? []), ...(ask.lately ?? []), ...(options.games?.said ?? [])], [...(ask.told ?? []), ...said], asked);
-      return { ...reply, ...(games.length ? { games } : {}), ...(picked ? starts?.under(picked, { board: board?.before ?? inReview ?? (typed ? onTheirBoard(req) : undefined), games }) : {}) };
+      const plan = starts?.steps(planned ?? []) ?? [];
+      return { ...reply, ...(plan.length >= PLAN_STEPS.from ? { plan } : {}), ...(games.length ? { games } : {}), ...(picked ? starts?.under(picked, { board: board?.before ?? inReview ?? (typed ? onTheirBoard(req) : undefined), games }) : {}) };
     }, deadlineMs).catch((err: unknown) => {
       // Still connected: the Player went on, and didn't close the app.
       if (req.job === 'lesson-turn' && client?.aborted && connected()) countToday(app.db, app.clock, LEFT_LESSON);

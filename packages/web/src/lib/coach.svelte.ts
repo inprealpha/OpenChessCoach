@@ -196,9 +196,9 @@ export class CoachThread {
    * If the call fails, the Player's words are taken back out of the conversation: they were never
    * answered, and the error shows in their place. When the desktop couldn't be reached they stay with
    * that error until it is back. The desktop sends an answer sentence by sentence, each checked first:
-   * one that has been shown stays, whatever happens to the rest.
+   * one that has been shown stays, whatever happens to the rest. `onBoard` hears a position the Coach puts up before its words.
    */
-  async ask(ask: CoachRequest, playerText?: string): Promise<CoachReply | undefined> {
+  async ask(ask: CoachRequest, playerText?: string, onBoard?: (board: ShownBoard) => void): Promise<CoachReply | undefined> {
     const said: Entry | undefined = playerText ? { id: nextEntry++, from: 'player', text: playerText, streaming: false } : undefined;
     if (said) this.entries = [...this.entries, said];
     const entry: Entry = { id: nextEntry++, from: 'coach', text: '', streaming: true };
@@ -220,7 +220,8 @@ export class CoachThread {
       status: current.status || 'Still waiting for the Coach. You can cancel and ask again.',
     })), 4_500);
     try {
-      const reply = await api.request('coach.ask', { ...ask, threadId: this.threadId }, (text, status, lines) => {
+      const reply = await api.request('coach.ask', { ...ask, threadId: this.threadId }, (text, status, lines, board) => {
+        if (board && !controller.signal.aborted) onBoard?.(board);
         update((current) => ({ ...current, text: current.text + text, ...(status !== undefined ? { status } : {}), ...(lines ? { checked: { fen: ask.fen, lines } } : {}) }));
       }, undefined, controller.signal);
       if (controller.signal.aborted) throw new ApiError('cancelled', 'Coach request cancelled.');

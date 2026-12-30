@@ -2,6 +2,7 @@
 import { expect, it } from 'vitest';
 import { INITIAL_FEN } from '@chess-coach/shared/chess';
 import type { CoachReply, CoachRequest } from '@chess-coach/shared/coach/types';
+import { BoardTool, type BoardSources } from '../src/coach/board-tool.ts';
 import type { ScriptedReply } from '../src/coach/fake.ts';
 import { client, instance } from './helpers.ts';
 
@@ -19,11 +20,17 @@ async function setUp() {
   };
   add(QUEEN_GIVEN);
   const c = await client(app);
+  /** What reached the Player before the whole answer: its sentences, and "board" where one was put up. */
+  const heard: string[] = [];
   const ask = ({ reply = { text: 'Look at this.' }, ...scripted }: Partial<Omit<Reply, 'kind'>>, more: Partial<CoachRequest> = {}): Promise<CoachReply> => {
     app.coach.script({ kind: 'reply', reply, ...scripted });
-    return c.request('coach.ask', { job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question: 'show me', ...more });
+    heard.length = 0;
+    return c.request('coach.ask', { job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question: 'show me', ...more }, (text, _status, _checked, board) => {
+      if (board) heard.push(`board ${board.moves.length}`);
+      if (text) heard.push(text);
+    });
   };
-  return { app, ask, add };
+  return { app, ask, add, heard };
 }
 
 it('shows a move of one of their games, with arrows and a line that the Engine or the game knows', async () => {
@@ -155,4 +162,41 @@ it('shows how a game stood when it ended, by the number of the move they didn’
   await ask({}, { board: board! });
   expect(app.coach.onBoard).toContain('The game ended here.');
   expect((await ask({ show: { day: 'Yesterday', move: '5' } })).board).toBeUndefined();
+});
+
+it('puts the board up before the words, and shows each sentence once it is whole', async () => {
+  const { ask, heard } = await setUp();
+  const { board, text } = await ask({ show: { day: 'Yesterday', move: '3. Qg4' }, reply: { text: 'You gave the queen away. The bishop took it. Look before you move.', line: ['Qg4'] } });
+  expect(heard).toEqual(['board 4', 'You gave the queen away.', ' The bishop took it.', ' Look before you move.']);
+  expect(text).toBe('You gave the queen away. The bishop took it. Look before you move.');
+  expect(board).toHaveProperty('line');
+});
+
+it('waits with the board where the Coach looks at two positions, until it says which one it talks about', async () => {
+  const { app, ask, heard } = await setUp();
+  const [first, second] = [{ day: 'Yesterday', move: '3. Qg4' }, { day: 'Yesterday', move: '2. exd5' }];
+  await ask({ show: [first, second, first] });
+  expect(heard).toEqual(['board 4', 'Look at this.']);
+  await ask({ show: [first, second] });
+  expect(heard).toEqual(['board 2', 'Look at this.']);
+  // One alone is up long before the words.
+  const { sources } = app.coach.lastBoard as unknown as { sources: BoardSources };
+  const up: number[] = [];
+  const alone = new BoardTool({ ...sources, onShown: ({ moves }) => void up.push(moves.length) });
+  await alone.show(first);
+  await expect.poll(() => up).toEqual([4]);
+  alone.putUp();
+  expect(up).toEqual([4]);
+});
+
+it('shows no sentence of an answer that may give the move to find away', async () => {
+  const { ask, heard } = await setUp();
+  await ask({ show: { day: 'Yesterday', move: '3. Qg4', find: true }, reply: { text: 'Look at the queen. Then play Nc3 here. It wins time.' } });
+  expect(heard).toEqual(['board 4', 'What would you play here?']);
+});
+
+it('stops an answer before the sentence that names a move of no game', async () => {
+  const { ask, heard } = await setUp();
+  await expect(ask({ reply: { text: 'You lost a queen. It was 21. Bg5 that did it. Look twice.' } })).rejects.toThrow('The Coach named 21. Bg5, a move it saw in none of your games, so the rest of its answer isn’t shown.');
+  expect(heard).toEqual(['You lost a queen.']);
 });

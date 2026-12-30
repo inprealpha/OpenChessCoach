@@ -28,7 +28,7 @@ import { getSettings } from '../settings.ts';
 import { forget, olderLines, remembered, toldLines, weAsked } from '../told.ts';
 import { workLine } from '../work.ts';
 import { countToday } from '../usage.ts';
-import type { AppContext, HandlerMap } from './index.ts';
+import type { AppContext, HandlerMap, RequestContext } from './index.ts';
 
 /** Said while a question waits for the Review's words about the same move. */
 const FIRST_THE_REVIEW = 'The Coach is finishing the Review’s words about this move first…';
@@ -64,7 +64,7 @@ const gamesFor = (app: AppContext, keptBack: KeptBack | undefined, say: (status:
 const EVERY = -1;
 
 /** The board beside a conversation about the Player's own chess, for one answer of the Coach's. `asked` is the game they ask about. */
-function boardFor(app: AppContext, asked: OwnGame | undefined, say: (status: string) => void, signal: AbortSignal): BoardTool {
+function boardFor(app: AppContext, asked: OwnGame | undefined, delta: RequestContext['delta'], signal: AbortSignal): BoardTool {
   const now = app.clock.now();
   const rating = knownPlayerMaiaRating(app.db);
   let games: BoardGame[] | undefined;
@@ -77,8 +77,9 @@ function boardFor(app: AppContext, asked: OwnGame | undefined, say: (status: str
       says: () => gameLine(g, now),
     })),
     opening: (moves) => openingByMoves(moves),
+    onShown: (board) => delta('', undefined, undefined, board),
     engine: (fen, startFen, moves) => {
-      say('The Coach is setting up the board…');
+      delta('', 'The Coach is looking at the position…');
       const people = peopleFrom({ service: app.temptingMoves, rating, history: { startFen, moves } });
       return new EngineTool(app.desktopEngine, fen, { signal, ...engineLimits('why'), ...(people ? { people } : {}) });
     },
@@ -169,7 +170,7 @@ export const coachHandlers: HandlerMap<'coach.ask' | 'coach.prepare' | 'coach.ca
       signal.throwIfAborted();
       app.coach.assertProvider(provider);
       const said = req.job === 'about-player' ? app.coach.saidIn(req.threadId) : [];
-      const board = req.job === 'about-player' ? boardFor(app, asked, (status) => delta('', status), signal) : undefined;
+      const board = req.job === 'about-player' ? boardFor(app, asked, delta, signal) : undefined;
       const onBoard = req.board && await board?.onScreen(req.board);
       // While they still look for a move, a button's name could tell what to look for.
       const inReview = req.job === 'why' && ask.lately ? beforeMove(app, req) : undefined;

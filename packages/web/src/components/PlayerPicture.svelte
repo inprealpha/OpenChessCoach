@@ -24,7 +24,7 @@
   import { router } from '../lib/router.svelte.ts';
   import { landIfLost } from '../lib/screen-focus.ts';
   import { chanceLink, startLink } from '../lib/starts.ts';
-  import { talkBoard } from '../lib/talk-board.svelte.ts';
+  import { talkBoard, type PutBoard } from '../lib/talk-board.svelte.ts';
   import { keptWork } from '../lib/work.svelte.ts';
   import CoachPanel from './CoachPanel.svelte';
   import CoachRemembers from './CoachRemembers.svelte';
@@ -117,13 +117,12 @@
    * proposes no smaller job itself: 14 of 20 players had none that was the same in both halves of their games (docs/research/play-questions.md).
    */
   const suggested = $derived(agreed?.stuck ? 'What else could I work on?' : work ? HOW[work.trait.topic] : 'What should I work on?');
-  const put = async ({ position, arrows }: NonNullable<Entry['board']>) => {
-    talkBoard.put(position, arrows);
+  const toBoard = async () => {
     await tick();
     document.querySelector('.talk-board')?.scrollIntoView({ block: boardBeside ? 'nearest' : 'start' });
   };
   /** The button goes once it is pressed. */
-  const showAgain = async (board: NonNullable<Entry['board']>) => { await put(board); await landIfLost(); };
+  const showAgain = async ({ position, arrows }: NonNullable<Entry['board']>) => { talkBoard.put(position, arrows); await toBoard(); await landIfLost(); };
   export async function closeBoard(): Promise<void> {
     talkBoard.close();
     await tick();
@@ -140,7 +139,8 @@
     const question = typed || suggested;
     const { onScreen } = talkBoard;
     const { fen } = talkBoard.line;
-    const answered = coach.ask({ job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question, ...(onScreen ? { board: onScreen } : {}) }, question);
+    let early: PutBoard | undefined;
+    const answered = coach.ask({ job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question, ...(onScreen ? { board: onScreen } : {}) }, question, (board) => { early = talkBoard.put(board); void toBoard(); });
     // The answer comes in below: two of three test players lost sight of it.
     const toAnswer = async () => {
       await tick();
@@ -148,7 +148,10 @@
     };
     if (!onBoard) await toAnswer();
     const reply = await answered;
-    if (reply?.board) return put({ position: reply.board, arrows: reply.arrows });
+    if (reply?.board) {
+      if (talkBoard.complete(reply.board, reply.arrows, early)) await toBoard();
+      return;
+    }
     if (reply) talkBoard.draw(reply.arrows, fen);
     if (onBoard) await toAnswer();
   };

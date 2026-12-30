@@ -24,7 +24,9 @@ export async function inOne(change: () => Promise<unknown>): Promise<void> {
   const tapped = justTapped();
   tapped?.classList.add('tapped');
   document.body.ariaBusy = 'true';
+  document.documentElement.classList.add('held');
   const { ready, finished, updateCallbackDone } = document.startViewTransition(async () => {
+    document.documentElement.classList.remove('held');
     try {
       changed = change();
       await Promise.race([changed, new Promise((resolve) => setTimeout(resolve, HOLD_MS))]);

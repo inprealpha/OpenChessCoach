@@ -107,6 +107,7 @@
 /* One screen takes the place of another at once (lib/router.svelte.ts). */
 ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none; }
 ::view-transition-old(*) { display: none; }
+@media (pointer: coarse) { html.held main .detail { overflow: hidden; } }
 /* What Safari on an iPhone does to a page that doesn't ask it otherwise: it draws a grey box over
    whatever is tapped, zooms in on two quick taps (on a step button, or a square), and enlarges some
    of the text when the phone is turned. Pinching still zooms. */

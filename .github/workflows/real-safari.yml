@@ -5,7 +5,7 @@ name: Real Safari
 
 on:
   push:
-    branches: ['pr-978-evidence-films']
+    branches: ['pr-978-evidence-films-small']
   workflow_dispatch:
     inputs:
       parts:
@@ -33,7 +33,6 @@ jobs:
       matrix:
         include:
           - { phone: iPhone SE (3rd generation), os: macos-26, xcode: '26.5', ios: '26.5', arch: arm64, id: se }
-          - { phone: iPhone 17 Pro Max, os: macos-26, xcode: '26.5', ios: '26.5', arch: arm64, id: max }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     env:

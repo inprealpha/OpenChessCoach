@@ -1,0 +1,33 @@
+Application [0 0 375 667] Safari
+Other [0 0 375 667] SafariWindow?View=Narrow&BarsKeptMinimized=false&UUID=C3496B23-40AC-4830-A53E-65D2B8DEB02C&UsingLoweredBar=true&IsSecure=false&IsTabBarAvailable=false
+Other [0 0 375 667] TabDocument?IsLoadedUsingDesktopUserAgent=false&InReaderMode=false&UUID=293995D6-E7CD-41B9-B5B0-0647FD1AA1BC&IsPrivate=false&IsPageLoaded=true&WebViewProcessID=19351
+WebView [0 0 375 667] WebView
+Other [0 20 375 549] Second chances · OpenChessCoach
+Other [0 20 375 48] banner
+Link [49 31 161 24] OpenChessCoach
+StaticText [49 31 161 24] OpenChessCoach
+Other [269 34 14 19] Connection, application status
+StaticText [283 34 117 18] Desktop connected
+Link [283 21 44 45] How you play: Player Profile
+Link [327 21 44 45] Settings
+Other [0 68 375 463] main
+Other [16 83 343 44] section header
+Other [16 83 343 30] Second chances = 1
+StaticText [16 83 185 30] Second chances
+StaticText [16 144 306 73] You found 1 of today’s 2 positions at the first try. Nothing left for today. The next one comes back tomorrow.
+Link [16 239 343 91] Safe moves Keep your pieces safe, in other people’s games.
+Link [16 331 343 91] Play a game At your level, or like somebody you know.
+Link [16 423 343 91] Lessons Study a theme, an opening or an endgame.
+Other [342 20 30 647] Vertical scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [342 20 30 647] Vertical scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 0 375 667] CapsuleViewController
+Button [34 585 48 48] Back
+Other [90 585 195 48] CapsuleNavigationBar?isSelected=true&isDistractionControlOverlayUp=false
+Button [94 589 40 40] Page Menu
+TextField [136 599 105 21] Address = ‎192.168.64.13
+Button [254 598 18 22] refresh
+Button [293 585 48 48] More

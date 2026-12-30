@@ -1,0 +1,60 @@
+1798628927452 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn starting","text":28}
+1798628927688 pageshow #/
+1798628929078 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":226}
+1798628930122 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":348}
+1798628934794 >>> FILM play
+1798628936737 >>> rolling
+1798628936739 >>> tap /^Play a game/
+1798628937818 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":360}
+1798628938338 pointerdown H2|Play a game Or win one that got away. @188,448
+1798628938435 pointerup H2|Play a game Or win one that got away. @188,448
+1798628938482 click H2|Play a game Or win one that got away. @188,448
+1798628938489 popstate #/engine-game ua=false
+1798628938490 hashchange #/engine-game
+1798628938493 hold 
+1798628938494 frame {"at":"#/engine-game","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":360}
+1798628938927 hold-over 
+1798628938938 gap 444ms
+1798628938939 frame {"at":"#/engine-game","h1":"Engine Game","top":58,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":472}
+1798628944370 >>> END play
+1798628946823 >>> FILM win-one
+1798628947376 >>> rolling
+1798628947377 >>> tap /^Win a game that got away/
+1798628948439 pointerdown SPAN|Win a game that got away In 2 of your last 3 games @188,307
+1798628948486 pointerup SPAN|Win a game that got away In 2 of your last 3 games @188,307
+1798628948524 click SPAN|Win a game that got away In 2 of your last 3 games @188,307
+1798628948539 popstate #/engine-game?side=white&moves=e2e4+e7e5+g1f3+b8c6+f1c4+d8g5+f3g5+d7d6&game=3&against=Kim ua=false
+1798628948540 hashchange #/engine-game?side=white&moves=e2e4+e7e5+g1f3+b8c6+f1c4+d8g5+f3g5+d7d6&game=3&against=Kim
+1798628948545 hold 
+1798628948549 frame {"at":"#/engine-game?side=white&moves=e2e4+e7e5","h1":"Engine Game","top":58,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":472}
+1798628948685 hold-over 
+1798628948688 gap 139ms
+1798628948688 frame {"at":"#/engine-game?side=white&moves=e2e4+e7e5","h1":"Engine Game","top":58,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":407}
+1798628954420 >>> END win-one
+1798628954450 >>> FILM door
+1798628955754 >>> rolling
+1798628956863 popstate #/engine-game?got-away=1 ua=false
+1798628956866 hashchange #/engine-game?got-away=1
+1798628956867 hold 
+1798628956886 frame {"at":"#/engine-game?got-away=1","h1":"Engine Game","top":58,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":407}
+1798628957293 hold-over 
+1798628957293 gap 407ms
+1798628957293 frame {"at":"#/engine-game?got-away=1","h1":"Engine Game","top":58,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":22}
+1798628957941 frame {"at":"#/engine-game?side=white&moves=e2e4+e7e5","h1":"Engine Game","top":58,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":22}
+1798628957978 frame {"at":"#/engine-game?side=white&moves=e2e4+e7e5","h1":"Engine Game","top":58,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":407}
+1798628962937 >>> END door
+1798628962937 >>> FILM summary
+1798628964828 >>> rolling
+1798628965745 popstate #/review/3?view=score&start=1&ply=0 ua=false
+1798628965745 hashchange #/review/3?view=score&start=1&ply=0
+1798628965746 hold 
+1798628965775 frame {"at":"#/review/3?view=score&start=1&ply=0","h1":"Engine Game","top":58,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":407}
+1798628966179 hold-over 
+1798628966179 gap 404ms
+1798628966179 frame {"at":"#/review/3?view=score&start=1&ply=0","h1":"Review","top":60,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":26}
+1798628967732 frame {"at":"#/review/3?view=score&start=1&ply=0","h1":"Alex · Kim","top":4,"y":0,"board":"55,44 266","pieces":30,"ghost":0,"vv":"375x549+0","conn":"conn online","text":435}
+1798628970666 frame {"at":"#/review/3?view=score&start=1&ply=0","h1":"Alex · Kim","top":4,"y":0,"board":"55,44 266","pieces":30,"ghost":0,"vv":"375x549+0","conn":"conn online","text":436}
+1798628971867 frame {"at":"#/review/3?view=score&start=1&ply=0","h1":"Game summary","top":11,"y":0,"board":"55,44 266","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":681}
+1798628973610 frame {"at":"#/review/3?view=score&start=1&ply=0","h1":"Game summary","top":11,"y":0,"board":"55,44 266","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":735}
+1798628980095 >>> END summary
+1798628983864 gap 192ms

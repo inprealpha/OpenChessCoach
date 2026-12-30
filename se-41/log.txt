@@ -1,0 +1,4 @@
+ok      lost
+ok      slow
+ok      puzzle
+ok      day

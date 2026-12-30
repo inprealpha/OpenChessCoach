@@ -1,0 +1,120 @@
+Application [0 0 375 667] Safari
+Other [0 0 375 667] SafariWindow?View=Narrow&BarsKeptMinimized=false&UUID=C3496B23-40AC-4830-A53E-65D2B8DEB02C&UsingLoweredBar=true&IsSecure=false&IsTabBarAvailable=false
+Other [0 0 375 667] TabDocument?IsLoadedUsingDesktopUserAgent=false&InReaderMode=false&UUID=3C3FDBF6-F97E-48FD-8A45-E0354DCE565C&IsPrivate=false&IsPageLoaded=true&WebViewProcessID=6058
+WebView [0 0 375 667] WebView
+Other [0 20 375 549] Engine Game · OpenChessCoach
+Other [0 20 375 10] banner
+Other [361 26 8 18] Connection, application status
+StaticText [369 26 117 17] Desktop connected
+Other [0 20 375 549] main
+Other [0 20 375 44] section header
+Link [28 32 51 20] Back to Review
+StaticText [28 32 51 20] Back to Review = Review
+Other [136 23 109 23] Engine Game = 1
+StaticText [136 23 109 21] Engine Game = You play White
+StaticText [112 43 157 16] Engine strength: about 1200
+Other [331 20 44 44] Game options
+Other [59 64 257 15] Winning Chances bar: White’s winning chances: 88% = White’s winning chances: 88%
+StaticText [58 78 1603 19] White: king e1, queen g3, rooks a1 and h1, bishops c1 and f1, knights b1 and g1, pawns a2, b2, c2, d2, e4, f2, g2 and h2. Black: king e8, rooks a8 and h8, bishops c8 and f8, knights b4 and g8, pawns a7, b7, c7, d7, e5, f7, g7 and h7. It’s White’s turn.
+Other [59 79 257 256] Engine Game board
+Other [59 79 257 256] White at the bottom
+Other [59 79 257 33] Rank 8
+Switch [59 79 33 33] a8, black rook = 0
+Switch [91 79 33 33] b8, empty = 0
+Switch [123 79 33 33] c8, black bishop = 0
+Switch [155 79 33 33] d8, empty = 0
+Switch [187 79 33 33] e8, black king = 0
+Switch [219 79 33 33] f8, black bishop = 0
+Switch [251 79 33 33] g8, black knight = 0
+Switch [283 79 33 33] h8, black rook = 0
+Other [59 110 257 33] Rank 7
+Switch [59 110 33 33] a7, black pawn = 0
+Switch [91 110 33 33] b7, black pawn = 0
+Switch [123 110 33 33] c7, black pawn = 0
+Switch [155 110 33 33] d7, black pawn = 0
+Switch [187 110 33 33] e7, empty = 0
+Switch [219 110 33 33] f7, black pawn = 0
+Switch [251 110 33 33] g7, black pawn = 0
+Switch [283 110 33 33] h7, black pawn = 0
+Other [59 142 257 33] Rank 6
+Switch [59 142 33 33] a6, empty = 0
+Switch [91 142 33 33] b6, empty = 0
+Switch [123 142 33 33] c6, empty = 0
+Switch [155 142 33 33] d6, empty = 0
+Switch [187 142 33 33] e6, empty = 0
+Switch [219 142 33 33] f6, empty = 0
+Switch [251 142 33 33] g6, empty = 0
+Switch [283 142 33 33] h6, empty = 0
+Other [59 174 257 33] Rank 5
+Switch [59 174 33 33] a5, empty = 0
+Switch [91 174 33 33] b5, empty = 0
+Switch [123 174 33 33] c5, empty = 0
+Switch [155 174 33 33] d5, empty = 0
+Switch [187 174 33 33] e5, black pawn = 0
+Switch [219 174 33 33] f5, empty = 0
+Switch [251 174 33 33] g5, empty = 0
+Switch [283 174 33 33] h5, empty = 0
+Other [59 206 257 33] Rank 4
+Switch [59 206 33 33] a4, empty = 0
+Switch [91 206 33 33] b4, black knight = 0
+Switch [123 206 33 33] c4, empty = 0
+Switch [155 206 33 33] d4, empty = 0
+Switch [187 206 33 33] e4, white pawn = 0
+Switch [219 206 33 33] f4, empty = 0
+Switch [251 206 33 33] g4, empty = 0
+Switch [283 206 33 33] h4, empty = 0
+Other [59 238 257 33] Rank 3
+Switch [59 238 33 33] a3, empty = 0
+Switch [91 238 33 33] b3, empty = 0
+Switch [123 238 33 33] c3, empty = 0
+Switch [155 238 33 33] d3, empty = 0
+Switch [187 238 33 33] e3, empty = 0
+Switch [219 238 33 33] f3, empty = 0
+Switch [251 238 33 33] g3, white queen = 0
+Switch [283 238 33 33] h3, empty = 0
+Other [59 270 257 33] Rank 2
+Switch [59 270 33 33] a2, white pawn = 0
+Switch [91 270 33 33] b2, white pawn = 0
+Switch [123 270 33 33] c2, white pawn = 0
+Switch [155 270 33 33] d2, white pawn = 0
+Switch [187 270 33 33] e2, empty = 0
+Switch [219 270 33 33] f2, white pawn = 0
+Switch [251 270 33 33] g2, white pawn = 0
+Switch [283 270 33 33] h2, white pawn = 0
+Other [59 302 257 33] Rank 1
+Switch [59 302 33 33] a1, white rook = 0
+Switch [91 302 33 33] b1, white knight = 0
+Switch [123 302 33 33] c1, white bishop = 0
+Switch [155 302 33 33] d1, empty = 0
+Switch [187 302 33 33] e1, white king = 0
+Switch [219 302 33 33] f1, white bishop = 0
+Switch [251 302 33 33] g1, white knight = 0
+Switch [283 302 33 33] h1, white rook = 0
+Other [59 79 257 256] Coach annotations
+Other [59 79 257 10] application status
+StaticText [186 333 120 19] Black knight to b4.
+Other [16 349 343 47] Game status, application status
+StaticText [16 349 268 24] The Engine won by resignation.
+StaticText [16 376 137 19] 1 move · no Mistakes
+Link [28 416 113 19] Review this game
+StaticText [28 416 113 19] Review this game
+Link [173 416 115 19] Try to win it again
+StaticText [173 416 115 19] Try to win it again
+Other [16 460 343 47] Moves
+Button [16 461 125 45] Move 4. Qg3, Good
+Button [140 461 45 45] Move 4… Nb4
+Button [8 520 44 44] Previous move
+Button [57 520 44 44] Next move
+Other [342 20 30 647] Vertical scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [342 20 30 647] Vertical scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 0 375 667] CapsuleViewController
+Button [34 585 48 48] Back
+Other [90 585 195 48] CapsuleNavigationBar?isSelected=true&isDistractionControlOverlayUp=false
+Button [94 589 40 40] Page Menu
+TextField [136 599 105 21] Address = ‎192.168.64.13
+Button [254 598 18 22] refresh
+Button [293 585 48 48] More

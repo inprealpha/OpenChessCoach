@@ -1,0 +1,74 @@
+Application [0 0 375 667] Safari
+Other [0 0 375 667] SafariWindow?View=Narrow&BarsKeptMinimized=false&UUID=C3496B23-40AC-4830-A53E-65D2B8DEB02C&UsingLoweredBar=true&IsSecure=false&IsTabBarAvailable=false
+Other [0 0 375 667] TabDocument?IsLoadedUsingDesktopUserAgent=false&InReaderMode=false&UUID=392B99E7-67BF-4C8F-A361-972C1EA9C749&IsPrivate=false&IsPageLoaded=true&WebViewProcessID=6516
+WebView [0 0 375 667] WebView
+Other [0 20 375 652] Engine Game · OpenChessCoach
+Other [0 20 375 48] banner
+Link [49 31 161 24] OpenChessCoach
+StaticText [49 31 161 24] OpenChessCoach
+Other [269 34 14 19] Connection, application status
+StaticText [283 34 117 18] Desktop connected
+Link [283 21 44 45] How you play: Player Profile
+Link [327 21 44 45] Settings
+Other [0 68 375 604] main
+Other [16 77 343 44] section header
+Other [16 77 343 30] Engine Game = 1
+StaticText [16 77 147 30] Engine Game
+Other [16 131 343 541] New Engine Game, form
+Other [190 141 169 124] Your colour
+StaticText [190 141 105 25] Your colour
+Other [190 177 169 44] White = 1
+StaticText [224 188 45 21] White
+Other [190 221 169 44] Black = 0
+StaticText [224 232 41 21] Black
+Link [16 286 343 82] Win a game that got away In 2 of your last 3 games your moves gave away a clear lead.
+Other [16 377 343 233] Your opponent’s strength
+StaticText [16 377 229 25] Your opponent’s strength
+Other [16 413 69 44] About 400 = 0
+StaticText [49 435 45 20] About
+StaticText [34 424 31 21] 400
+Other [84 413 70 44] About 600 = 0
+StaticText [117 435 46 20] About
+StaticText [103 424 31 21] 600
+Other [153 413 69 44] About 800 = 0
+StaticText [186 435 45 20] About
+StaticText [172 424 30 21] 800
+Other [221 413 70 44] About 1000 = 0
+StaticText [255 435 45 20] About
+StaticText [235 424 41 21] 1000
+Other [290 413 69 44] About 1200 = 1
+StaticText [324 435 46 20] About
+StaticText [304 424 41 21] 1200
+Other [16 457 69 44] About 1400 = 0
+StaticText [49 479 45 20] About
+StaticText [29 468 41 21] 1400
+Other [84 457 70 44] About 1600 = 0
+StaticText [117 479 46 20] About
+StaticText [98 468 41 21] 1600
+Other [153 457 69 44] About 1800 = 0
+StaticText [186 479 45 20] About
+StaticText [167 468 40 21] 1800
+Other [221 457 70 44] About 2000 = 0
+StaticText [255 479 45 20] About
+StaticText [235 468 41 21] 2000
+Other [290 457 69 44] Strong = 0
+StaticText [300 468 50 21] Strong
+Other [16 501 343 65] application status
+StaticText [16 509 330 56] The opponent that plays like a person is still being downloaded. Until it is here, the Engine plays, set to about 1200 on Lichess.
+Button [16 566 343 44] First moves like somebody you know
+Button [16 578 277 20] First moves like somebody you know
+Button [16 517 343 44] Start the Engine Game
+Image [-120 525 615 284] AdditionalDimmingOverlay
+Other [342 20 30 647] Vertical scroll bar, 2 pages = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [342 20 30 647] Vertical scroll bar, 2 pages = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 0 375 667] CapsuleViewController
+Button [34 585 48 48] Back
+Other [90 585 195 48] CapsuleNavigationBar?isSelected=true&isDistractionControlOverlayUp=false
+Button [94 589 40 40] Page Menu
+TextField [136 599 105 21] Address = ‎192.168.64.13
+Button [254 598 18 22] refresh
+Button [293 585 48 48] More

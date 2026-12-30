@@ -94,6 +94,12 @@ function beforeMove({ db }: AppContext, { gameId, recentMoves, fen }: CoachReque
   return { startFen: game.start_fen, moves, side: game.player_side, title: '', gameId: game.id };
 }
 
+/** The same on any other board: a line of their own, the Board, a position they just solved. */
+function onTheirBoard({ fen, recentMoves, playerSide }: CoachRequest): ShownBoard {
+  const { startFen, moves } = historyFromSans(fen, recentMoves);
+  return { startFen, moves: [...moves], side: playerSide ?? turnOf(fen), title: '' };
+}
+
 /** Where the screen keeps the answer back, the Coach isn't told of the mistakes that wait to be tried either. */
 const keptBackFor = (app: AppContext, { hideWinningChances }: CoachRequest) => (hideWinningChances ? stillToTry(app) : undefined);
 
@@ -172,9 +178,10 @@ export const coachHandlers: HandlerMap<'coach.ask' | 'coach.prepare' | 'coach.ca
       const said = req.job === 'about-player' ? app.coach.saidIn(req.threadId) : [];
       const board = req.job === 'about-player' ? boardFor(app, asked, delta, signal) : undefined;
       const onBoard = req.board && await board?.onScreen(req.board);
+      const typed = req.job === 'why' && !!ask.lately;
+      const inReview = typed ? beforeMove(app, req) : undefined;
       // While they still look for a move, a button's name could tell what to look for.
-      const inReview = req.job === 'why' && ask.lately ? beforeMove(app, req) : undefined;
-      const starts = (req.job === 'about-player' && !req.board?.find) || inReview ? new Starts(app, req.gameId) : undefined;
+      const starts = (req.job === 'about-player' && !req.board?.find) || typed ? new Starts(app, { open: req.gameId, elsewhere: typed && !inReview }) : undefined;
       const options: AskOptions = {
         ...(starts ? { starts: starts.names } : {}),
         ...(board ? { board } : {}), ...(onBoard ? { onBoard } : {}),
@@ -196,9 +203,9 @@ export const coachHandlers: HandlerMap<'coach.ask' | 'coach.prepare' | 'coach.ca
         // Its own time ends just before this request's, so it can still say what it checked.
         ...(deadlineMs ? { deadlineMs: deadlineMs - (Date.now() - started) - 500 } : {}),
       });
-      if (req.job !== 'about-player' && !inReview) return reply;
-      const games = gamesNamed(app, reply.text, [...(ask.player ?? []), ...(ask.lately ?? []), ...(options.games?.said ?? [])], [...(ask.told ?? []), ...said], asked);
-      return { ...reply, ...(games.length ? { games } : {}), ...(picked ? starts?.under(picked, { board: board?.before ?? inReview, games }) : {}) };
+      if (!starts && req.job !== 'about-player') return reply;
+      const games = req.job !== 'about-player' && !inReview ? [] : gamesNamed(app, reply.text, [...(ask.player ?? []), ...(ask.lately ?? []), ...(options.games?.said ?? [])], [...(ask.told ?? []), ...said], asked);
+      return { ...reply, ...(games.length ? { games } : {}), ...(picked ? starts?.under(picked, { board: board?.before ?? inReview ?? (typed ? onTheirBoard(req) : undefined), games, ...(typed && ask.move ? { move: { uci: ask.move.uci, takenBack: turnOf(ask.fen) === ask.playerSide && (!!inReview || isBadGrade(ask.move.grade)) } } : {}) }) : {}) };
     }, deadlineMs).catch((err: unknown) => {
       // Still connected: the Player went on, and didn't close the app.
       if (req.job === 'lesson-turn' && client?.aborted && connected()) countToday(app.db, app.clock, LEFT_LESSON);

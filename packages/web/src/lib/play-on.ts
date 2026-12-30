@@ -58,8 +58,8 @@ export function playOnLink({ startFen, moves, id }: PlayedBefore, side: Side, be
 /** What a link asks to play on from; undefined for the plain Engine Game, or a link that doesn't hold up. */
 export function playOnFrom(query: Record<string, string>): PlayOnFrom | undefined {
   const { side, moves, because, against, game, fen: startFen = INITIAL_FEN } = query;
-  if ((side !== 'white' && side !== 'black') || !moves) return undefined;
-  const before = { startFen, moves: moves.split(' '), ...(Number(game) > 0 ? { id: Number(game) } : {}) };
+  if ((side !== 'white' && side !== 'black') || (!moves && startFen === INITIAL_FEN)) return undefined;
+  const before = { startFen, moves: moves ? moves.split(' ') : [], ...(Number(game) > 0 ? { id: Number(game) } : {}) };
   const fen = positionAfter(before);
   return fen ? { ...before, fen, side, ...(because === 'resigned' || because === 'shown' || because === 'mistake' ? { because } : {}), ...(against ? { against } : {}) } : undefined;
 }

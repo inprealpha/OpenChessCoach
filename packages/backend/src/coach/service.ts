@@ -5,7 +5,7 @@ import { assertBriefWithinBudget, BriefTooLargeError, buildBrief, keptBack, next
 import { ENGINE_TOOL_JOBS, firstLooks, maxEngineQuestions, plainAnswer, type CheckedLine } from '@chess-coach/shared/coach/engine-tool';
 import { guardReply } from '@chess-coach/shared/coach/guard';
 import { isQuestion, offeredWish } from '@chess-coach/shared/coach/wishes';
-import { FROM_HERE, THIS_AGAIN, type CoachAsk, type CoachReply, type FoundFalse } from '@chess-coach/shared/coach/types';
+import { THIS_AGAIN, type CoachAsk, type CoachReply, type FoundFalse } from '@chess-coach/shared/coach/types';
 import { saidInPlay, type CoachJob, type CoachModels, type CoachProviderInfo, type CoachSelection, type CoachStatus, type Settings } from '@chess-coach/shared/protocol';
 import { type Clock, iso } from '../clock.ts';
 import { all, getMeta, setMeta, type Db } from '../db.ts';
@@ -119,7 +119,7 @@ export const MAX_LOGGED_CALLS = 500;
  * that sent them to practise something or to keep something in mind. "Why is this bad?" gets no such start. Under the clock
  * that ran out they were told to play with extra seconds, and for a week nothing came back to it.
  */
-export const ABOUT_THEIR_PLAY = `(job = 'about-player' OR (job = 'why' AND brief ->> '$.weAsked' IS NULL AND COALESCE(raw_reply ->> '$.start', '${THIS_AGAIN}') NOT IN ('${THIS_AGAIN}', '${FROM_HERE}')))`;
+export const ABOUT_THEIR_PLAY = `(job = 'about-player' OR (job = 'why' AND brief ->> '$.weAsked' IS NULL AND COALESCE(raw_reply ->> '$.start', '${THIS_AGAIN}') <> '${THIS_AGAIN}' AND raw_reply ->> '$.start' NOT LIKE 'Game: from this position%'))`;
 /** Clears the questions of Coach calls older than the oldest one kept (the parameter), through the index on call_id. */
 export const QUESTION_CLEANUP = 'DELETE FROM coach_questions WHERE call_id < ?';
 

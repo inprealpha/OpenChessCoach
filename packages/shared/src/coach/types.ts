@@ -266,9 +266,10 @@ export interface NamedGame {
 /** What the button after a found move says, and asks the Coach: the next one on the same topic. */
 export const ANOTHER = 'Another one';
 
-/** The two starts that depend on what the answer is about, by the names the Coach gives them. */
+/** The starts that depend on what the answer is about, by the names the Coach gives them. */
 export const THIS_AGAIN = 'Again: this position';
-export const FROM_HERE = 'Game: from this position';
+/** The Player may want the other side too, to see how it feels. */
+export const FROM_HERE = { white: 'Game: from this position as White', black: 'Game: from this position as Black' } as const satisfies Record<Side, string>;
 
 /** What the button of an answer opens. Only the desktop makes one (starts.ts). */
 export type Start =

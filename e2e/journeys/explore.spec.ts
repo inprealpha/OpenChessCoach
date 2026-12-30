@@ -85,6 +85,27 @@ test.describe('the Review board', () => {
     await expect(board).toHaveAttribute('data-fen', bxf7.fenAfter);
   });
 
+  test('plays on from a line of the Player’s own, against the app and with either side, when they ask the Coach', async ({ paired, app }) => {
+    const [game] = await app.rows<{ moves: string }>('games');
+    const { fenBefore } = playLine(INITIAL_FEN, (game?.moves ?? '').split(' '))[20]!;
+    await finishedReview(app);
+    await paired.goto(`${app.url}/#/review/1?ply=21`);
+    await expect(paired.getByRole('group', { name: REVIEW })).toHaveAttribute('data-fen', fenBefore, { timeout: 90_000 });
+    await bothSides(paired);
+    await play(paired, 'a3b4', REVIEW);
+    const { fenAfter } = playUci(fenBefore, 'a3b4')!;
+    await expect(paired.getByText(/axb4 · (Best|Good)$/)).toBeVisible({ timeout: 30_000 });
+
+    app.coach.script({ kind: 'reply', reply: { text: 'Take Black, and see how it feels.', start: 'Game: from this position as Black' } });
+    const box = coachPanel(paired).getByRole('textbox');
+    await box.fill('let me play the other side from here');
+    await box.press('Enter');
+    await paired.getByRole('link', { name: 'Play on from here as Black' }).click();
+    await expect(paired.getByRole('heading', { name: 'You have Black' })).toBeVisible();
+    await paired.getByRole('button', { name: 'Start the Engine Game' }).click();
+    await expect(paired.getByRole('group', { name: 'Engine Game board' })).toHaveAttribute('data-fen', fenAfter);
+  });
+
   test('takes moves before the Review is started too', async ({ paired, app }) => {
     await paired.goto(`${app.url}/#/review/1?ply=21`);
     await expect(paired.getByRole('button', { name: 'Start the Review' })).toBeVisible();

@@ -7,7 +7,7 @@ class KeptPlan {
   /** Undefined until the desktop says. */
   now = $state.raw<Plan | null>();
   /** What stood here last, until then: a line that comes later moves the rows below it from under the finger. */
-  readonly shown: Plan | null = $derived(this.now === undefined ? (JSON.parse(wordsOf('plan') || 'null') as Plan | null) : this.now);
+  readonly shown: Plan | null = $derived(this.now === undefined ? (JSON.parse(wordsOf('plan-steps') || 'null') as Plan | null) : this.now);
   /** Whether they could ask for one: with steps still to do they have one. */
   readonly wanted = $derived(api.coachReady && this.now !== undefined && !this.now?.next.length);
   /** The plan, where what the Player has just done was its next step. */
@@ -53,7 +53,7 @@ class KeptPlan {
 
   private set(plan: Plan | null): void {
     this.now = plan;
-    rememberChoice('plan', plan ? JSON.stringify(plan) : '');
+    rememberChoice('plan-steps', plan ? JSON.stringify(plan) : '');
   }
 }
 

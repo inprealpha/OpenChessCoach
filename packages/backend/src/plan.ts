@@ -12,7 +12,8 @@ import { dayOf } from './lately.ts';
 import { ownRows } from './player-picture.ts';
 import { Starts } from './starts.ts';
 
-const KEY = 'plan';
+/** Not `plan`: that holds one as the first build kept it, with how many steps were begun. */
+const KEY = 'plan-steps';
 /** A step behind them. Without `did` they skipped it, or there is nothing left that it could open. `away`: not in the app. */
 interface Past { did: boolean; at?: string; away?: true }
 interface Kept { at: string; names: string[]; past: Past[] }

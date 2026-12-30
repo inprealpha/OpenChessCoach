@@ -16,6 +16,8 @@ import { WISH_JOBS } from './wishes.ts';
 
 /** Hard ceiling on the serialised brief, in characters. */
 export const BRIEF_BUDGET = 3500;
+/** More for a question about the Player: at 3500 the mistakes they got over and their best moves were cut off, and the Coach said there were none. */
+const PLAYER_BUDGET = 5000;
 /** What the Player's games may add to it, for something they typed. Apart, so that a long game never takes the facts about the move away. */
 export const GAMES_BUDGET = 3500;
 
@@ -174,10 +176,14 @@ export function briefSize(brief: Brief): number {
   return JSON.stringify(brief).length;
 }
 
+export function budgetOf(brief: Brief): number {
+  return brief.job === 'about-player' ? PLAYER_BUDGET : BRIEF_BUDGET;
+}
+
 export class BriefTooLargeError extends Error {
   readonly size: number;
-  constructor(size: number) {
-    super(`Coach brief is ${size} characters, over the ${BRIEF_BUDGET}-character budget`);
+  constructor(size: number, budget: number) {
+    super(`Coach brief is ${size} characters, over the ${budget}-character budget`);
     this.size = size;
   }
 }
@@ -186,7 +192,7 @@ export class BriefTooLargeError extends Error {
 export function assertBriefWithinBudget(brief: Brief): void {
   const { lately: _lately, told: _told, corrections: _corrections, wholeGame: _game, thisGame: _this, summary, ...rest } = brief;
   const size = briefSize(brief.job === 'about-player' ? rest : { ...rest, summary } as Brief);
-  if (size > BRIEF_BUDGET) throw new BriefTooLargeError(size);
+  if (size > budgetOf(brief)) throw new BriefTooLargeError(size, budgetOf(brief));
 }
 
 export interface BriefInput {
@@ -594,7 +600,7 @@ export const TRIM_STEPS: readonly ((b: Brief) => void)[] = [
   (b) => { if (b.board) b.board = b.board.slice(0, 3); },
   (b) => { delete b.summary; },
   // Listed with what matters most first.
-  (b) => { while (b.player && briefSize(b) > BRIEF_BUDGET) b.player.pop(); },
+  (b) => { while (b.player && briefSize(b) > budgetOf(b)) b.player.pop(); },
   // Last, the facts on the key moves themselves.
   (b) => { b.replies?.forEach((r) => delete r.does); b.candidates.forEach((c) => { delete c.does; delete c.result; }); },
   (b) => { if (b.move) { delete b.move.does; delete b.move.result; } },
@@ -605,7 +611,7 @@ export const TRIM_STEPS: readonly ((b: Brief) => void)[] = [
 /** Trims the least important parts until the brief fits. */
 function fitToBudget(brief: Brief): Brief {
   for (const step of TRIM_STEPS) {
-    if (briefSize(brief) <= BRIEF_BUDGET) break;
+    if (briefSize(brief) <= budgetOf(brief)) break;
     step(brief);
   }
   assertBriefWithinBudget(brief);

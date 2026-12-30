@@ -149,7 +149,7 @@ const THEIR_GAMES = `${LATELY} "wholeGame" is the game this move is from, with t
 If the question is about the move alone, leave both out. If it is about another moment of this game, how the game went, their other games, or whether something keeps happening, answer from them and say which game and day. If nothing there is like this one, say so.`;
 
 /** The Coach's own earlier answers about the Player. */
-const TOLD = `"told" is what you told them before, newest first, and what was counted in their games since. If they ask how they have done with it, say how often it went wrong since, and before. Call that a change only where it says "clearly": otherwise it is too early to tell. If they ask about the same thing again, or still do what you advised against, come back to it in one sentence. Otherwise leave "told" out.`;
+const TOLD = `"told" is what you told them before, newest first, and what was counted in their games since. If they ask how they have done with it, say how often it went wrong since, and before. Call that a change only where it says "clearly". Below 100 games it's too early to tell. If they ask about the same thing again, or still do what you advised against, come back to it in one sentence. Otherwise leave "told" out.`;
 
 /** The Player's own word about themselves, or about what the Coach had wrong. */
 const CORRECTIONS = `"corrections" is what the Player has told you about themselves. Take their word for it, also against what you told them before. It changes what a number means, not the number. Leave it out where it doesn't matter for the question.`;
@@ -173,7 +173,7 @@ const NOTICE_WISH = `Last, look at "question" once more. If any part of it says 
 const noticesFact = (brief: Brief): boolean => brief.job === 'about-player' && Boolean(brief.question);
 
 const NOTICE_FACT = `Last, look at "question" once more. If they tell you something lasting that changes what their games mean or which advice suits them, such as "I play on the bus", "my brother played those games" or "I resign when the baby wakes up", copy those words into "aboutThem".
-"aboutThem" is null for anything else: a question, what they think of their chess ("I think my endgames are terrible"), what they play or how they score, how they feel, what they want to reach, what is soon past ("I was tired", "I have a tournament on Friday"), or what "corrections" already says.`;
+"aboutThem" is null for anything else: a question, what they think of their chess ("my endgames are terrible"), what they play or how they score, how they feel, what they want to reach or change ("five a day from now on"), what is soon past ("I have a tournament on Friday"), or what "corrections" already says.`;
 
 /** The Coach may ask the Engine itself, when it wants to. Pushier words made it ask more and not explain better. */
 export function engineToolPrompt(maxQuestions: number): string {
@@ -220,7 +220,7 @@ function whereItBegins({ move, sideToMove }: Brief, starts: readonly string[]): 
 
 /** What is in the app and where. A test holds these names to those on the screen. What it doesn't have stands here too: of that the Coach said it didn't know. */
 export const THE_APP = `The app has all of this, so never send them elsewhere:
-- Beside the board: arrows to step through the moves, “Flip board”, “Show threat”. “Back to …” ends a line of their own.
+- Beside the board: arrows to step through the moves, “Flip board”, “Threat”. “Back to …” ends a line of their own.
 - Play: they choose their colour and the opponent's strength, ${OPPONENT_RATINGS[0]} to ${OPPONENT_RATINGS.at(-1)} or full. “Live Coaching in this game” turns the stops after a Blunder on or off.
 - Games: “Fetch your games” from Lichess or chess.com, “Paste a PGN” (typed from paper too), “open the Board” with “Set up a position”. The dots beside a game have “Delete game”.
 - Player Profile: “Your best moves”, once the desktop has found some, “Your rating”, and “Edit account” for their username.

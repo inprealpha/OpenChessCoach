@@ -51,7 +51,8 @@ const DID: Record<PlayTopic, Did> = {
 /** Whether it went wrong in this one game; undefined where the game can't say. */
 export const wentWrongIn = (topic: PlayTopic, row: OwnGame, look: QuickLook | undefined) => DID[topic]({ row, look });
 
-function controlsOf(games: readonly OwnGame[]): string {
+/** "31 at 5+0, 2 at 3+2". */
+export function controlsOf(games: readonly OwnGame[]): string {
   const played = new Map<string, number>();
   for (const { control } of games.map(clocksIn)) {
     const says = control && `${control.base / 60}+${control.increment}`;

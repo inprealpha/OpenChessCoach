@@ -33,7 +33,7 @@ test('moving the actual bishop or a move outside the list both get a reply witho
   await button(p, 'Reveal move').press('Enter');
   await expect(button(p, 'Play Ng5')).toBeFocused();
   await at(p, rookTakes);
-  await button(p, 'Retry').click();
+  await button(p, 'Take back').click();
   await at(p, first);
   await expect(p.getByText('What would you play as White?')).toBeVisible();
   await button(p, 'Back to Review').click();
@@ -67,7 +67,7 @@ test('a suggested move branches before the selected move, a move by hand plays t
   await play(p, 'g8f7');
   await expect(button(p, /^Your line, 12\. /)).toHaveAttribute('aria-current', 'step', { timeout: 18_000 });
   await expect(button(p, 'Your line, 11… Kxf7')).toBeVisible();
-  await button(p, 'Retry').click();
+  await button(p, 'Take back').click();
   await at(p, shown);
   await button(p, 'Back to Review').click();
   await expect(draft).toHaveValue('What is the rook doing?');
@@ -116,7 +116,7 @@ test('the grade names the decision and the mate count agrees with the board afte
   await expect(details).toContainText('2. g4 · Blunder');
   await expect(details).not.toContainText('Black M1');
   await expect(button(p, 'Get reply')).toHaveCount(0);
-  await button(p, 'Retry').click();
+  await button(p, 'Take back').click();
   await at(p, before);
 });
 
@@ -132,7 +132,7 @@ test('a recapture that loses to mate and a check the other side played', async (
   await expect(p.getByText('If you take back with Rxd1, Black has checkmate with Rxd1#.', { exact: true })).toBeVisible();
   await button(p, 'Reveal move').click();
   await expect(button(p, 'Play h3')).toBeVisible();
-  await button(p, 'Retry').click();
+  await button(p, 'Take back').click();
   await auto(p).click();
   await expect(p.getByText(/^You · /)).toHaveCount(0);
   await play(p, 'e3c5');
@@ -186,7 +186,7 @@ test.describe('phone trials', () => {
     expect((await recapture.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await recapture.tap();
     await expect(button(p, /^Your line, 12… /)).toHaveAttribute('aria-current', 'step', { timeout: 18_000 });
-    await button(p, 'Retry').tap();
+    await button(p, 'Take back').tap();
     await at(p, trial);
     await expect(button(p, /^Your line, 12\./)).toHaveCount(0);
     await expect(button(p, 'Reveal move')).toBeInViewport({ ratio: 1 });
@@ -207,7 +207,7 @@ test.describe('phone trials', () => {
     await expect(button(p, 'Play …exf3')).toBeVisible();
     await auto(p).tap();
     await at(p, after('a3b4', 'e4f3'));
-    await button(p, 'Retry').tap();
+    await button(p, 'Take back').tap();
     // Ask *before* the automatic move. A loaded browser can take more than
     // the reply delay just to deliver the two taps.
     await p.clock.install();

@@ -19,6 +19,8 @@ export const SITE_NAME: Record<RatingSite, string> = { lichess: 'Lichess', chess
 export const ratingName = ({ site, pool }: { site: RatingSite; pool: string }): string => `${SITE_NAME[site]} ${pool.replace('chess_', '').toLowerCase()}`;
 
 export type RatingVerdict = 'up' | 'down' | 'same' | 'early';
+/** What the Coach hears of a verdict. */
+export const RATING = { up: 'Getting better', down: 'Slipped', same: 'No clear change' } as const;
 
 /** One rating of the Player's (a site and time control) over the year up to its last game. */
 export interface RatingStory {

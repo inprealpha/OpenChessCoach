@@ -40,8 +40,6 @@
   .tools, .steps { display: flex; align-items: center; }
   .board-bar :global(button:not([aria-pressed='true'])) { border-color: transparent; }
   .board-bar :global(button) { display: inline-flex; align-items: center; justify-content: center; min-width: var(--tap); min-height: var(--tap); padding: 0 0.4rem; }
-  .board-bar :global(.threat-button .words) { display: none; }
-  .board-bar :global(.threat-button .t-icon) { display: block; }
   .board-bar :global(button[aria-pressed='true']) { padding-inline: 0.6rem; }
   .board-bar :global(button:not([aria-pressed='true']):hover) { background: var(--inset); }
   /* A small board: the colours need what is right of the steps. */

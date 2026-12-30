@@ -11,7 +11,7 @@ class KeptWork {
   now = $state.raw<WorkSoFar | null>();
   /** What stood here last, for the menu until the desktop says: a line that comes later moves the rows below it from under the finger. */
   private last = choiceOf<PlayTopic | ''>('work', TOPICS, '');
-  readonly shown = $derived(this.now ?? (this.now === undefined && this.last ? { topic: this.last, changed: undefined } : null));
+  readonly shown = $derived(this.now ?? (this.now === undefined && this.last ? { topic: this.last, changed: undefined, day: undefined } : null));
   /** How often the Player has said yes or no. What was asked before that comes too late to say what they work on. */
   private said = 0;
   /** Second chances asks once while the app is open: somebody who doesn't answer isn't asked at every position. */

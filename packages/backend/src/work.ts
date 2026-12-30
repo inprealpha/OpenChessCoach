@@ -5,13 +5,14 @@ import { VALUE } from '@chess-coach/shared/coach/explain';
 import { goneSince, named } from '@chess-coach/shared/material-down';
 import { workOn } from '@chess-coach/shared/player-picture';
 import type { PlayTopic, Turn } from '@chess-coach/shared/traits';
-import { PRACTISE, WORK, type LeftPiece, type LostPieces, type WorkIn, type WorkSoFar } from '@chess-coach/shared/work';
+import { PRACTISE, WORK, type DayAtWork, type LeftPiece, type LostPiece, type LostPieces, type WorkIn, type WorkSoFar } from '@chess-coach/shared/work';
 import { all, getMeta, one, setMeta } from './db.ts';
 import { practiceDay } from '@chess-coach/shared/second-chance';
 import { isBadGrade, standing, type MoveGrade } from '@chess-coach/shared/grader';
 import { AppError } from './errors.ts';
 import type { AppContext } from './handlers/index.ts';
 import { dayOf } from './lately.ts';
+import { speedOf } from './game-record.ts';
 import { ownRows, pictureOf, scoreOf, type OwnGame } from './player-picture.ts';
 import { hasOf, quickLooks } from './quick-look.ts';
 import { ENOUGH_TO_SAY, sinceThen, WENT_WRONG, wentWrongIn, type Since } from './since.ts';
@@ -90,14 +91,42 @@ export function workIn(app: AppContext, gameId: number): WorkIn | null {
  */
 export function lostLately(games: readonly { row: OwnGame; turns: readonly (LeftTurn & Pick<Turn, 'before'>)[] }[], except?: number): LostPieces | null {
   const newest = games.slice(0, NEWEST);
-  const lost = newest.filter(({ row }) => row.id !== except).map(({ row, turns }) => leftIn(row, turns.filter((t) => standing(t.before) !== 'losing')).flatMap(({ lost, ...l }) => (lost ? [{ ...l, lost, gameId: row.id, opponent: row.player_side === 'white' ? row.black : row.white }] : [])));
-  const dearest = <T extends LeftPiece>(of: readonly T[]) => [...of].sort((a, b) => VALUE[b.role] - VALUE[a.role]);
+  const lost = newest.filter(({ row }) => row.id !== except).map(({ row, turns }) => lostIn(row, turns.filter(inPlay)));
   // One of each game: twice against the same person reads like one story.
   const biggest = dearest(lost.flatMap((of) => dearest(of).slice(0, 1))).slice(0, NAMED).map(({ role: _role, ...l }) => l);
   return biggest.length ? { of: newest.length, times: lost.flat().length, biggest } : null;
 }
 
 type LeftTurn = Pick<Turn, 'ply' | 'left' | 'reply'>;
+
+const inPlay = (t: Pick<Turn, 'before'>) => standing(t.before) !== 'losing';
+const dearest = <T extends Pick<LeftPiece, 'role'>>(of: readonly T[]) => [...of].sort((a, b) => VALUE[b.role] - VALUE[a.role]);
+
+const lostIn = (row: OwnGame, turns: readonly LeftTurn[]): (LostPiece & Pick<LeftPiece, 'role'>)[] =>
+  leftIn(row, turns).flatMap(({ lost, ...l }) => (lost ? [{ ...l, lost, gameId: row.id, opponent: row.player_side === 'white' ? row.black : row.white }] : []));
+
+/**
+ * How the last day they played went, for whoever works on what can be taken: the other pieces of work come up
+ * too seldom to say something of an evening. Each piece that went counts, or "they took none" would be false; named is
+ * one that went while the game was still open, where there is one.
+ */
+function dayAtWork(app: AppContext, { topic, at }: Kept): DayAtWork | undefined {
+  if (topic !== 'taken') return undefined;
+  const now = app.clock.now().getTime();
+  const since = ownRows(app.db).filter((g) => Date.parse(g.played_at) > Date.parse(at) && speedOf(g) !== 'bullet');
+  const dayOfGame = (g: OwnGame) => practiceDay(Date.parse(g.played_at));
+  const day = since[0] && dayOfGame(since[0]);
+  if (day === undefined || day <= practiceDay(now, -DAYS_BACK)) return undefined;
+  const games = since.filter((g) => dayOfGame(g) === day);
+  const says = { day: day === practiceDay(now) ? 'today' : day === practiceDay(now, -1) ? 'yesterday' : new Date(day).toLocaleDateString('en-GB', { weekday: 'long' }), games: games.length };
+  const looks = quickLooks(app);
+  if (!games.every((g) => looks.has(g.id))) return says;
+  const lost = games.map((g) => ({ all: lostIn(g, looks.get(g.id)!.seen), open: lostIn(g, looks.get(g.id)!.seen.filter(inPlay)) }));
+  const [piece] = [...dearest(lost.flatMap((l) => l.open)), ...dearest(lost.flatMap((l) => l.all))];
+  if (!piece) return { ...says, lost: { in: 0, piece: null } };
+  const { role: _role, ...named } = piece;
+  return { ...says, lost: { in: lost.filter((l) => l.all.length).length, piece: named } };
+}
 
 function played(g: OwnGame, ply: number) {
   const line = playLine(g.start_fen, g.moves.split(' ').slice(0, ply + UNTIL));
@@ -137,7 +166,8 @@ export function workSoFar(app: AppContext): WorkSoFar | null {
   const { topic, at } = kept;
   const since = sinceThen(app, at);
   const clearly = changeIn(topic, since);
-  return { topic, since: `${sinceSays(topic, since)}${newOnesSay(app, topic)}`, ...(clearly ? { changed: CLEARLY[clearly] } : since.looked >= NO_CHANGE ? { stuck: true } : {}) };
+  const day = dayAtWork(app, kept);
+  return { ...(day ? { day } : {}), topic, since: `${sinceSays(topic, since)}${newOnesSay(app, topic)}`, ...(clearly ? { changed: CLEARLY[clearly] } : since.looked >= NO_CHANGE ? { stuck: true } : {}) };
 }
 
 /** How far back a mistake counts as one that came back. */

@@ -168,6 +168,38 @@ describe('in the Review of a game', () => {
     expect(says(queen('Cy'))).toMatchObject({ went: 'left something', moves: [{ move: '3. Qg4' }], before: null });
   });
 
+  it('says of the last day they played whether a piece they left was taken', async () => {
+    const { app, clock, game, queen, knight, nothing, keep } = await played();
+    const day = () => workSoFar(app.app.context)!.day;
+    // A game from before they agreed is none of it.
+    queen('Ann');
+    await keep(TAKEN);
+    expect(day()).toBeUndefined();
+    nothing('Bob', '0-1');
+    expect(day()).toEqual({ day: 'today', games: 1, lost: { in: 0, piece: null } });
+    const bishop = game('e2e4 d7d5 f1a6 b8a6', [[3, 0, 0.3, 2, 'e4d5', 'b8a6']], 'Cy');
+    // Gone too, but in a game that was lost already: it counts, and isn't the one that is named.
+    game('e2e4 d7d5 e4d5 d8d5 d1g4 c8g4', [[5, -0.6, 0.3, 2, 'b1c3', 'c8g4']], 'Dee');
+    expect(day()).toEqual({ day: 'today', games: 3, lost: { in: 2, piece: { gameId: bishop, ply: 3, move: '2. Ba6', lost: 'a bishop', opponent: 'Cy' } } });
+    // No number that would change while they look at it.
+    const newest = knight('Ed');
+    app.app.db.prepare('DELETE FROM game_turns WHERE game_id = ?').run(newest);
+    expect(day()).toEqual({ day: 'today', games: 4 });
+    app.app.db.prepare("INSERT INTO game_turns (game_id, turns, ideas) VALUES (?, '[]', '[]')").run(newest);
+    clock.advance(DAY);
+    expect(day()).toMatchObject({ day: 'yesterday', games: 4, lost: { in: 2 } });
+    nothing('Flo', '1-0');
+    expect(day()).toMatchObject({ day: 'today', games: 1 });
+    clock.advance(2 * DAY);
+    expect(day()!.day).toBe(new Date(clock.now().getTime() - 2 * DAY).toLocaleDateString('en-GB', { weekday: 'long' }));
+    // The same weekday again would be read as the last one.
+    clock.advance(5 * DAY);
+    expect(day()).toBeUndefined();
+    await keep('time');
+    nothing('Gus', '1-0');
+    expect(day()).toBeUndefined();
+  });
+
   it('waits until the game was looked through', async () => {
     const { app, queen, says } = await played();
     const id = queen('Ann');

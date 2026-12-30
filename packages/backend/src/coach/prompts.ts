@@ -216,7 +216,7 @@ const START = `Under your answer can stand one button that takes the Player stra
 Don't mention the button, or where else to find what it opens.`;
 
 /** They can keep it: a plan used to be a paragraph that nothing in the app remembered. */
-const PLAN = `Only when they ask for a plan or to change theirs, or what to do over several days: give its steps as "plan", ${PLAN_STEPS.from} to ${PLAN_STEPS.to} names from the same list in the order to do them, one for each time they sit down. A name may come again. The steps stand under your answer, so don't list them: say in two or three sentences what the plan is for and why it begins where it does. Otherwise "plan" is empty.`;
+const PLAN = `Only when they ask for a plan or to change theirs, or what to do over several days: give its steps as "plan", ${PLAN_STEPS.from} to ${PLAN_STEPS.to} names from the same list in the order to do them, one for each time they sit down. A name may come again. Begin with their own games: "Second chances", or an "Again: …" that fits. Then what is right for somebody of their rating, not too easy for them. The steps stand under your answer, so don't list them: say in two or three sentences what the plan is for and why it begins where it does. Otherwise "plan" is empty.`;
 
 /** Where the move they ask about is taken back: told of the position after it alone, the Coach promised a mate in three that wasn't there yet. */
 function whereItBegins({ move, sideToMove }: Brief, starts: readonly string[]): string {

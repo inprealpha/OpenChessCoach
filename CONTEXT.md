@@ -112,7 +112,7 @@ The one thing the Player agreed to work on, always something to watch in every g
 _Avoid_: Goal, task, streak
 
 **Plan**:
-Two to seven things to do in the app, in order, one for each time the Player sits down, such as “Safe moves”, then “Lesson: Pins”. The Coach makes it when they ask for one, and only the Player keeps it. The step that is next stands on the main menu until the Player drops the plan or keeps another. It has no days, so nobody falls behind. A step is done once the Player has done it, from wherever they began it: a first try in Safe moves or Second chances, a Puzzle, a Lesson to its end, a finished game. They can skip one, and one a day is enough: after that the main menu leads as it does without a plan.
+Two to seven things to do in the app, in order, one for each time the Player sits down, such as “Safe moves”, then “Lesson: Pins”. The Coach makes it when they ask for one, and only the Player keeps it. The step that is next stands on the main menu, after the game they have just played, until the Player drops the plan or keeps another. It has no days, so nobody falls behind. A step is done once the Player has done it, from wherever they began it: a first try in Safe moves or Second chances, a Puzzle, a Lesson to its end, a finished game. They can skip one, and one a day is enough: after that the main menu leads as it does without a plan.
 _Avoid_: Schedule, programme, training plan
 
 **Same decision**:

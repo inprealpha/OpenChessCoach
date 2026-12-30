@@ -244,7 +244,7 @@
   });
 
   /** Named only where the next Lesson leaves the track: two next ones of the same track read as a riddle. */
-  const elsewhere = $derived(nextLesson && nextInTrack && nextLesson.track !== lesson?.track ? nextInTrack : undefined);
+  const elsewhere = $derived(!keptPlan.justDone && nextLesson && nextInTrack && nextLesson.track !== lesson?.track ? nextInTrack : undefined);
 
   /** The Lesson's learning goal and the part's key idea, sent with every Coach call during the Lesson. */
   function lessonFocus(p: LessonPart | undefined = part): Pick<CoachRequest, 'lessonFocus' | 'toFind'> {

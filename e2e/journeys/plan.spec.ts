@@ -105,7 +105,9 @@ test('a Lesson of the plan is continued from the menu, and its end leads back th
   await c.request('lessons.update', { lessonId: lesson.id, step: steps.length - 1, completed: false });
   await c.close();
   await page.goto(app.url);
-  await page.getByRole('region', { name: 'Your plan' }).getByRole('link', { name: 'Continue the Lesson' }).click();
+  const card = page.getByRole('region', { name: 'Your plan' });
+  await expect(card.getByRole('link', { name: `Step 1 of 2 · ${steps.length - 1} of ${steps.length} decisions` })).toBeInViewport({ ratio: 1 });
+  await card.getByRole('link', { name: 'Continue the Lesson' }).click();
   await page.getByRole('button', { name: 'Resume the Lesson' }).click();
   await play(page, steps.at(-1)!.node.main, `${lesson.name} Lesson board`);
   await page.getByRole('button', { name: /^Continue/ }).click();

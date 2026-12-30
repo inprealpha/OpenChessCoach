@@ -578,9 +578,9 @@ for (const [width, height] of [[1280, 800], [390, 844], [320, 568]] as const) {
         await page.getByRole('group', { name: 'Choose a Coach' }).getByRole('radio', { name: /^Coach off/ }).check();
         await expect.poll(async () => (await app.rows<{ key: string; value: string }>('settings')).find((r) => r.key === 'coachProvider')?.value).toBe('"off"');
       }
-      // A queen up, and 4. Qxg7 gives it back.
+      // 2... Qg5 leaves the queen to 3. Qxg5; the game went 3. Nf3 Qxh5.
       await page.goto(`${app.url}/#/games`);
-      await page.getByLabel('PGN', { exact: true }).fill('[White "Alex"]\n[Black "Sam"]\n\n1. e4 e5 2. Qh5 Qg5 3. Qxg5 Nc6 4. Qxg7 Bxg7 0-1');
+      await page.getByLabel('PGN', { exact: true }).fill('[White "Alex"]\n[Black "Sam"]\n\n1. e4 e5 2. Qh5 Qg5 3. Nf3 Qxh5 0-1');
       await page.getByRole('button', { name: 'Import PGN' }).click();
       await page.getByRole('radio', { name: 'White' }).check();
       await page.getByRole('button', { name: 'Import PGN' }).click();

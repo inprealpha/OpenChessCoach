@@ -63,6 +63,16 @@ export interface Repeat {
 /** Twice is chance: of 20 real players, none who had gone wrong only twice did it again in their next hundred games. */
 export const keeps = ({ state, wrong }: Pick<Repeat, 'state' | 'wrong'>): boolean => state === 'again' && wrong > 2;
 
+/** Those worth showing, each opening once: three positions of one opening read as the same thing three times, and one under "What goes well" beside them as a contradiction. */
+export function oneEach(repeats: readonly Repeat[]): Repeat[] {
+  const named = new Set<string>();
+  return [...repeats.filter(keeps), ...repeats.filter((r) => r.state === 'over')].filter(({ opening }) => {
+    const first = !named.has(opening);
+    if (opening) named.add(opening);
+    return first;
+  });
+}
+
 /** A move in one of the Player's games, to look at. */
 export interface Seen {
   gameId: number;

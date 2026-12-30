@@ -98,7 +98,7 @@
       {#if stories && stories.length > 1}
         <ul>
           {#each stories.filter((s) => s !== story) as s (ratingName(s))}
-            <li><button type="button" onclick={() => { chosen = ratingName(s); at = null; }}>{ratingName(s)} {s.now}<span class="muted">{said(s)}</span></button></li>
+            <li><button type="button" onclick={() => { chosen = ratingName(s); at = null; }}>{ratingName(s)} {s.now}{#if s.verdict !== 'early'}<span class="muted">{said(s)}</span>{/if}</button></li>
           {/each}
         </ul>
       {/if}

@@ -167,6 +167,8 @@ test('a game just lost leads the menu, one tap from the move that cost most, als
 test('from a game just lost, the way on is the day’s next position where the menu promised more, and the game’s story is there too', async ({ page, app }) => {
   await page.setViewportSize({ width: 390, height: 664 });
   site.games = [GAMES[1]!];
+  // Quicker than the menu waits for it, or the card keeps what it offered first.
+  site.takes = 500;
   link(app);
   await open(page, app);
   await expect(page.getByRole('navigation', { name: 'Main menu' }).getByRole('region').first().getByRole('link')).toBeVisible({ timeout: 10_000 });

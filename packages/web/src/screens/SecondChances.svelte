@@ -722,7 +722,8 @@
                 <p class="muted">{#if solution.earlier}{@render savedHere()}{:else}{@render ends(!solution.done, answer?.sound)}{/if}</p>
                 {#if playOn}<div class="button-row"><a class="button secondary" href={playOn}>Play on from here</a></div>{/if}
                 {#if left > 0 && !day}<button type="button" class="whole" onclick={nextOne}>Try another move of this game first <Icon name="right" size={15} /></button>{/if}
-                {#if (!gameId || day) && !elsewhere && !lesson && api.state !== 'offline'}<a class="whole" href={gameId ? `#/${wholeGame}` : `#/review/${chance.gameId}?view=score`}>Open the whole game <Icon name="right" size={15} /></a>{/if}
+                <!-- The story of the game just lost is on this device too. -->
+                {#if gameId ? day : !elsewhere && !lesson && api.state !== 'offline'}<a class="whole" href={gameId ? `#/${wholeGame}` : `#/review/${chance.gameId}?view=score`}>Open the whole game <Icon name="right" size={15} /></a>{/if}
               {:else if words === 'wrong' && answer?.move}
                 <div>
                   <p class="lead"><strong>{moveLabel(answer.move.fenBefore, answer.move.san)}</strong> <GradeBadge grade={answer.move.grade} /></p>

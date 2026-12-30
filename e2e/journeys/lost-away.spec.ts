@@ -56,7 +56,7 @@ test('a game lost while the computer sleeps is tried again and reviewed on the p
   await expect(page.getByText('Find a better move for White.')).toBeVisible();
   await play(page, 'h5f3', 'Second chance board');
   await expect(page.getByRole('main')).toContainText(/works|better|Good|Best/i);
-  await page.getByRole('link', { name: /The (whole )?game/ }).first().click();
+  await page.getByRole('link', { name: 'Open the whole game' }).click();
   await expect(page).toHaveURL(/#\/review\/-\d+/);
   await expect(page.getByText('Offline copy · Grades saved')).toBeVisible({ timeout: 60_000 });
 

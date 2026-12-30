@@ -13,10 +13,12 @@
   import Board from './Board.svelte';
   import StepButtons from './StepButtons.svelte';
 
-  let { board, onclose, onanother, here }: {
+  let { board, onclose, onanother, fetching = false, here }: {
     board: TalkBoard; onclose: () => void;
     /** Asks the Coach for the next move to find, once this one is out. Undefined while it can't answer. */
     onanother?: (() => void) | undefined;
+    /** The Coach is looking for it. */
+    fetching?: boolean;
     /** The game whose Review this stands in, and how to go to one of its moves there. */
     here?: { gameId: number; go: (ply: number) => void };
   } = $props();
@@ -61,7 +63,7 @@
       <StepButtons scrolls onfirst={() => stepLine(line, 'first')} onprevious={() => stepLine(line, 'previous')} onnext={() => stepLine(line, 'next')} onlast={() => stepLine(line, 'last')} />
     {/if}
   </div>
-  {#if board.asked && !board.looking}<button type="button" class="another" disabled={!onanother || board.busy} onclick={onanother}>{ANOTHER}</button>{/if}
+  {#if board.asked && !board.looking}<div class="another"><button type="button" disabled={!onanother || board.busy} onclick={onanother}>{fetching ? 'One moment…' : ANOTHER}</button></div>{/if}
 </section>
 
 <style>
@@ -72,8 +74,15 @@
   h3 { flex: 1; margin: 0; font-size: var(--type-16); line-height: 1.24; letter-spacing: var(--space-text); }
   header :is(a, button) { padding: 0; border: 0; background: none; display: inline-flex; align-items: center; min-height: var(--tap); font-size: var(--type-14); font-weight: var(--weight-strong); color: var(--accent); text-decoration: none; }
   header :is(a, button):hover { text-decoration: underline; }
-  .says { margin: 4px 0 10px; font-size: var(--type-15); line-height: 1.4; }
+  /* What comes of a move mostly takes two lines: the buttons under it stay where they are. */
+  .says { min-height: 2lh; margin: 4px 0 8px; font-size: var(--type-15); line-height: 1.4; }
+  /* As in a Review on a phone. What an arrow stands for is said, and a line of its own would come and go above the buttons. */
+  @media (max-width: 820px) {
+    .talk-board :global(.legend) { position: absolute; clip-path: inset(50%); }
+    .talk-board :global(.under) { margin-top: 0; }
+  }
   .steps { display: flex; gap: 8px; }
   .steps > :global(button) { flex: 1; }
-  .another { width: 100%; margin-top: 8px; }
+  .another { margin-top: 8px; }
+  .another button { width: 100%; }
 </style>

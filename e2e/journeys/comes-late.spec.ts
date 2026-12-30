@@ -1,7 +1,7 @@
 // What the desktop says a moment later moves nothing that is already under the Player's finger (everyFrame).
 import type { Locator, Page } from '@playwright/test';
 import { CoachClient } from '../../packages/backend/src/client.ts';
-import { boxOf, expect, test } from '../fixtures/app.ts';
+import { boxOf, expect, play, test } from '../fixtures/app.ts';
 import { everyFrame } from '../fixtures/frames.ts';
 import { lostReview, playedGames } from '../fixtures/played-games.ts';
 
@@ -189,6 +189,84 @@ test.describe('on a phone', { tag: '@browsers' }, () => {
       await page.waitForTimeout(300);
     });
     expect(Math.max(...seen) - Math.min(...seen)).toBeLessThanOrEqual(1);
+  });
+
+  test('the form for an Engine Game opens with who beat the Player last, and says above its button what came of a name', async ({ paired: page, app }) => {
+    app.app.db.prepare(`INSERT INTO games (kind, source, source_id, pgn, start_fen, moves, white, black, player_side, result, opening, played_at, imported_at, date_known)
+      SELECT kind, 'chesscom', 'g2', pgn, start_fen, moves, 'Sam', 'Me', 'black', '1-0', opening, played_at, imported_at, 1 FROM games WHERE id = 1`).run();
+    const start = page.getByRole('button', { name: 'Start the Engine Game' });
+    const sam = page.getByRole('button', { name: 'Sam', exact: true });
+    const places = () => (document.body.ariaBusy ? null : ['button[type=submit]', '.winners button'].map((which) => Math.round(document.querySelector(`.setup ${which}`)?.getBoundingClientRect().top ?? 0)));
+    // From the second time on it is there before the desktop says so again.
+    await page.goto(`${app.url}/#/engine-game`);
+    await expect(sam).toBeVisible();
+    await late(page, 1500, 'games.list', 'play.openings');
+    await page.goto(app.url);
+    await page.reload();
+    const seen = await everyFrame(page, places, async () => {
+      await page.evaluate(() => { location.hash = '#/engine-game'; });
+      await expect(sam).toBeVisible();
+      await page.waitForTimeout(2000);
+    });
+    expect(seen.filter((at) => at?.[0])).toHaveLength(1);
+    expect(seen.at(-1)![1]).toBeGreaterThan(0);
+    // Tests can’t reach chess.com, which it says in two lines.
+    const before = (await boxOf(sam)).y;
+    await sam.click();
+    const says = page.locator('.said');
+    await expect(says).toHaveText(/chess\.com/);
+    expect((await boxOf(says)).y + (await boxOf(says)).height).toBeLessThanOrEqual((await boxOf(start)).y);
+    expect(Math.abs((await boxOf(sam)).y - before)).toBeLessThanOrEqual(20);
+  });
+
+  test('the next position comes on the board that is there, and its buttons stay under the finger', async ({ paired: page, app }) => {
+    await playedGames(app);
+    await page.goto(app.url);
+    await expect.poll(async () => (await app.rows('game_turns')).length, { timeout: 60_000 }).toBeGreaterThan(40);
+    await late(page, 700, 'coach.ask');
+    await page.goto(`${app.url}/#/profile`);
+    await page.reload();
+    const coachs = page.getByRole('region', { name: 'The Coach’s board' });
+    const another = coachs.getByRole('button', { name: 'Another one' });
+    const position = (day: string) => app.coach.script({ kind: 'reply', show: { day, move: '3. Qg4', find: true }, reply: { text: 'What would you play here?' } });
+    const board = () => Math.round(document.querySelector('.talk-board .board')?.getBoundingClientRect().top ?? -1);
+    const buttons = () => Math.round(document.querySelector('.talk-board .steps')!.getBoundingClientRect().top);
+    position('28 August 2025');
+    await page.getByRole('button', { name: 'Forks' }).click();
+    await expect(coachs.locator('.says')).toHaveText('Find White’s move.');
+    // Neither a wrong move, whose answer takes two lines, nor the way back from it moves them.
+    await page.waitForTimeout(500);
+    const tried = await everyFrame(page, buttons, async () => {
+      await play(page, 'd1g4');
+      // Pressed too soon, Playwright scrolls the page to have it at another place.
+      await expect(coachs.getByRole('button', { name: 'Try again' })).toBeEnabled();
+      await coachs.getByRole('button', { name: 'Try again' }).click();
+      await expect(coachs.locator('.says')).toHaveText('Find White’s move.');
+    });
+    expect(tried).toHaveLength(1);
+    // Nor does the line that names the arrow's colour, as it goes with the first step.
+    await coachs.getByRole('button', { name: 'Show the move' }).click();
+    await expect(another).toBeVisible();
+    await expect(coachs.locator('.legend')).toBeAttached();
+    const stepped = await everyFrame(page, buttons, async () => {
+      await coachs.getByRole('button', { name: /^Next/ }).click();
+      await expect(coachs.locator('.legend')).toHaveCount(0);
+    });
+    expect(stepped).toHaveLength(1);
+
+    position('26 August 2025');
+    const stood = await everyFrame(page, board, async () => {
+      await another.click();
+      await expect(coachs.getByRole('button', { name: 'One moment…' })).toBeDisabled();
+      await expect(coachs.getByRole('heading')).toHaveText('Your game of 26 August 2025');
+      await page.waitForTimeout(300);
+    });
+    expect(Math.max(...stood) - Math.min(...stood)).toBeLessThanOrEqual(1);
+    // An answer without a position stands below, so the page goes there.
+    app.coach.script({ kind: 'reply', reply: { text: 'There are no more of these.' } });
+    await coachs.getByRole('button', { name: 'Show the move' }).click();
+    await another.click();
+    await expect(page.getByText('There are no more of these.')).toBeInViewport({ ratio: 1 });
   });
 
   test('with large text the app’s name is not cut off', async ({ paired: page, app }) => {

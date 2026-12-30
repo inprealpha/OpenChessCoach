@@ -36,7 +36,7 @@
   import Diagram from '../score/Diagram.svelte';
   import MoveList from '../components/MoveList.svelte';
   import StepButtons from '../components/StepButtons.svelte';
-  import SomebodyYouKnow from '../components/SomebodyYouKnow.svelte';
+  import SomebodyYouKnow, { lastWinners, type Winner } from '../components/SomebodyYouKnow.svelte';
   import Icon from '../score/Icon.svelte';
   import Mast from '../components/Mast.svelte';
   import VariationBar from '../components/VariationBar.svelte';
@@ -147,15 +147,28 @@
     maiaOnDevice.start();
     return () => maiaOnDevice.stop();
   });
-  /** The openings the Player gets in their own games; kept on the device for when the desktop is away. */
+  /**
+   * What the form shows of the Player's games: the openings they get, and who beat them last. Kept on the device for when the
+   * desktop is away, and so that it stands there from the start: what comes in later pushes the rest from under a finger.
+   */
   let openings = $state.raw<OwnOpening[]>([]);
+  let winners = $state.raw<Winner[]>([]);
+  let filled = $state(false);
   $effect(() => {
-    if (from) return;
-    if (api.state !== 'online') return void store.get<OwnOpening[]>('ownOpenings').then((o) => { if (o) openings = o; });
-    void api.request('play.openings', {}).then((r) => {
-      openings = r.openings;
-      void store.set('ownOpenings', r.openings);
+    if (from || filled) return;
+    void Promise.all([store.get<OwnOpening[]>('ownOpenings'), store.get<Winner[]>('winners')]).then(([o, w]) => {
+      if (filled) return;
+      if (o) openings = o;
+      if (w) winners = w;
+      filled = Boolean(o && w) || api.state === 'offline';
     }, () => undefined);
+  });
+  $effect(() => {
+    if (from || api.state !== 'online') return;
+    void Promise.all([
+      api.request('play.openings', {}).then((r) => { void store.set('ownOpenings', openings = r.openings); }),
+      api.request('games.list', { limit: 30 }).then((r) => { void store.set('winners', winners = lastWinners(r.games)); }),
+    ]).catch(() => undefined).then(() => (filled = true));
   });
   const ownHere = $derived(openings.filter((o) => o.side === side));
   /** The name of the opening to practise with each colour; empty for any. */
@@ -310,7 +323,7 @@
   // Back or Forward to the Engine Game puts back the Player's place once the game on this device is read.
   const contentShown = router.loadsLater();
   $effect(() => {
-    if (loaded) contentShown();
+    if (loaded && (game || from || filled)) contentShown();
   });
 
   async function restore(): Promise<void> {
@@ -1120,7 +1133,7 @@
   <button type="button" role="menuitem" onclick={askNewGame}>New game</button>
   {@render signsItem()}
 {/snippet}
-{#snippet who()}<SomebodyYouKnow bind:found={somebody} bind:side asked={askWho} onfound={(s) => { strength = nearestOpponent(s.rating); picked = true; }} />{/snippet}
+{#snippet who()}<SomebodyYouKnow bind:found={somebody} bind:side asked={askWho} {winners} onfound={(s) => { strength = nearestOpponent(s.rating); picked = true; }} />{/snippet}
 {#snippet signsItem()}<button type="button" role="menuitem" onclick={() => signs.show(() => mast?.focus())}>{SIGNS}</button>{/snippet}
 
 {#snippet hintButton()}

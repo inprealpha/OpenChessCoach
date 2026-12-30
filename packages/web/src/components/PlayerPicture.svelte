@@ -128,21 +128,27 @@
     section?.querySelector('h2')?.focus({ preventScroll: true });
   }
   /** The next move to find, on the same topic. */
-  export const another = () => press(ANOTHER);
+  export const another = () => press(ANOTHER, true);
   export const canAsk = () => api.coachReady && !coach.busy;
+  export const asking = () => coach.busy;
   /** The button goes once it is pressed. */
-  const press = async (question: string) => { await ask(question); await landIfLost(); };
-  const ask = async (typed: string) => {
+  const press = async (question: string, onBoard = false) => { await ask(question, onBoard); await landIfLost(); };
+  /** Asked from the board (`onBoard`), the page stays there: the next position comes in its place. */
+  const ask = async (typed: string, onBoard = false) => {
     const question = typed || suggested;
     const { onScreen } = talkBoard;
     const { fen } = talkBoard.line;
     const answered = coach.ask({ job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question, ...(onScreen ? { board: onScreen } : {}) }, asAsked(question));
     // The answer comes in below: two of three test players lost sight of it.
-    await tick();
-    [...section?.querySelectorAll('.from-player') ?? []].at(-1)?.scrollIntoView({ block: 'start' });
+    const toAnswer = async () => {
+      await tick();
+      [...section?.querySelectorAll('.from-player') ?? []].at(-1)?.scrollIntoView({ block: 'start' });
+    };
+    if (!onBoard) await toAnswer();
     const reply = await answered;
-    if (reply?.board) await put({ position: reply.board, arrows: reply.arrows });
-    else if (reply) talkBoard.draw(reply.arrows, fen);
+    if (reply?.board) return put({ position: reply.board, arrows: reply.arrows });
+    if (reply) talkBoard.draw(reply.arrows, fen);
+    if (onBoard) await toAnswer();
   };
 </script>
 
@@ -205,7 +211,7 @@
     {/if}
     {#if picture.games && api.coach.provider !== 'off'}
       {#if !coach.entries.length}<p class="muted ideas">What do you think costs you most games? Say it, and see if it’s true. Or ask what kind of player you are.</p>{/if}
-      {#if talkBoard.shown && !boardBeside}<TalkBoard board={talkBoard} onclose={closeBoard} onanother={canAsk() ? another : undefined} />{/if}
+      {#if talkBoard.shown && !boardBeside}<TalkBoard board={talkBoard} onclose={closeBoard} onanother={canAsk() ? another : undefined} fetching={coach.busy} />{/if}
       <CoachPanel thread={coach} onwhy={ask} onboard={showAgain} onBoard={talkBoard.shown} placeholder={suggested} aboutPlayer standalone onremembered={() => remembers?.show()} />
       {#if !coach.entries.length && picture.games >= LOOKED_GAMES}
         <div class="topics" role="group" aria-labelledby="topics">

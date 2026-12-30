@@ -21,7 +21,7 @@ import type { Threat } from './threat.ts';
 import type { Screen, UsageSharing } from './usage.ts';
 
 /** Raised whenever a message changes shape, so a client running older code is told to reload. */
-export const PROTOCOL_VERSION = 16;
+export const PROTOCOL_VERSION = 17;
 
 // ---------- Domain types ----------
 
@@ -246,13 +246,6 @@ export interface SecondChances {
   scan: { done: number; total: number; running: boolean; failed: number };
   /** How many different positions the Player has ever tried: the first few come with how it works. */
   everTried: number;
-}
-
-/** A sound move of the Player's where many go wrong, and the wrong move they make most often. */
-export interface HeldMove {
-  ply: number;
-  danger: number;
-  trap: { move: GradedMove; replies: string[]; further: LinePoint };
 }
 
 /** An answer of the opponent's that is a Mistake or Blunder, and what beats it. */
@@ -675,12 +668,6 @@ export interface RequestMap {
   'review.get': { req: { gameId: number }; res: { review: Review | null; beingMade: boolean } };
   /** Why a move of a saved Review fails and why the best move works, as far as the desktop's Engine can show it with no Coach. */
   'review.points': { req: { gameId: number; ply: number }; res: MovePoints & { common?: number; free?: FailedAnswer } };
-  /**
-   * The hardest position the Player held in their own game, where about half of the players at their
-   * level go wrong. The answer comes once Second chances has looked through the game; null
-   * when there is none, in someone else's game, or without Maia-3 on this desktop.
-   */
-  'review.held': { req: { gameId: number }; res: { held: HeldMove | null } };
 
   /**
    * The next second chance: one that has come back, else a new one within the day's share (or any,

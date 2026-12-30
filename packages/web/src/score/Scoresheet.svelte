@@ -39,13 +39,12 @@
   import { isSoundGrade } from '@chess-coach/shared/grader';
   import { gameTimes, timeSays } from '@chess-coach/shared/move-times';
   import { wonButNotWon } from '@chess-coach/shared/overview';
-  import { goWrongWhereHeld, wentWrongToo } from '@chess-coach/shared/how-common';
+  import { wentWrongToo } from '@chess-coach/shared/how-common';
   import CoachWriting from '../components/CoachWriting.svelte';
   import { nextMoment, OVERVIEW, wayThrough } from '../lib/coach-parts.ts';
   import { movePointsStore } from '../lib/move-points.svelte.ts';
-  import { heldMovesStore } from '../lib/held-moves.svelte.ts';
   import { toYou } from '../lib/to-you.ts';
-  import { explainMove, whyTrapFails } from './explain-move.ts';
+  import { explainMove } from './explain-move.ts';
   import { saysOfTaking, whyNotTaken } from './reasons.ts';
   import { hint, replyNote as afterReply } from './trial-note.ts';
   import { consequence } from './consequence.ts';
@@ -54,7 +53,7 @@
 
   let {
     reviewingOwnSide, game, review, line, variation, orientation, boardFen, shownIndex, coach, diagram, conversation, pending, starting, begin, threats,
-    onpick, onstep, ongoto, ontry, onmove, onreply, opponent, oninspect, stored, onreturn, onask, onflip, movable, onutility,
+    onpick, onstep, ongoto, onmove, onreply, opponent, oninspect, stored, onreturn, onask, onflip, movable, onutility,
     questionStep: questions, talking, ontalked, writing, onwrite, opened, way, onall,
     bookmark = $bindable(), expanded = $bindable(false), lineExpanded = $bindable(false), page, onpage, onclose,
   }: {
@@ -66,7 +65,7 @@
     begin?: Snippet;
     threats: ThreatView;
     onpick: (ply: number, before: boolean) => void; onstep: (step: Step) => void; ongoto: (cursor: number) => void;
-    ontry: (path: string[]) => void; onmove: (uci?: string, candidate?: boolean) => void;
+    onmove: (uci?: string, candidate?: boolean) => void;
     onreply: () => void; opponent: AutoReply; onreturn: () => void;
     stored: Variation | undefined; oninspect: (cursor?: number) => void;
     onutility: (e: MouseEvent) => void;
@@ -168,17 +167,6 @@
     movePointsStore.askAhead(review, [...leading, ...rest.filter((ply) => ply > current), ...rest]);
   });
   onDestroy(() => movePointsStore.reading());
-  $effect(() => {
-    if (!reviewingOwnSide || starting || !review.createdAt || api.state !== 'online') return;
-    void heldMovesStore.ask(review);
-  });
-  /** Said once a game, about the hardest move the Player got right. */
-  const held = $derived(reviewingOwnSide ? heldMovesStore.of(review) : undefined);
-  const praise = $derived(held?.ply === current && !reason ? {
-    usual: `${goWrongWhereHeld(held.danger)}, most often with ${held.trap.move.san}.`,
-    why: toYou(whyTrapFails(held.trap, held.trap.further), side),
-    line: [held.trap.move.uci, ...held.trap.replies.slice(0, 1)],
-  } : undefined);
   let trialButton = $state<HTMLButtonElement>();
   let askButton = $state<HTMLButtonElement>();
 
@@ -326,7 +314,6 @@
     }
     if (end && !before) return end;
     if (reason) return reason;
-    if (praise) return `You got this right. ${praise.usual}`;
     if (boardChange) return boardChange;
     // Nothing true to say about the move: the better one can still speak, and otherwise the grade and the chances do.
     if (focus) return toYou(explained?.works ?? '', side);
@@ -339,22 +326,14 @@
   });
 
   /** What stands under the move in the panel, where the better move has its own words below it. */
-  const words = $derived(praise ? `You got this right. ${praise.usual} ${praise.why}` : reason ?? (explained ? '' : openNote));
-
-  // Read here, the position can't be asked as new in Second chances today. One stepped over isn't read.
-  const READING = 1000;
-  $effect(() => {
-    if (!held || !(summarising ? !phone || full : praise && !own)) return;
-    const timer = setTimeout(() => heldMovesStore.read(review), READING);
-    return () => clearTimeout(timer);
-  });
+  const words = $derived(reason ?? (explained ? '' : openNote));
 
   /** What a look at the screen shows beside a move once it is on the board, for a Player who hears it: its grade and the reason. */
   const spoken = $derived.by(() => {
     if (warning) return warning;
     if (unsettled) return '';
     if (own) return ready || stored || opponent.waiting || tried === undefined ? '' : [tried && `${decisionLabel}, ${tried.grade}.`, openNote].filter(Boolean).join(' ');
-    return (moment || praise) && !summarising && !waiting && focus ? `${label}, ${focus.grade}. ${openNote}`.trim() : '';
+    return moment && !summarising && !waiting && focus ? `${label}, ${focus.grade}. ${openNote}`.trim() : '';
   });
 
   function pick(ply: number, pre = true): void {
@@ -376,7 +355,7 @@
   function pickFromSummary(ply: number): void {
     expanded = false;
     toBoard = true;
-    pick(ply, ply === held?.ply || ply === endingMove(review)?.ply || review.moments.some((m) => m.ply === ply));
+    pick(ply, ply === endingMove(review)?.ply || review.moments.some((m) => m.ply === ply));
   }
 
   /** A move of this game that the Coach shows: on a phone the question and the summary it was asked from close first. */
@@ -670,7 +649,7 @@
 
 {#snippet explanation()}
   {#if summarising}
-    <Summary {game} {review} {way} {onall} {moves} {current} {through} withMoves={phone} onpick={pickFromSummary} onwin={win && !current ? findWin : undefined} {held}
+    <Summary {game} {review} {way} {onall} {moves} {current} {through} withMoves={phone} onpick={pickFromSummary} onwin={win && !current ? findWin : undefined}
       writing={writing(OVERVIEW)} onwrite={() => onwrite(OVERVIEW)} />
   {:else if focus && played}
     <section class="words" class:unsettled aria-label="Move comparison">
@@ -682,9 +661,6 @@
         </div>
       {/if}
       {#if words}<p>{@render marked(words)}</p>{/if}
-      {#if praise}
-        <button type="button" class="secondary trap" onclick={() => ontry(praise.line)}>Show it on the board</button>
-      {/if}
       {#if moment}
         <div class="coach-words" aria-live="polite">
           {#if !moment.explanation}<CoachWriting state={writing(moment.ply)} about="this move" onretry={() => onwrite(current)} />{/if}
@@ -1031,9 +1007,6 @@
   .words p { font-size: var(--type-16); line-height: 1.32; font-weight: var(--weight-text); text-wrap: pretty; }
   .words p.more { padding-block: 10px 14px; border-top: 1px solid var(--line); }
   .point + p { padding-bottom: 18px; }
-  .trap { min-height: 40px; margin-block: 8px 16px; }
-  .desktop .trap { margin-top: -6px; }
-  @media (pointer: coarse) { .trap { min-height: 44px; } }
   .words > p:has(+ .coach-words :global(p)) { padding-bottom: 4px; }
   .coach-words:has(:global(p)) { padding-bottom: 14px; }
   .coach-words :global(p) { margin: 0; }

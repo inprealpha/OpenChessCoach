@@ -411,18 +411,16 @@ export function chanceOpened({ db, clock }: AppContext, position: string): void 
 }
 
 /**
- * The Player read in a game's Review what they should have played, or that they got a hard move
- * right (`review.held`): finding it today would prove nothing, so the position waits until tomorrow,
- * like one they asked to be shown here.
+ * The Player read in a game's Review what they should have played: finding it today would prove nothing,
+ * so the position waits until tomorrow, like one they asked to be shown here.
  */
 export function chanceSeen({ db, clock, broadcast }: AppContext, { gameId, ply, at }: RequestMap['chances.seen']['req']): void {
   checkTime(at);
   const game = getGame(db, gameId);
   const move = getReview(db, gameId)?.moves[ply - 1];
-  if (!move || move.side !== game.playerSide || !isOwn(getProfile(db), game)) return;
+  if (!move || move.side !== game.playerSide || !isBadGrade(move.grade) || !isOwn(getProfile(db), game)) return;
   const position = positionKey(move.fenBefore);
   const rows = all<Row>(db, ROWS('c.position = ?'), position);
-  if (!isBadGrade(move.grade) && !rows.some((r) => r.game_id === gameId && r.ply === ply && heldIn(r))) return;
   const held = isHeld(rows);
   const when = Math.min(at ?? Infinity, clock.now().getTime());
   const tries = (triesOf(db).get(position) ?? []).filter((t) => t.at <= when);
@@ -750,11 +748,6 @@ export async function gradeSoon(app: AppContext, gameId: number, whose: Whose = 
 export async function lookThrough(app: AppContext, gameId: number): Promise<void> {
   scanSoon(app, [gameId], true);
   await lookingAt(app).now.get(gameId);
-}
-
-/** The sound moves of a game that Second chances kept as held, the most dangerous first. */
-export function heldMoves(db: Db, gameId: number): KnownMistake[] {
-  return all<Row>(db, ROWS('c.game_id = ?'), gameId).map(mistakeIn).filter((m) => m.held).sort((a, b) => b.held!.danger - a.held!.danger);
 }
 
 /** Positions that wait for the Player before other work goes first: a try takes them about as long as the desktop needs to find one. */

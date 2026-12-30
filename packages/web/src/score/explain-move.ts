@@ -4,7 +4,7 @@ import type { GradedMove } from '@chess-coach/shared/analysis';
 import { outcomeOf, playUci, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
 import { isSoundGrade, winningChances } from '@chess-coach/shared/grader';
 import { goesAnyway } from '@chess-coach/shared/material-down';
-import type { AnsweredMove, SecondChanceAnswer } from '@chess-coach/shared/protocol';
+import type { SecondChanceAnswer } from '@chess-coach/shared/protocol';
 import { pawnIn, repliesTo, savedPoints, type LinePoint, type MovePoints } from '@chess-coach/shared/second-chance-why';
 import { whyTryFails } from '../lib/wrong-try.ts';
 import { chanceMissed, comesLater, goesToo, whyRight, whyWrong, withoutKept, type Reasons } from './reasons.ts';
@@ -36,11 +36,6 @@ export function explainMove(moves: readonly GradedMove[], ply: number, points?: 
   const goes = goesAnyway(m.side, m.fenBefore, [m.uci, ...replies], best.pv);
   const does = withoutKept(whyRight(m.fenBefore, best.uci, best.pv.slice(1), best.score, sound, { uci: m.uci, replies }).why, goes);
   return { fails: [...why, goesToo(m, goes, best.san, why) ?? ''].join(' ').trim(), works: [...notTwice(m, replies, why, does), comesLater(m, best.pv) ?? ''].join(' ').trim() };
-}
-
-/** Why the wrong move most players make fails; empty where nothing shows it, and then the Review doesn't bring it up. */
-export function whyTrapFails({ move, replies }: AnsweredMove, further: LinePoint): string {
-  return whyItFails(move, replies, chanceMissed(move), further, 'named').why.join(' ');
 }
 
 /**

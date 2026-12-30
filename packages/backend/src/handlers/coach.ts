@@ -16,7 +16,7 @@ import { aboutMove, everythingAbout, ownRow, ownRows, withGame, type OwnGame } f
 import { findGames, localDay } from '../find-games.ts';
 import { findMoves } from '../find-moves.ts';
 import { findGame } from '../games.ts';
-import { gamesNamed } from '../games-named.ts';
+import { gamesNamed, wasPlayed } from '../games-named.ts';
 import { beingExplained, withReviewScores } from '../reviews.ts';
 import { historyFromSans, peopleFrom } from '../tempting-moves/ask.ts';
 import { knownPlayerMaiaRating } from '../tempting-moves/rating.ts';
@@ -192,6 +192,7 @@ export const coachHandlers: HandlerMap<'coach.ask' | 'coach.prepare' | 'coach.ca
         ...(ask.lately ? { games: gamesFor(app, keptBackFor(app, req), (status) => delta('', status), signal) } : {}),
         signal, engine: app.desktopEngine, onStatus: (status) => delta('', status), onChecked: (lines) => delta('', '', lines),
         ...(people ? { people } : {}),
+        wasPlayed: (named) => wasPlayed(app, named),
       };
       const explained = beingExplained(app.db, req.gameId, ask);
       if (explained) {

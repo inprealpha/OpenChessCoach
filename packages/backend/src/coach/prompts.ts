@@ -197,7 +197,7 @@ Name no move they didn't play, except a better one from here.`;
 export const WHAT_KIND = 'If they asked what kind of player they are, tell them the two or three of these that say most about how they play.';
 
 /** For the board beside a conversation about the Player's own chess. */
-const BOARD = `There is a board beside your answer. Put a position on it with show_board when the Player wants to see something, asks about one position or an opening's moves, wants to be quizzed, wants to try a position themselves or asks how to play a kind of position, such as when nothing is hanging. An answer about many games, their clock or their rating needs none.
+const BOARD = `There is a board beside your answer. Put a position on it with show_board when the Player wants to see something, be quizzed or try a position, or asks about one position, an opening's moves or what to do when nothing hangs. Answers about many games, the clock or ratings need none.
 What the tool says about the position is right. Name and judge moves only as it does, or ask it more with ask_engine: don't work out the chess yourself.`;
 
 /** What goes with a position on the board. The tool says it, so that only an answer with a board hears it. */

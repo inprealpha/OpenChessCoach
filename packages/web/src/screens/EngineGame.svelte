@@ -83,6 +83,8 @@
   let { from, asked }: { from?: PlayOnFrom | undefined; /** The Player's own opening that the form begins with. */ asked?: { name: string; side: Side } | undefined } = $props();
   /** They came here to play somebody they know. */
   const askWho = untrack(() => router.route.query.somebody === '1');
+  /** They pressed "Win a game that got away" somewhere else: it takes them to that game, not to a page with the same words on it. */
+  const winNext = untrack(() => router.route.query['got-away'] === '1');
 
   const slot = currentSlot();
   let closed = false;
@@ -182,7 +184,11 @@
     void Promise.all([
       api.request('play.openings', {}).then((r) => { void store.set('ownOpenings', openings = r.openings); }),
       api.request('games.list', { limit: 30 }).then((r) => { void store.set('winners', winners = lastWinners(r.games)); }),
-      api.request('play.letGo', {}).then((r) => { void store.set('letGo', gotAway = r); }),
+      api.request('play.letGo', {}).then((r) => {
+        void store.set('letGo', gotAway = r);
+        const [first] = r.games;
+        if (winNext && first && !closed) router.replace(winItLink(first).slice('#/'.length));
+      }),
     ]).catch(() => undefined).then(() => (filled = true));
   });
   /** The next to win after all. At the end of one that is the same again until it is won, then another. */

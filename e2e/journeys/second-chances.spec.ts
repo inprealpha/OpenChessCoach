@@ -685,6 +685,9 @@ test('won after all, a game that got away leads on to the next', async ({ paired
     games.push(game.id);
   }
   await expect.poll(async () => (await desktop.request('play.letGo', {})).all).toBe(2);
+  // The button under the goal and under the Coach's words leads to the game itself.
+  await page.goto(`${app.url}/#/engine-game?got-away=1`);
+  await expect(page.getByText(/^Your game against (Sam|Kim) got away\. Now win it\.$/)).toBeVisible();
   // One move from mate, by a link like the app's own.
   await page.goto(`${app.url}/#/engine-game?${new URLSearchParams({ side: 'white', moves: 'e2e4 e7e5 d1h5 b8c6 f1c4 g8f6', against: 'Sam', game: String(games[0]) }).toString()}`);
   await page.getByRole('button', { name: 'Play on' }).click();

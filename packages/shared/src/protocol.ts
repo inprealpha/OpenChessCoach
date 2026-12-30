@@ -21,7 +21,7 @@ import type { Threat } from './threat.ts';
 import type { Screen, UsageSharing } from './usage.ts';
 
 /** Raised whenever a message changes shape, so a client running older code is told to reload. */
-export const PROTOCOL_VERSION = 17;
+export const PROTOCOL_VERSION = 18;
 
 // ---------- Domain types ----------
 
@@ -195,6 +195,8 @@ export interface SecondChance {
   tried: number;
   /** After a move that is refuted, the Player plays the opponent's best answer before they read why. */
   asksReply: boolean;
+  /** When they played it, for an Engine Game: "Engine (about 1600)" alone was read as somebody else's. */
+  playedHere?: string;
   /** From other people's games, for players of about this rating; `gameId` is negative, one for each, and there is no opponent. */
   level?: number;
   /** The id of the Lesson in which the Player missed it; there is no game and no opponent. */
@@ -297,6 +299,8 @@ export interface SecondChanceAnswer {
     bestFurther: SoundPoint;
     /** It won't come back (see `schedule`). */
     done: boolean;
+    /** The Player tried it on an earlier day: how many days ago last, and whether they found a move that works then. */
+    earlier?: { days: number; found: boolean };
   } | null;
 }
 

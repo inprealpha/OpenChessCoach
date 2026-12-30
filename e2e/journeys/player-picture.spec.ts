@@ -30,7 +30,7 @@ for (const width of [1280, 390, 320]) {
     await expect(region.getByText('You went wrong in this position 2 times, each time with 2… g6. You haven’t in the 4 times since.')).toBeVisible();
     await expect(region.getByRole('heading', { level: 3, name: /^What/ })).toHaveText(['What to work on', 'What goes wrong', 'What goes well']);
     // What to do comes first, and why second.
-    await expect(region.getByText('Before each move: what can they take?', { exact: true })).toBeVisible();
+    await expect(region.getByText('They moved: what can they take, now and after your move?', { exact: true })).toBeVisible();
     // The pieces themselves, each at its move, and no percentage.
     await expect(region.getByText(/left and lost/)).toHaveText(/^The biggest pieces you left and lost in your newest \d+ games: a queen with 3\. Qg4 against /);
     await expect(region.getByText(/% of all that/)).toHaveCount(0);
@@ -622,8 +622,8 @@ for (const width of [1280, 390]) {
     await page.goto(`${app.url}/#/profile`);
     const region = section(page);
     await expect(region.getByRole('heading', { name: 'Your best moves' })).toBeVisible({ timeout: 60_000 });
-    await expect(region.getByText('Each was clearly the best move, and few players at your level find it.')).toBeVisible();
-    await expect(region.getByRole('listitem').filter({ hasText: '10. Nxe4' })).toHaveText(/^10\. Nxe4\s+against Them, 12 Jan$/);
+    await expect(region.getByText('Each was clearly the best move, and few players at your level find it:')).toBeVisible();
+    await expect(region.getByRole('link', { name: '12 Jan, 10. Nxe4', exact: true })).toBeVisible();
     expect(await app.rows('coach_calls')).toEqual([]);
     await region.getByRole('textbox', { name: 'Your question' }).fill('What is the best move I ever played?');
     await region.getByRole('button', { name: 'Ask the Coach' }).click();

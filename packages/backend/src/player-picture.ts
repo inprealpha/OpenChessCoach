@@ -10,7 +10,7 @@ import { ideaOf } from '@chess-coach/shared/ideas';
 import { alikeFor, sameAnswer, type Faced } from '@chess-coach/shared/same-decision';
 import { isDecided } from '@chess-coach/shared/key-moments';
 import { CHANCES, gamesBehind, missedIn, missedToo, LAST_LOSSES, nextLevel, onTimeSays, playingOn, wentWrong, type LookedGame, type PlayedGame, type PlayRecord, type PlayTopic } from '@chess-coach/shared/traits';
-import { forksIn, ideaLine, ideaRecords, pictureLines, repeatSays, repeatState, traitsOf, type BestMove, type PlayerPicture, type Repeat, type Seen, type Visit } from '@chess-coach/shared/player-picture';
+import { forksIn, ideaLine, ideaRecords, pictureLines, repeatSays, repeatState, traitsOf, type PlayerPicture, type Repeat, type Seen, type Visit } from '@chess-coach/shared/player-picture';
 import type { GameDetail, GameSource } from '@chess-coach/shared/protocol';
 import { gameTimes, hurry, isQuick, PLENTY, ranOut, timeControl, type ClockRecord, type PlayerClock } from '@chess-coach/shared/move-times';
 import { couldBeSaved, resignedOrMated } from '@chess-coach/shared/resigning';
@@ -249,14 +249,14 @@ const lastSeen = (behind: readonly { game: { row: Row }; ply?: number }[]): Seen
 const BEST = 5;
 
 /** The hardest moves the Player found, one of each game. In a position that came up before they may have known the move. */
-function bestMoves(looked: readonly Looked[]): BestMove[] {
+function bestMoves(looked: readonly Looked[]): Seen[] {
   const met = (g: Looked, ply: number) => {
     const position = positionsIn(g.row).get(ply);
     return !!position && looked.some(({ row }) => row !== g.row && positionsIn(row).get(ply) === position);
   };
   return looked.flatMap((g) => g.hard.filter(({ ply }) => !met(g, ply)).sort((a, b) => a.share - b.share).slice(0, 1).map((h) => ({ ...h, g })))
     .sort((a, b) => a.share - b.share).slice(0, BEST)
-    .map(({ g, ply }) => ({ ...lastSeen([{ game: g, ply }])[0]!, opponent: g.row.player_side === 'white' ? g.row.black : g.row.white }));
+    .flatMap(({ g, ply }) => lastSeen([{ game: g, ply }]));
 }
 
 /** Starts the Engine on the games it hasn't looked through. The main menu asks only this: the whole picture kept its card waiting. */

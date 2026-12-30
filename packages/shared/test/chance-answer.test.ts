@@ -92,6 +92,32 @@ it('knows a wrong move that failed on an earlier day, and whether a better one w
   expect(answerTo(mistake, alreadyGraded(mistake, 'h1h8'), [right(day(26))], day(27), NO_REASONS).answer).not.toHaveProperty('before');
 });
 
+it('ties a position that is over to the last earlier day it was here, and whether they found it then', () => {
+  const day = (d: number, minute = 0) => new Date(2026, 11, d, 20, minute).getTime();
+  const wrong = (at: number, first = true) => ({ at, uci: 'c1c2', first, sound: false });
+  const right = (at: number, first = false) => ({ at, uci: 'h1h8', first, sound: true });
+  const shown = (at: number, first = false) => ({ at, uci: null, first, sound: false, shown: true });
+  type Tries = Parameters<typeof answerTo>[2];
+  const over = (how: 'found' | 'shown', tries: Tries, at = day(27, 30)) => answerTo(mistake, how === 'found' ? alreadyGraded(mistake, 'h1h8') : null, tries, at, NO_REASONS).answer.solution!.earlier;
+  expect(over('found', [])).toBeUndefined();
+  // Tonight alone is no earlier day.
+  expect(over('found', [wrong(day(27))])).toBeUndefined();
+  expect(over('found', [wrong(day(23)), shown(day(23, 1))])).toEqual({ days: 4, found: false });
+  expect(over('found', [wrong(day(23)), right(day(23, 1)), wrong(day(27))])).toEqual({ days: 4, found: true });
+  expect(over('shown', [right(day(24), true), wrong(day(27))])).toEqual({ days: 3, found: true });
+  // Read in the game's Review, they never tried it, and the day before that they did.
+  expect(over('found', [shown(day(26))])).toBeUndefined();
+  expect(over('found', [right(day(24), true), shown(day(26))])).toEqual({ days: 3, found: true });
+  expect(over('found', [wrong(day(26))])).toEqual({ days: 1, found: false });
+  // The last day counts, and an evening goes on after midnight.
+  expect(over('found', [wrong(day(20)), shown(day(20, 1)), right(day(23), true)])).toEqual({ days: 4, found: true });
+  expect(over('found', [wrong(day(26)), shown(new Date(2026, 11, 27, 1).getTime())])).toEqual({ days: 1, found: false });
+  // Shown a minute ago and played then: they didn't find it.
+  expect(over('found', [shown(day(23), true), wrong(day(27)), shown(day(27, 1))])).toBeUndefined();
+  // While it is still open nothing of this is said.
+  expect(answerTo(mistake, { move: mistake, replies: mistake.replies }, [shown(day(23))], day(27), NO_REASONS).answer.solution).toBeNull();
+});
+
 it('finds the capture that looks free after the best move and isn’t, and searches for nothing else', async () => {
   const best = (fenBefore: string, pv: string[]): KnownMistake => ({ ...mistake, side: 'black', fenBefore, candidates: [{ uci: pv[0]!, san: playUci(fenBefore, pv[0]!)!.san, score: { cp: 300 }, pv }] });
   const analyse = (lines: Record<string, Analysis['lines']>) => vi.fn((fen: string) => Promise.resolve({ fen, depth: 16, lines: lines[fen.split(' ')[1]!]! }));

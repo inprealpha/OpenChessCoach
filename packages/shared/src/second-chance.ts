@@ -4,6 +4,7 @@
 import type { Candidate, GradedMove } from './analysis.ts';
 import type { KnownMistake } from './chance-answer.ts';
 import { playLine, uciToSan, type PlayedMove, type Side } from './chess.ts';
+import { loosePieces, priceOf, readLine, VALUE } from './coach/explain.ts';
 import { GRADE_THRESHOLDS, gradeMove, isBadGrade, isSoundGrade } from './grader.ts';
 import { tells } from './kept-back.ts';
 import { isDecided, soundOptions } from './key-moments.ts';
@@ -110,6 +111,16 @@ export function hasAnswerToFind(fen: string, replies: readonly Pick<Candidate, '
   return playLine(fen, best.pv.slice(0, ANSWER_AND_NEXT)).some(({ san }, i) => i !== 1 && /[x+#=]/.test(san));
 }
 
+/**
+ * Whether `reply` takes a piece that was left, for more than the move itself had taken. "What can they take?" before an even
+ * trade sounded as if something had been lost, and where the answer leads to mate the pawn it takes on the way isn't the point.
+ */
+export function takesWhatIsLeft({ fenBefore, uci, fenAfter, playedScore: { mate = 0 } }: Pick<GradedMove, 'fenBefore' | 'uci' | 'fenAfter' | 'playedScore'>, reply: string): boolean {
+  const left = loosePieces(fenAfter).find(({ piece }) => piece.square === reply.slice(2, 4));
+  const took = readLine(fenBefore, [uci])[0]?.captured;
+  return mate >= 0 && left !== undefined && priceOf(left) > (took ? VALUE[took] : 0);
+}
+
 /** One answer to a position. Only the first of a sitting says whether the Player knew it. */
 export interface Try {
   at: number;
@@ -147,6 +158,16 @@ export function failedBefore(tries: readonly (Try & { uci: string | null })[], u
   if (at < 0) return undefined;
   const end = tries.slice(at + 1).find((t) => t.sound || t.shown);
   return { days: daysUntil(now, tries[at]!.at), found: !!end?.sound && practiceDay(end.at) === practiceDay(tries[at]!.at) };
+}
+
+/** The last earlier day on which the Player tried a position that is over now: see `SecondChanceAnswer.solution`. To read about it was no try. */
+export function lastHere(tries: readonly Try[], now: number): { days: number; found: boolean } | undefined {
+  const start = practiceDay(now);
+  const last = tries.findLast((t) => t.first && t.at < start);
+  // Over before this try: nothing about today is news.
+  if (!last || tries.some((t) => t.at >= start && (t.sound || t.shown))) return undefined;
+  const end = tries.find((t) => (t.sound || t.shown) && practiceDay(t.at) === practiceDay(last.at));
+  return { days: daysUntil(now, last.at), found: !!end?.sound };
 }
 
 /**

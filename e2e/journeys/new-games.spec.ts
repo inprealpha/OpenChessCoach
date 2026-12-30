@@ -3,7 +3,8 @@
 import { setTimeout as wait } from 'node:timers/promises';
 import type { Page } from '@playwright/test';
 import { updateProfile } from '../../packages/backend/src/profile.ts';
-import { engineGate, expect, resign, test, type AppFixture } from '../fixtures/app.ts';
+import { engineGate, expect, fenOf, resign, test, type AppFixture } from '../fixtures/app.ts';
+import { answerTo, tryMove } from '../fixtures/second-chances.ts';
 
 const NOW = Date.parse('2026-01-01T12:00:00Z');
 const HOUR = 3_600_000;
@@ -159,8 +160,37 @@ test('a game just lost leads the menu, one tap from the move that cost most, als
   await expect(page.getByText('marta_k · move 4')).toBeVisible();
   await page.goBack();
   await page.getByRole('link', { name: 'Choose your move' }).click();
-  await expect(page).toHaveURL(/#\/second-chances\?game=\d+&position=/);
+  await expect(page).toHaveURL(/#\/second-chances\?(game=\d+&)?position=/);
   await expect(page.getByText('marta_k · move 4')).toBeVisible();
+});
+
+test('from a game just lost, the way on is the day’s next position where the menu promised more, and the game’s story is there too', async ({ page, app }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  site.games = [GAMES[1]!];
+  // Quicker than the menu waits for it, or the card keeps what it offered first.
+  site.takes = 500;
+  link(app);
+  await open(page, app);
+  await expect(page.getByRole('navigation', { name: 'Main menu' }).getByRole('region').first().getByRole('link')).toBeVisible({ timeout: 10_000 });
+  site.games.push({ ...LATER, at: NOW - 3 * HOUR }, { ...GAMES[0]!, at: NOW - HOUR });
+  await (await leaveFor20Minutes(page, app))('visible');
+  const row = page.getByRole('link', { name: /^Second chances/ });
+  await expect(page.getByRole('region', { name: 'Second chance' })).toContainText('You lost to marta_k');
+  await expect(row).toContainText(/This one and [1-4] more, then done for today\./);
+  await page.getByRole('link', { name: 'Choose your move' }).click();
+  await expect(page.getByText('marta_k · move 4')).toBeVisible();
+  const lost = await fenOf(page);
+  await tryMove(page, (await answerTo(app, lost)).candidates[0]!.uci);
+  await expect(page.getByRole('button', { name: 'Next position' })).toBeInViewport({ ratio: 1 });
+
+  // The story of the game, and Back from there leads on, not to the same position.
+  const story = page.getByRole('link', { name: 'Open the whole game' });
+  await expect(story).toHaveAttribute('href', /start=1&ply=0&tried=\d+$/);
+  await story.click();
+  await expect(page.getByRole('heading', { name: 'Game summary' })).toBeVisible({ timeout: 30_000 });
+  await page.goBack();
+  await expect.poll(() => fenOf(page)).not.toBe(lost);
+  await expect(page.getByText('marta_k · move 4')).toHaveCount(0);
 });
 
 test('a game that chess.com doesn’t show yet: the menu says so, and pasting it is one tap away', async ({ page, app }) => {

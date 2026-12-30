@@ -130,7 +130,7 @@ it('tells the Coach each of the Player’s ratings by name, and which kinds of g
   await lookIdle(app.app.context);
   await c.request('coach.ask', { job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question: 'Is my blitz rating improving?' });
   expect(app.coach.lastBrief?.player?.slice(0, 4)).toEqual([
-    expect.stringMatching(/^What to work on: Before each move: what can they take\? In 12 games you left a piece or pawn to be taken 0 times/),
+    expect.stringMatching(/^What to work on: They moved: what can they take, now and after your move\? In 12 games you left a piece or pawn to be taken 0 times/),
     'Rating, Lichess rapid: 1500 now, after 8 rated games in the past year. Too early to say whether it is getting better.',
     'Rating, Lichess blitz: 1210 now, after 4 rated games in the past year. Too early to say whether it is getting better.',
     "Counted in the Player's last 12 games (8 Lichess rapid, 4 Lichess blitz).",
@@ -328,7 +328,7 @@ it('gives the Coach the whole picture, and no position, for a question about the
   expect(reply).toMatchObject({ arrows: [], engineQuestions: 0 });
   const brief = app.coach.lastBrief!;
   expect(brief).toMatchObject({ job: 'about-player', question: 'What should I work on?', candidates: [] });
-  expect(brief.player!.slice(0, 2)).toEqual([expect.stringMatching(/^What to work on: Before each move: what can they take\? In 12 games you left a piece or pawn to be taken 0 times/), "Counted in the Player's last 12 games."]);
+  expect(brief.player!.slice(0, 2)).toEqual([expect.stringMatching(/^What to work on: They moved: what can they take, now and after your move\? In 12 games you left a piece or pawn to be taken 0 times/), "Counted in the Player's last 12 games."]);
   await expect(ask()).rejects.toThrow('There is no question.');
 });
 
@@ -371,7 +371,7 @@ it('keeps the hard moves the Player found, once Maia-3 is here, and tells the Co
   expect(await look()).toEqual([]);
   expect(rows(app, 'SELECT hard_finds FROM game_turns')).toEqual([{ hard_finds: null }]);
   arrive();
-  expect(await look()).toMatchObject([{ ply: 19, move: '10. Nxe4', opponent: 'Them' }]);
+  expect(await look()).toMatchObject([{ ply: 19, move: '10. Nxe4' }]);
   expect((await c.request('play.picture', {})).looking).toBeNull();
   await c.request('coach.ask', { job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question: 'What is the best move I ever played?' });
   expect(app.coach.lastBrief?.player?.join('\n')).toContain('10. Nxe4 on 1 January 2026.');

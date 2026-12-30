@@ -38,9 +38,9 @@ export interface Saved {
    * Live Coaching's takeback offer on the last move, while the Player has not yet answered it.
    * `better` is the move they missed, kept back until they press Show me (`shown`) or carry on.
    * `asks` holds the comment back while the Player looks for the opponent's best answer:
-   * `found` is what is said instead of `comment` when they find it.
+   * `found` is what is said instead of `comment` when they find it. `takes`: they work on “what can they take?”, and it takes what they left.
    */
-  offer?: { san: string; grade: MoveGrade; reply?: string; comment?: string; better?: BetterMove; shown?: true; asks?: { found: string } };
+  offer?: { san: string; grade: MoveGrade; reply?: string; comment?: string; better?: BetterMove; shown?: true; asks?: { found: string; takes?: true } };
   /** The Blunders after which the Player was asked for the opponent's best answer, each with why it fails: the same move again gets the same reason. And every move taken back. */
   looks?: (BlunderLook & { grade?: MoveGrade; reason?: string })[];
   startedAt: string;

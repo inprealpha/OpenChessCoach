@@ -161,7 +161,9 @@ for (const width of [1280, 390, 320]) {
     const back = await answerTo(app, await fenOf(page));
     await expect(page.getByText('You have tried this one before.')).toBeVisible();
     await tryMove(page, back.candidates[0]!.uci);
-    await expect(page.getByText('This one will be back another day, to see if you still find it.')).toBeVisible();
+    // What ties the two evenings together is in view, in place of when it comes back.
+    await expect(page.getByText(/^(Yesterday you didn’t find this one\. Now you did|You found this one yesterday too)\.$/)).toBeInViewport({ ratio: 1 });
+    await expect(page.getByText(/^This one will be back/)).toHaveCount(0);
   });
 }
 
@@ -921,7 +923,9 @@ test('how it works is said on the first five positions only', async ({ paired: p
   for (const line of how) await expect(line).toHaveCount(0);
   // The game goes on as before.
   await tryMove(page, (await answerTo(app, await fenOf(page))).uci);
-  await expect(page.getByRole('button', { name: 'Show me' })).toBeInViewport();
+  await page.getByRole('button', { name: 'Show me' }).click();
+  await expect(page.getByText(/was the move\./)).toBeVisible();
+  await expect(page.getByText(/will be back another day/)).toHaveCount(0);
 });
 
 test('found on a later day, a position doesn’t ask again what the Player thought in the game', async ({ paired: page, app }) => {
@@ -946,14 +950,14 @@ test('missed on three days, a position is let go, and the screen says so', async
   await page.goto(`${app.url}/#/second-chances`);
   await page.reload();
   const start = await fenOf(page);
-  for (const [day, said] of ['This one will be back another day.', 'This one will be back another day.', 'It won’t come back.'].entries()) {
+  for (const [day, said] of ['This one will be back another day.', 'You didn’t find this one yesterday either.', 'You didn’t find this one yesterday either. It won’t come back.'].entries()) {
     if (day) app.clock.advance(DAY);
     // The new one of the day would come first.
     await page.goto(`${app.url}/#/second-chances?position=${encodeURIComponent(positionKey(start))}`);
     await page.reload();
     await expect.poll(() => fenOf(page)).toBe(start);
     await giveUp(page, app);
-    await expect(page.getByText(said)).toBeVisible();
+    await expect(page.getByText(said, { exact: true })).toBeVisible();
   }
   app.clock.advance(30 * DAY);
   await page.goto(`${app.url}/#/second-chances`);
@@ -1206,7 +1210,8 @@ test('away for days, a position still comes back when it is due', async ({ paire
   // Known here too: this device keeps the tries.
   await expect(page.getByText('You played this in the game and yesterday too.')).toBeVisible();
   await page.getByRole('button', { name: 'Show me' }).click();
-  await expect(page.getByText('This one will be back another day.')).toBeVisible();
+  await expect(page.getByText('You didn’t find this one yesterday either.')).toBeVisible();
+  await expect(page.getByText('Saved on this device until your desktop is back.')).toBeVisible();
 
   const back = await startVerifyInstance({ dataDir: app.dataDir, port });
   back.clock.advance(DAY + 3_600_000);
@@ -1535,7 +1540,8 @@ test.describe('Safe moves: other people’s positions', () => {
         await expect(page.getByText(`${best} works.`)).toBeInViewport();
         if (held) await expect(page.getByText(`${goWrongElsewhere(held.danger, 1600)}, most often with ${playUci(start, held.trap.move.uci)!.san}.`)).toBeVisible();
         else await expect(page.getByText('No trap here: players rated about 1600 usually play a move that works.')).toBeVisible();
-        await expect(page.getByText(held && !seen.trap ? 'This one will be back another day, to see if you still find it.' : 'It won’t come back.')).toBeVisible();
+        // How it works, so on the first five only.
+        if (seen.trap + seen.none < 5) await expect(page.getByText(held && !seen.trap ? 'This one will be back another day, to see if you still find it.' : 'It won’t come back.')).toBeVisible();
         await expect(page.getByText(/in the game/)).toHaveCount(0);
         await expect(page.getByRole('link', { name: 'Open the whole game' })).toHaveCount(0);
         seen[held ? 'trap' : 'none']++;

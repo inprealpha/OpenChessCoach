@@ -378,7 +378,8 @@
           <a class="button" href={gameAt({ gameId: won.id, ply: 0 })}>See how you won <Icon name="arrow" /></a>
         {:else if offered}
           <p class="name" class:long={offered.opponent.length > 12 || !!offered.standsFor}>{offered.lesson ? 'Missed in a Lesson' : offered.standsFor ? 'From somebody else’s game' : `${loss ? 'You lost to' : 'Your game against'} ${offered.opponent}`}</p>
-          <a class="button" href={chanceLink(offered.position, loss ? offered.gameId : undefined)}>Choose your move <Icon name="arrow" /></a>
+          <!-- Where the row below promises more after this one, the way on leads to them, and otherwise to the game's story. -->
+          <a class="button" href={chanceLink(offered.position, loss && (today <= 1 || counting) ? offered.gameId : undefined)}>Choose your move <Icon name="arrow" /></a>
         {:else if playNext}
           <p class="name">Done for today</p>
           <a class="button" href="#/engine-game">Play a game <Icon name="arrow" /></a>

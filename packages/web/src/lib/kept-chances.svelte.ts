@@ -7,7 +7,7 @@ import { alreadyGraded, answerTo, expecting, gradeTried, mistakeFor, NO_REASONS,
 import { playUci } from '@chess-coach/shared/chess';
 import { isSoundGrade } from '@chess-coach/shared/grader';
 import type { KeptChance, KeptChances, LoggedTry, Look, RequestBody, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
-import { chooseToday, hasAnswerToFind, isFirst, isSameTry, judgedTry, misjudgedBefore, readingCounts, settle } from '@chess-coach/shared/second-chance';
+import { chooseToday, hasAnswerToFind, isFirst, isSameTry, judgedTry, misjudgedBefore, readingCounts, settle, takesWhatIsLeft } from '@chess-coach/shared/second-chance';
 import { api, ApiError } from './api.svelte.ts';
 import { chancesHere, handOver, isHere } from './game-here.svelte.ts';
 import { desktopFirst } from './engine/desktop-first.ts';
@@ -106,9 +106,9 @@ export function lookAhead(position: string, uci: string | null): void {
 
 /**
  * Whether a move fails to an answer that the Player can look for. To be asked for it is to hear that the move
- * fails, so where neither the desktop nor this device can tell, nobody is asked.
+ * fails, so where neither the desktop nor this device can tell, nobody is asked. `takes`: the best answer takes what was left.
  */
-export async function answerToFind(position: string, fen: string, uci: string): Promise<boolean> {
+export async function answerToFind(position: string, fen: string, uci: string): Promise<{ takes: boolean } | undefined> {
   const graded = await desktopFirst<{ move: GradedMove; replies: readonly Pick<Candidate, 'score' | 'pv'>[] } | undefined>(api.state === 'online', () => api.request('engine.grade', { fen, uci }), async () => {
     const known = (await read())?.positions.find((k) => k.chance.position === position);
     if (!known) return undefined;
@@ -116,7 +116,8 @@ export async function answerToFind(position: string, fen: string, uci: string): 
     const after = await analyse(playUci(mistake.fenBefore, uci)!.fenAfter);
     return { ...(alreadyGraded(mistake, uci) ?? gradeTried(mistake, uci, after)), replies: after.lines };
   }).catch(() => undefined);
-  return !!graded && !isSoundGrade(graded.move.grade) && hasAnswerToFind(graded.move.fenAfter, graded.replies);
+  if (!graded || isSoundGrade(graded.move.grade) || !hasAnswerToFind(graded.move.fenAfter, graded.replies)) return undefined;
+  return { takes: takesWhatIsLeft(graded.move, graded.replies[0]!.pv[0]!) };
 }
 
 /** Grades a move in a second chance and logs the try, on the desktop or here; a null move shows the answer. */

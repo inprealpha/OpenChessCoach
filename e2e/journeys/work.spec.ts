@@ -30,7 +30,7 @@ for (const width of [1280, 390, 320]) {
     playedSince(app, 3);
     await page.goto(app.url);
     await page.goto(lostReview(app));
-    await expect(summary).toContainText('They moved: what can they take, now and after your move? In this game you left something: 3. Qg4.');
+    await expect(summary).toContainText('They moved: what can they take, now and after your move? In this game you left your queen to be taken with 3. Qg4.');
     await page.goto(app.url);
     await expect(line(page)).toHaveText('They moved: what can they take, now and after your move?');
     await expect(line(page)).toBeInViewport({ ratio: 1 });
@@ -71,7 +71,7 @@ test('the menu says from the first evening what it will say, then how the games 
   const c = await CoachClient.connect(app.url, app.token);
   await c.request('play.keepWork', { topic: 'taken' });
   await page.goto(app.url);
-  await expect(page.getByText('You are working on this. After your next games it says here how it went.')).toBeVisible();
+  await expect(page.getByText('You are working on this. After your next games against other people it says here how it went.')).toBeVisible();
   const games = page.getByRole('link', { name: /^Your games/ });
   const { y } = (await games.boundingBox())!;
   playedSince(app, 3);

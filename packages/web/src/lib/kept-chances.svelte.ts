@@ -117,7 +117,7 @@ export async function answerToFind(position: string, fen: string, uci: string): 
     return { ...(alreadyGraded(mistake, uci) ?? gradeTried(mistake, uci, after)), replies: after.lines };
   }).catch(() => undefined);
   if (!graded || isSoundGrade(graded.move.grade) || !hasAnswerToFind(graded.move.fenAfter, graded.replies)) return undefined;
-  return { takes: takesWhatIsLeft(graded.move.fenAfter, graded.replies[0]!.pv[0]!) };
+  return { takes: takesWhatIsLeft(graded.move, graded.replies[0]!.pv[0]!) };
 }
 
 /** Grades a move in a second chance and logs the try, on the desktop or here; a null move shows the answer. */

@@ -4,7 +4,7 @@
 import type { Candidate, GradedMove } from './analysis.ts';
 import type { KnownMistake } from './chance-answer.ts';
 import { playLine, uciToSan, type PlayedMove, type Side } from './chess.ts';
-import { loosePieces } from './coach/explain.ts';
+import { loosePieces, priceOf, readLine, VALUE } from './coach/explain.ts';
 import { GRADE_THRESHOLDS, gradeMove, isBadGrade, isSoundGrade } from './grader.ts';
 import { tells } from './kept-back.ts';
 import { isDecided, soundOptions } from './key-moments.ts';
@@ -112,11 +112,14 @@ export function hasAnswerToFind(fen: string, replies: readonly Pick<Candidate, '
 }
 
 /**
- * Whether `reply` takes a piece that was left, and comes out ahead. "What can they take?" before an even trade sounded as if
- * something had been lost.
+ * Whether `reply` takes a piece that was left, for more than the move itself had taken. "What can they take?" before an even
+ * trade sounded as if something had been lost, and where the answer leads to mate the pawn it takes on the way isn't the point.
  */
-export const takesWhatIsLeft = (fen: string, reply: string): boolean =>
-  loosePieces(fen).some(({ piece }) => piece.square === reply.slice(2, 4));
+export function takesWhatIsLeft({ fenBefore, uci, fenAfter, playedScore: { mate = 0 } }: Pick<GradedMove, 'fenBefore' | 'uci' | 'fenAfter' | 'playedScore'>, reply: string): boolean {
+  const left = loosePieces(fenAfter).find(({ piece }) => piece.square === reply.slice(2, 4));
+  const took = readLine(fenBefore, [uci])[0]?.captured;
+  return mate >= 0 && left !== undefined && priceOf(left) > (took ? VALUE[took] : 0);
+}
 
 /** One answer to a position. Only the first of a sitting says whether the Player knew it. */
 export interface Try {

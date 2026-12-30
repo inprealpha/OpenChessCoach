@@ -101,6 +101,8 @@
   let saved = $state<Awaited<ReturnType<typeof saveFinishedEngineGame>> | null>(null);
   /** The opponent to offer; null until it is known. */
   let next = $state<NextOpponent | null>(null);
+  /** Whether that is more than a guess: the desktop said it, now or on an earlier visit. */
+  let known = $state(false);
   let strength = $state<number>(RATING_FOR_LEVEL.casual);
   /** An opponent the Player picked stays until they leave this screen. */
   let picked = false;
@@ -115,8 +117,9 @@
     };
     // What this device knows, at once: a desktop that has just come back takes a while to answer.
     void store.get<number>('opponentScaleRating').then((r) => (ownRating ??= r ?? null));
-    void levelAway().then((level) => {
+    void levelAway().then(async (level) => {
       if (!answered) offer(level);
+      if (api.state === 'offline' || await store.get('levelRecord')) known = true;
     });
     if (api.state !== 'online') {
       opponents = null;
@@ -134,7 +137,7 @@
           void store.set('levelRecord', info.level);
         },
         () => (opponents = null),
-      );
+      ).then(() => (known = true));
     }
     return () => (current = false);
   });
@@ -323,7 +326,7 @@
   // Back or Forward to the Engine Game puts back the Player's place once the game on this device is read.
   const contentShown = router.loadsLater();
   $effect(() => {
-    if (loaded && (game || from || filled)) contentShown();
+    if (loaded && (game || from || (filled && known))) contentShown();
   });
 
   async function restore(): Promise<void> {

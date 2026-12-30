@@ -2,13 +2,13 @@
   // Under a finished game that the Player should have won, or won only after a long search for the mate: the Lesson
   // that shows how. Three of three simulated beginners who played here couldn't finish, and none looked for a Lesson.
   // Two who read "from your games" beside it on the menu went past it to play, so the mate can be played at once too.
-  import { broughtHome, type FinishedGame } from '@chess-coach/shared/lone-king';
+  import { hardToBringHome, type FinishedGame } from '@chess-coach/shared/lone-king';
   import { lessonCatalogue } from '../lib/content.ts';
 
   let { game }: { game: FinishedGame } = $props();
 
-  const home = $derived(broughtHome(game));
-  const lesson = $derived(home?.trouble && lessonCatalogue.find((l) => l.id === home.lessonId));
+  const home = $derived(hardToBringHome(game));
+  const lesson = $derived(home && lessonCatalogue.find((l) => l.id === home.lessonId));
 </script>
 
 {#if home && lesson}

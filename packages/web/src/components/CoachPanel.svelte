@@ -131,13 +131,17 @@
 
   /** The long exchange the log was last scrolled to the start of: left alone after that. */
   let atStart: Element | null = null;
-  $effect(() => {
-    void thread.entries.length;
-    void thread.entries[thread.entries.length - 1]?.text;
-    // The newest exchange in view: its end, or its start when it is taller than the log, so a long
-    // answer is read from its first line, under the whole question.
-    // Once there, a long answer stays where the Player scrolls it while it streams.
-    const last = [...(log?.querySelectorAll(':scope > .entry') ?? [])].at(-1);
+  /** The newest message when the Player last scrolled the log themselves. */
+  let scrolled: Element | null = null;
+  const newest = () => [...(log?.querySelectorAll(':scope > .entry') ?? [])].at(-1);
+
+  /**
+   * The newest exchange in view: its end, or its start when it is taller than the log, so a long
+   * answer is read from its first line, under the whole question.
+   * Once there, a long answer stays where the Player scrolls it while it streams.
+   */
+  function showNewest(resized = false): void {
+    const last = newest();
     if (!log || !last) return;
     // Docked on a phone, the newest message stands first.
     if (untrack(() => canExpand && !readingReply)) {
@@ -145,7 +149,7 @@
       atStart = last;
       return;
     }
-    if (last === atStart) return;
+    if (resized ? last === scrolled : last === atStart) return;
     const start = last.previousElementSibling?.matches('.entry.from-player') ? last.previousElementSibling : last;
     // With what stands under it: the checked lines, or a wish to keep, never push the answer out of view.
     const end = log.lastElementChild?.getBoundingClientRect().bottom ?? 0;
@@ -153,6 +157,26 @@
       log.scrollTop = start.getBoundingClientRect().top - log.getBoundingClientRect().top + log.scrollTop;
       atStart = last;
     } else log.scrollTop = log.scrollHeight;
+  }
+  $effect(() => {
+    void thread.entries.length;
+    void thread.entries[thread.entries.length - 1]?.text;
+    showNewest();
+  });
+  // As a phone's keyboard goes, the log is tall for a moment before the board grows back, which takes it to
+  // its top, and the question would stay below its edge.
+  $effect(() => {
+    const el = log;
+    if (!el) return;
+    const theirs = () => (scrolled = newest() ?? null);
+    const how = ['touchmove', 'wheel', 'keydown', 'pointerdown'];
+    for (const type of how) el.addEventListener(type, theirs, { passive: true });
+    const watch = new ResizeObserver(() => showNewest(true));
+    watch.observe(el);
+    return () => {
+      watch.disconnect();
+      for (const type of how) el.removeEventListener(type, theirs);
+    };
   });
 
   /** The buttons go once one is pressed. A focused box would open the on-screen keyboard on a touch screen. */

@@ -29,7 +29,8 @@ it.each([
   ['Why not Bc4 on move 3?', undefined],
   ['Is there anything on move 2?', 2],
   ['What should I play instead at move 2?', 2],
-  ['and my 3rd move?', 4],
+  ['What was the point of my 1st move here?', undefined],
+  ['Was the 2nd move in that line forced?', undefined],
   ['Was move 2 or move 3 worse?', undefined],
   ['What about move 9?', undefined],
   ['Should I move 2 pawns first?', undefined],
@@ -44,4 +45,5 @@ it.each([
 it('takes a number alone for the Player’s own move, also in a game that began halfway', () => {
   expect(moveAskedAbout(GAME, 'What should I play instead at move 2?', 'black')).toBe(3);
   expect(moveAskedAbout(playLine('4k3/8/8/8/8/8/4P3/4K3 b - - 0 30', ['e8e7', 'e2e4', 'e7e6']), 'What about move 31?', 'white')).toBe(1);
+  expect(moveAskedAbout(playLine('4k3/8/8/8/8/8/4P3/4K3 b - - 0 30', ['e8e7', 'e2e4', 'e7e6']), 'and my 31st move?', 'white')).toBe(1);
 });

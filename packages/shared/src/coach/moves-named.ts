@@ -16,8 +16,8 @@ export const names = (text: string, { ply, san }: NamedMove): boolean => movesNa
 const SAID = new RegExp(String.raw`${SAN_IN_TEXT.source}[+#!?]*,? (?:on|at|in) move (\d{1,3})\b|\bmove (\d{1,3}),? ${SAN_IN_TEXT.source}`, 'gi');
 const withNumbers = (question: string): string => question.replace(SAID, (_, san: string | undefined, after: string, before: string, other: string) => `${after ?? before}. ${san ?? other}`);
 
-/** "What should I play instead at move 10?" "I always move 2 pawns" names none. */
-const BY_NUMBER = /\bmove (\d{1,3})\b(?! (?:pawns?|pieces?|squares?|times)\b)|\b(\d{1,3})(?:st|nd|rd|th) move\b/gi;
+/** "What should I play instead at move 10?" "I always move 2 pawns" names none, and "my 1st move here" is mostly the first of their tries, or of the line on the board. */
+const BY_NUMBER = /\bmove (\d{1,3})\b(?! (?:pawns?|pieces?|squares?|times)\b)|\b([4-9]|\d{2,3})(?:st|nd|rd|th) move\b/gi;
 
 /**
  * The move of the game that somebody asks about by its number: its place in `moves`. With its name, right or wrong side's dots

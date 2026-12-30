@@ -1,0 +1,126 @@
+Application [0 0 440 956] Safari
+Other [0 0 440 956] SafariWindow?View=Narrow&BarsKeptMinimized=false&UUID=8F9F0F4C-95FA-417F-A9FD-88109B14A10F&UsingLoweredBar=true&IsSecure=false&IsTabBarAvailable=true
+Other [0 0 440 956] TabDocument?IsLoadedUsingDesktopUserAgent=false&InReaderMode=false&UUID=9580163B-EDA8-4543-B799-E7B598D6C8A3&IsPrivate=false&IsPageLoaded=true&WebViewProcessID=22750
+WebView [0 0 440 956] WebView
+Other [0 62 440 796] Puzzles · OpenChessCoach
+Other [0 62 440 10] banner
+Other [426 68 8 18] Connection, application status
+StaticText [434 68 117 17] Desktop connected
+Other [0 62 440 796] main
+Other [0 62 440 44] section header
+Link [28 74 40 20] Main menu
+StaticText [28 74 40 20] Main menu = Menu
+Other [194 65 58 22] Puzzles = 1
+StaticText [194 65 58 21] Puzzles
+StaticText [190 85 66 16] Rated 1300
+Other [396 62 44 44] More
+Button [12 106 181 44] Choose what to practise, Choose what to practise
+Button [12 119 159 18] Choose what to practise
+StaticText [240 119 40 17] Mixed:
+StaticText [240 119 94 17] 1 of 1309 done
+StaticText [336 119 92 17] (1 to try again).
+StaticText [0 149 1207 18] White: king g1, queen g7, rook d1, bishop d2, knight f5, pawns a4, f2, g2 and h2. Black: king g8, queen d7, rook b2, bishop e7, knight e4, pawns a5, b4, d6 and e5. Checkmate. White wins.
+Other [0 150 440 440] Puzzle board
+Other [0 150 440 440] White at the bottom
+Other [0 150 440 55] Rank 8
+Switch [0 150 55 55] a8, empty = 0
+Switch [55 150 55 55] b8, empty = 0
+Switch [110 150 55 55] c8, empty = 0
+Switch [165 150 55 55] d8, empty = 0
+Switch [220 150 55 55] e8, empty = 0
+Switch [275 150 55 55] f8, empty = 0
+Switch [330 150 55 55] g8, black king = 0
+Switch [385 150 55 55] h8, empty = 0
+Other [0 205 440 55] Rank 7
+Switch [0 205 55 55] a7, empty = 0
+Switch [55 205 55 55] b7, empty = 0
+Switch [110 205 55 55] c7, empty = 0
+Switch [165 205 55 55] d7, black queen = 0
+Switch [220 205 55 55] e7, black bishop = 0
+Switch [275 205 55 55] f7, empty = 0
+Switch [330 205 55 55] g7, white queen = 0
+Switch [385 205 55 55] h7, empty = 0
+Other [0 260 440 55] Rank 6
+Switch [0 260 55 55] a6, empty = 0
+Switch [55 260 55 55] b6, empty = 0
+Switch [110 260 55 55] c6, empty = 0
+Switch [165 260 55 55] d6, black pawn = 0
+Switch [220 260 55 55] e6, empty = 0
+Switch [275 260 55 55] f6, empty = 0
+Switch [330 260 55 55] g6, empty = 0
+Switch [385 260 55 55] h6, empty = 0
+Other [0 315 440 55] Rank 5
+Switch [0 315 55 55] a5, black pawn = 0
+Switch [55 315 55 55] b5, empty = 0
+Switch [110 315 55 55] c5, empty = 0
+Switch [165 315 55 55] d5, empty = 0
+Switch [220 315 55 55] e5, black pawn = 0
+Switch [275 315 55 55] f5, white knight = 0
+Switch [330 315 55 55] g5, empty = 0
+Switch [385 315 55 55] h5, empty = 0
+Other [0 370 440 55] Rank 4
+Switch [0 370 55 55] a4, white pawn = 0
+Switch [55 370 55 55] b4, black pawn = 0
+Switch [110 370 55 55] c4, empty = 0
+Switch [165 370 55 55] d4, empty = 0
+Switch [220 370 55 55] e4, black knight = 0
+Switch [275 370 55 55] f4, empty = 0
+Switch [330 370 55 55] g4, empty = 0
+Switch [385 370 55 55] h4, empty = 0
+Other [0 425 440 55] Rank 3
+Switch [0 425 55 55] a3, empty = 0
+Switch [55 425 55 55] b3, empty = 0
+Switch [110 425 55 55] c3, empty = 0
+Switch [165 425 55 55] d3, empty = 0
+Switch [220 425 55 55] e3, empty = 0
+Switch [275 425 55 55] f3, empty = 0
+Switch [330 425 55 55] g3, empty = 0
+Switch [385 425 55 55] h3, empty = 0
+Other [0 480 440 55] Rank 2
+Switch [0 480 55 55] a2, empty = 0
+Switch [55 480 55 55] b2, black rook = 0
+Switch [110 480 55 55] c2, empty = 0
+Switch [165 480 55 55] d2, white bishop = 0
+Switch [220 480 55 55] e2, empty = 0
+Switch [275 480 55 55] f2, white pawn = 0
+Switch [330 480 55 55] g2, white pawn = 0
+Switch [385 480 55 55] h2, white pawn = 0
+Other [0 535 440 55] Rank 1
+Switch [0 535 55 55] a1, empty = 0
+Switch [55 535 55 55] b1, empty = 0
+Switch [110 535 55 55] c1, empty = 0
+Switch [165 535 55 55] d1, white rook = 0
+Switch [220 535 55 55] e1, empty = 0
+Switch [275 535 55 55] f1, empty = 0
+Switch [330 535 55 55] g1, white king = 0
+Switch [385 535 55 55] h1, empty = 0
+Other [0 150 440 440] Coach annotations
+Other [0 150 440 10] application status
+StaticText [219 589 275 18] White queen takes rook on g7, checkmate.
+Other [0 603 440 81] Puzzle, region
+Other [77 603 351 45] Solution
+Button [47 603 86 45] Move 27. Rxg7+
+Button [132 603 52 45] Move 27… Rxg7
+Button [183 603 92 45] Move 28. Qxh6+
+Button [274 603 45 45] Move 28… Kg8
+Button [318 603 91 45] Move 29. Qxg7#
+Other [12 659 182 19] application status
+StaticText [12 659 182 19] The solution is on the board.
+StaticText [12 695 333 18] From a real game in the Lichess puzzle database (CC0).
+Button [8 806 119 44] Ask why
+Button [134 806 53 44] Previous move
+Button [194 806 53 44] Next move
+Button [254 806 179 44] Next Puzzle
+Other [407 62 30 832] Vertical scroll bar, 1 page = 0%
+Other [62 923 316 30] Horizontal scroll bar, 1 page = 0%
+Other [407 62 30 832] Vertical scroll bar, 1 page = 0%
+Other [62 923 316 30] Horizontal scroll bar, 1 page = 0%
+Other [62 923 316 30] Horizontal scroll bar, 1 page = 0%
+Other [62 923 316 30] Horizontal scroll bar, 1 page = 0%
+Other [0 0 440 956] CapsuleViewController
+Button [34 874 48 48] Back
+Other [90 874 260 48] CapsuleNavigationBar?isSelected=true&isDistractionControlOverlayUp=false
+Button [94 878 40 40] Page Menu
+TextField [169 888 102 21] Address = ‎192.168.64.5
+Button [319 887 19 22] refresh
+Button [358 874 48 48] More

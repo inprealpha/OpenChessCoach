@@ -1,0 +1,23 @@
+1798650071545 gap 191ms
+1798650078429 pageshow #/
+1798650072860 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":27}
+1798650072887 frame {"at":"#/","h1":"Main menu","top":339,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":316}
+1798650073023 frame {"at":"#/","h1":"Main menu","top":339,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":376}
+1798650078847 frame {"at":"#/","h1":"Main menu","top":256,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":286}
+1798650079164 frame {"at":"#/","h1":"Main menu","top":256,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":367}
+1798650079214 frame {"at":"#/","h1":"Main menu","top":256,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":373}
+1798650086305 popstate #/second-chances ua=false
+1798650086318 hashchange #/second-chances
+1798650086320 hold 
+1798650086384 frame {"at":"#/second-chances","h1":"Main menu","top":256,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":373}
+1798650086611 hold-over 
+1798650086620 gap 236ms
+1798650086620 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"51,44 273","pieces":27,"ghost":0,"vv":"375x549+0","conn":"conn online","text":556}
+1798650086758 gap 138ms
+1798650090956 gap 199ms
+1798650090957 frame {"at":"#/second-chances","y":0,"ghost":0,"vv":"375x549+0"}
+1798650091088 gap 132ms
+1798650091088 frame {"at":"#/second-chances","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn starting","text":27}
+1798650091161 pageshow #/second-chances
+1798650091894 frame {"at":"#/second-chances","h1":"Second chances","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":35}
+1798650092292 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"51,44 273","pieces":27,"ghost":0,"vv":"375x549+0","conn":"conn online","text":556}

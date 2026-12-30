@@ -1,0 +1,63 @@
+Application [0 0 375 667] Safari
+Other [0 0 375 667] SafariWindow?View=Narrow&BarsKeptMinimized=false&UUID=9226929E-88DA-48C8-A583-BFCDE2DB49AF&UsingLoweredBar=true&IsSecure=false&IsTabBarAvailable=false
+Other [0 0 375 667] TabDocument?IsLoadedUsingDesktopUserAgent=false&InReaderMode=false&UUID=07A95369-C6C6-4852-913A-2D11A8E1C067&IsPrivate=false&IsPageLoaded=true&WebViewProcessID=7527
+WebView [0 0 375 667] WebView
+Other [0 20 375 756] OpenChessCoach
+Other [0 20 375 48] banner
+Link [49 31 161 25] OpenChessCoach
+StaticText [49 31 161 25] OpenChessCoach
+Other [269 34 14 19] Connection, application status
+StaticText [283 35 117 17] Desktop connected
+Link [283 21 44 45] How you play: Player Profile
+Link [327 21 44 45] Settings
+Other [0 68 375 708] main
+Other [15 68 345 708] Main menu, navigation
+Other [15 275 2 3] Main menu = 1
+StaticText [15 263 102 26] Main menu = 1
+Link [15 284 222 40] You are working on: They moved: what can they take, now and after your move? Practise Safe moves
+Link [15 284 222 40] You are working on: They moved: what can they take, now and after your move? Practise Safe moves
+StaticText [15 284 222 40] You are working on: They moved: what can they take, now and after your move? Practise Safe moves = They moved: what can they take, now and after your move?
+Link [300 295 60 19] Progress: How you play
+StaticText [300 295 60 19] Progress: How you play = Progress
+StaticText [15 332 312 38] You are working on this. After your next games it says here how it went.
+Link [15 393 345 46] Second chances Your mistakes come back here.
+Link [65 394 153 26] Second chances = 2
+StaticText [65 394 153 26] Second chances
+StaticText [65 418 203 19] Your mistakes come back here.
+Link [15 439 345 46] Ask about your play An idea about your play? See if it’s true.
+Link [65 440 181 26] Ask about your play = 2
+StaticText [65 440 181 26] Ask about your play
+StaticText [65 464 255 19] An idea about your play? See if it’s true.
+Link [15 485 345 46] Lessons Themes, openings and endgames.
+Link [65 486 78 26] Lessons = 2
+StaticText [65 486 78 26] Lessons
+StaticText [65 510 223 19] Themes, openings and endgames.
+Link [15 531 345 46] Puzzles Find the move in a real game.
+Link [65 532 73 26] Puzzles = 2
+StaticText [65 532 73 26] Puzzles
+StaticText [65 556 189 19] Find the move in a real game.
+Link [15 576 345 62] Play a game At your level, or like somebody you know.
+Link [65 576 110 26] Play a game = 2
+StaticText [65 576 110 26] Play a game
+StaticText [65 600 226 38] At your level, or like somebody you know.
+Link [15 638 345 46] Your games 61 games so far.
+Link [65 639 109 26] Your games = 2
+StaticText [65 639 109 26] Your games
+StaticText [65 663 110 19] 61 games so far.
+Other [15 703 345 26] Latest game = 2
+StaticText [15 703 113 26] Latest game
+StaticText [15 736 212 20] Asking Lichess for new ones…
+Other [15 275 345 10] application status
+Other [15 775 2 2] application status
+Other [342 20 30 647] Vertical scroll bar, 2 pages = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [342 20 30 647] Vertical scroll bar, 2 pages = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 0 375 667] CapsuleViewController
+Button [34 585 48 48] Back
+Other [90 585 195 48] CapsuleNavigationBar?isSelected=true&isDistractionControlOverlayUp=false
+Button [90 585 48 48] Page Menu
+TextField [140 599 101 21] Address = ‎192.168.64.9
+Button [254 598 18 22] refresh
+Button [293 585 48 48] Tabs

@@ -1,0 +1,169 @@
+1798649778161 frame {"at":"#/","h1":"Main menu","top":256,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":407}
+1798649804551 frame {"at":"#/","h1":"Main menu","top":256,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":408}
+1798649806965 >>> FILM before
+1798649807678 gap 134ms
+1798649808585 frame {"at":"#/","h1":"Main menu","top":256,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":550}
+1798649810381 >>> rolling
+1798649811638 gap 141ms
+1798649811639 frame {"at":"#/games","h1":"Main menu","top":256,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":550}
+1798649825182 frame {"at":"#/","h1":"Your games","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":330}
+1798649825358 hold-over 
+1798649825361 gap 179ms
+1798649825367 frame {"at":"#/","h1":"Main menu","top":339,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":419}
+1798649812047 hold-over 
+1798649812047 gap 409ms
+1798649812048 frame {"at":"#/games","h1":"Your games","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":10}
+1798649816983 gap 332ms
+1798649816983 frame {"at":"#/games","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn starting","text":27}
+1798649817097 pageshow #/games
+1798649817111 gap 128ms
+1798649818467 frame {"at":"#/games","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":27}
+1798649818484 frame {"at":"#/games","h1":"Your games","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":10}
+1798649818517 frame {"at":"#/games","h1":"Your games","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":330}
+1798649825107 popstate #/ ua=false
+1798649825108 hashchange #/
+1798649825123 hold 
+1798649827588 frame {"at":"#/","h1":"Main menu","top":256,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":414}
+1798649829545 gap 323ms
+1798649829546 frame {"at":"#/","y":0,"ghost":0,"vv":"375x549+0"}
+1798649829706 gap 161ms
+1798649829706 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn starting","text":27}
+1798649830164 pageshow #/
+1798649832150 frame {"at":"#/","h1":"Main menu","top":256,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":368}
+1798649832477 gap 327ms
+1798649833508 frame {"at":"#/","h1":"Main menu","top":256,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":466}
+1798649833726 frame {"at":"#/","h1":"Main menu","top":256,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":459}
+1798649833893 frame {"at":"#/","h1":"Main menu","top":256,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":550}
+1798649835603 >>> END before
+1798649840274 >>> FILM after
+1798649841944 >>> rolling
+1798649841949 >>> fresh
+1798649842892 blur #/
+1798649843116 gap 320ms
+1798649843245 visibilitychange hidden
+1798649849701 gap 123ms
+1798649849701 frame {"at":"#/","y":0,"ghost":0,"vv":"375x549+0"}
+1798649849817 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn starting","text":27}
+1798649849899 pageshow #/
+1798649851316 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":27}
+1798649851353 frame {"at":"#/","h1":"Main menu","top":339,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":354}
+1798649851400 frame {"at":"#/","h1":"Main menu","top":339,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":366}
+1798649851686 frame {"at":"#/","h1":"Main menu","top":339,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":419}
+1798649854027 frame {"at":"#/","h1":"Main menu","top":256,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":414}
+1798649856210 frame {"at":"#/","h1":"Main menu","top":256,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":605}
+1798649863398 >>> END after
+1798649878117 frame {"at":"#/","h1":"Main menu","top":339,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":499}
+1798649878263 frame {"at":"#/","h1":"Main menu","top":339,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":419}
+1798649887026 gap 159ms
+1798649982570 gap 145ms
+1798649982715 gap 150ms
+1798649982955 gap 122ms
+1798649983546 >>> FILM piece
+1798649984309 gap 343ms
+1798649984309 frame {"at":"#/","h1":"Main menu","top":256,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":542}
+1798649985298 frame {"at":"#/","h1":"Main menu","top":256,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":605}
+1798649985411 >>> rolling
+1798649985411 >>> piece
+1798649987204 pointerdown A|a queen @101,341
+1798649987218 gap 317ms
+1798649987460 pointerup A|a queen @101,341
+1798649987490 gap 272ms
+1798649987527 click A|a queen @101,341
+1798649987689 popstate #/review/60?view=score&start=1&ply=5 ua=false
+1798649987702 hashchange #/review/60?view=score&start=1&ply=5
+1798649987719 hold 
+1798649987728 gap 238ms
+1798649987729 frame {"at":"#/review/60?view=score&start=1&ply=5","h1":"Main menu","top":256,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":605}
+1798649988156 hold-over 
+1798649988157 gap 429ms
+1798649988157 frame {"at":"#/review/60?view=score&start=1&ply=5","h1":"Review","top":60,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":25}
+1798649989822 gap 153ms
+1798649989823 frame {"at":"#/review/60?view=score&start=1&ply=5","h1":"Us · Them","top":4,"y":0,"board":"55,44 266","pieces":30,"ghost":0,"vv":"375x549+0","conn":"conn online","text":401}
+1798649990808 frame {"at":"#/review/60?view=score&start=1&ply=5","h1":"Us · Them","top":4,"y":0,"board":"55,44 266","pieces":30,"ghost":0,"vv":"375x549+0","conn":"conn online","text":474}
+1798649993110 gap 441ms
+1798649993111 frame {"at":"#/review/60?view=score&start=1&ply=5","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn starting","text":27}
+1798649993361 pageshow #/review/60?view=score&start=1&ply=5
+1798649993466 gap 356ms
+1798649995779 frame {"at":"#/review/60?view=score&start=1&ply=5","h1":"Review","top":60,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":25}
+1798649997959 frame {"at":"#/review/60?view=score&start=1&ply=5","h1":"Us · Them","top":4,"y":0,"board":"55,44 266","pieces":30,"ghost":0,"vv":"375x549+0","conn":"conn online","text":402}
+1798649998283 >>> END piece
+1798649998894 frame {"at":"#/review/60?view=score&start=1&ply=5","h1":"Us · Them","top":4,"y":0,"board":"55,44 266","pieces":30,"ghost":0,"vv":"375x549+0","conn":"conn online","text":475}
+1798649999955 gap 129ms
+1798650000669 >>> FILM back
+1798650000950 gap 243ms
+1798650000950 frame {"at":"#/review/60?view=score&start=1&ply=5","h1":"Us · Them","top":3,"y":0,"board":"33,44 310","pieces":30,"ghost":0,"vv":"375x549+0","conn":"conn online","text":658}
+1798650001327 >>> rolling
+1798650002293 blur #/review/60?view=score&start=1&ply=5
+1798650002323 visibilitychange visible
+1798650002404 focus #/
+1798650002503 gap 295ms
+1798650002539 visibilitychange hidden
+1798650002504 gap 159308ms
+1798650002641 gap 138ms
+1798650004393 frame {"at":"#/","h1":"Main menu","top":256,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":605}
+1798650005267 frame {"at":"#/","h1":"Main menu","top":256,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":608}
+1798650005974 >>> goal
+1798650007557 pointerdown STRONG|You are working on: They moved: what can they take @126,284
+1798650007633 pointerup STRONG|You are working on: They moved: what can they take @126,284
+1798650007680 click STRONG|You are working on: They moved: what can they take @126,284
+1798650007690 popstate #/puzzles/safe-moves ua=false
+1798650007691 hashchange #/puzzles/safe-moves
+1798650007692 hold 
+1798650007716 frame {"at":"#/puzzles/safe-moves","h1":"Main menu","top":256,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":608}
+1798650008124 hold-over 
+1798650008264 gap 548ms
+1798650008264 frame {"at":"#/puzzles/safe-moves","h1":"Safe moves","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":31}
+1798650008762 frame {"at":"#/puzzles/safe-moves","h1":"Safe moves","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":45}
+1798650012707 gap 310ms
+1798650012708 frame {"at":"#/puzzles/safe-moves","y":0,"ghost":0,"vv":"375x549+0"}
+1798650012806 frame {"at":"#/puzzles/safe-moves","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn starting","text":27}
+1798650012929 pageshow #/puzzles/safe-moves
+1798650014188 >>> END back
+1798650014189 >>> FILM back-again
+1798650014685 frame {"at":"#/puzzles/safe-moves","h1":"Safe moves","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":31}
+1798650015938 >>> rolling
+1798650015732 frame {"at":"#/puzzles/safe-moves","h1":"Safe moves","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":45}
+1798650016686 popstate #/ ua=false
+1798650016686 hashchange #/
+1798650016727 hold 
+1798650016730 frame {"at":"#/","h1":"Safe moves","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":45}
+1798650017483 gap 342ms
+1798650017141 hold-over 
+1798650017141 gap 411ms
+1798650017184 frame {"at":"#/","h1":"Main menu","top":256,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":496}
+1798650018259 frame {"at":"#/","h1":"Main menu","top":256,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":551}
+1798650019024 frame {"at":"#/","h1":"Main menu","top":256,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":614}
+1798650019050 frame {"at":"#/","h1":"Main menu","top":256,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":608}
+1798650020278 >>> progress
+1798650021471 gap 289ms
+1798650021472 frame {"at":"#/","y":0,"ghost":0,"vv":"375x549+0"}
+1798650021820 gap 348ms
+1798650021821 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn starting","text":27}
+1798650021992 gap 172ms
+1798650022133 pageshow #/
+1798650023710 frame {"at":"#/","h1":"Main menu","top":256,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":368}
+1798650024720 frame {"at":"#/","h1":"Main menu","top":256,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":393}
+1798650025722 frame {"at":"#/","h1":"Main menu","top":256,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":521}
+1798650025804 frame {"at":"#/","h1":"Main menu","top":256,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":515}
+1798650025876 frame {"at":"#/","h1":"Main menu","top":256,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":608}
+1798650026763 pointerdown A|Progress: How you play @330,285
+1798650026823 pointerup A|Progress: How you play @330,285
+1798650026859 click A|Progress: How you play @330,285
+1798650026865 popstate #/profile ua=false
+1798650026866 hashchange #/profile
+1798650026869 hold 
+1798650026911 frame {"at":"#/profile","h1":"Main menu","top":256,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":608}
+1798650027317 hold-over 
+1798650027317 gap 407ms
+1798650027317 frame {"at":"#/profile","h1":"Player Profile","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":101}
+1798650027471 gap 154ms
+1798650028490 frame {"at":"#/profile","h1":"Player Profile","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":197}
+1798650028665 frame {"at":"#/profile","h1":"Player Profile","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":978}
+1798650031648 gap 311ms
+1798650031648 frame {"at":"#/profile","y":0,"ghost":0,"vv":"375x549+0"}
+1798650031736 frame {"at":"#/profile","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn starting","text":27}
+1798650031826 pageshow #/profile
+1798650033364 frame {"at":"#/profile","h1":"Player Profile","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":101}
+1798650034558 frame {"at":"#/profile","h1":"Player Profile","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":197}
+1798650034988 frame {"at":"#/profile","h1":"Player Profile","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":978}
+1798650035499 >>> END back-again

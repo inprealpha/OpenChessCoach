@@ -1,0 +1,118 @@
+Application [0 0 375 667] Safari
+Other [0 0 375 667] SafariWindow?View=Narrow&BarsKeptMinimized=false&UUID=9226929E-88DA-48C8-A583-BFCDE2DB49AF&UsingLoweredBar=true&IsSecure=false&IsTabBarAvailable=false
+Other [0 0 375 667] TabDocument?IsLoadedUsingDesktopUserAgent=false&InReaderMode=false&UUID=9380AF02-CE9D-45A8-A6A8-D22AEACF10F4&IsPrivate=false&IsPageLoaded=true&WebViewProcessID=21789
+WebView [0 0 375 667] WebView
+Other [0 20 375 549] Review: bijean vs ikatsca · OpenChessCoach
+Other [0 20 375 549] main
+Other [0 20 375 44] section header
+Link [27 32 49 20] Games
+StaticText [27 32 49 20] Games
+Other [133 23 109 24] bijean · ikatsca = 1
+StaticText [133 24 109 21] bijean · ikatsca
+Other [116 47 143 14] application status
+StaticText [116 46 67 16] Italian Game
+StaticText [182 46 77 16] · White to play
+Other [325 20 44 44] Review options
+Other [54 64 267 266] Position
+StaticText [53 64 1106 19] White: king g1, rook f1, bishop c5, pawns b3, f2, g2 and h2. Black: king g8, queen d1, rooks d8 and f7, bishop e6, pawns a7, b7, c7, e4, g7 and h7. It’s White’s turn.
+Other [54 64 267 266] Review board
+Other [54 64 267 266] White at the bottom
+Other [54 64 267 34] Rank 8
+Switch [54 64 34 34] a8, empty = 0
+Switch [87 64 35 34] b8, empty = 0
+Switch [120 64 35 34] c8, empty = 0
+Switch [154 64 34 34] d8, black rook = 0
+Switch [187 64 34 34] e8, empty = 0
+Switch [220 64 35 34] f8, empty = 0
+Switch [253 64 35 34] g8, black king = 0
+Switch [287 64 34 34] h8, empty = 0
+Other [54 97 267 34] Rank 7
+Switch [54 97 34 34] a7, black pawn = 0
+Switch [87 97 35 34] b7, black pawn = 0
+Switch [120 97 35 34] c7, black pawn = 0
+Switch [154 97 34 34] d7, empty = 0
+Switch [187 97 34 34] e7, empty = 0
+Switch [220 97 35 34] f7, black rook = 0
+Switch [253 97 35 34] g7, black pawn = 0
+Switch [287 97 34 34] h7, black pawn = 0
+Other [54 130 267 34] Rank 6
+Switch [54 130 34 34] a6, empty = 0
+Switch [87 130 35 34] b6, empty = 0
+Switch [120 130 35 34] c6, empty = 0
+Switch [154 130 34 34] d6, empty = 0
+Switch [187 130 34 34] e6, black bishop = 0
+Switch [220 130 35 34] f6, empty = 0
+Switch [253 130 35 34] g6, empty = 0
+Switch [287 130 34 34] h6, empty = 0
+Other [54 163 267 35] Rank 5
+Switch [54 163 34 35] a5, empty = 0
+Switch [87 163 35 35] b5, empty = 0
+Switch [120 163 35 35] c5, white bishop = 0
+Switch [154 163 34 35] d5, empty = 0
+Switch [187 163 34 35] e5, empty = 0
+Switch [220 163 35 35] f5, empty = 0
+Switch [253 163 35 35] g5, empty = 0
+Switch [287 163 34 35] h5, empty = 0
+Other [54 196 267 35] Rank 4
+Switch [54 196 34 35] a4, empty = 0
+Switch [87 196 35 35] b4, empty = 0
+Switch [120 196 35 35] c4, empty = 0
+Switch [154 196 34 35] d4, empty = 0
+Switch [187 196 34 35] e4, black pawn = 0
+Switch [220 196 35 35] f4, empty = 0
+Switch [253 196 35 35] g4, empty = 0
+Switch [287 196 34 35] h4, empty = 0
+Other [54 230 267 34] Rank 3
+Switch [54 230 34 34] a3, empty = 0
+Switch [87 230 35 34] b3, white pawn = 0
+Switch [120 230 35 34] c3, empty = 0
+Switch [154 230 34 34] d3, empty = 0
+Switch [187 230 34 34] e3, empty = 0
+Switch [220 230 35 34] f3, empty = 0
+Switch [253 230 35 34] g3, empty = 0
+Switch [287 230 34 34] h3, empty = 0
+Other [54 263 267 34] Rank 2
+Switch [54 263 34 34] a2, empty = 0
+Switch [87 263 35 34] b2, empty = 0
+Switch [120 263 35 34] c2, empty = 0
+Switch [154 263 34 34] d2, empty = 0
+Switch [187 263 34 34] e2, empty = 0
+Switch [220 263 35 34] f2, white pawn = 0
+Switch [253 263 35 34] g2, white pawn = 0
+Switch [287 263 34 34] h2, white pawn = 0
+Other [54 296 267 35] Rank 1
+Switch [54 296 34 35] a1, empty = 0
+Switch [87 296 35 35] b1, empty = 0
+Switch [120 296 35 35] c1, empty = 0
+Switch [154 296 34 35] d1, black queen = 0
+Switch [187 296 34 35] e1, empty = 0
+Switch [220 296 35 35] f1, white rook = 0
+Switch [253 296 35 35] g1, white king = 0
+Switch [287 296 34 35] h1, empty = 0
+Other [54 64 267 266] Coach annotations
+Other [186 329 2 2] application status
+Button [15 329 45 45] Previous move
+StaticText [97 343 64 18] 24… Qxd1
+Button [198 329 45 45] Next move
+StaticText [281 343 79 18] White to play
+Other [0 373 375 143] Review, region
+Other [15 381 345 35] application status
+Other [15 382 162 20] Grading move 3 of 48…
+StaticText [15 382 162 20] Grading move 3 of 48…
+Other [15 411 345 5] Grading move 3 of 48… = 3.00
+Button [8 517 176 44] Ask why
+Button [191 517 176 44] Try a move
+Other [0 20 1 1] application status
+Other [342 20 30 647] Vertical scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [342 20 30 647] Vertical scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 0 375 667] CapsuleViewController
+Button [34 585 48 48] Back
+Other [90 585 195 48] CapsuleNavigationBar?isSelected=true&isDistractionControlOverlayUp=false
+Button [90 585 48 48] Page Menu
+TextField [140 599 101 21] Address = ‎192.168.64.9
+Button [254 598 18 22] refresh
+Button [293 585 48 48] Tabs

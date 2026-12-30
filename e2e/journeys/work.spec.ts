@@ -86,13 +86,19 @@ test('the menu says from the first evening what it will say, then how the games 
   // Had nothing gone in them.
   app.app.db.prepare("UPDATE game_turns SET turns = '[]' WHERE game_id IN (SELECT id FROM games ORDER BY played_at DESC, id DESC LIMIT 3)").run();
   await page.goto(app.url);
-  await expect(page.getByText('In today’s 3 games they took nothing you left hanging. In your 58 games before today, you lost such a piece in 30.')).toBeVisible();
+  await expect(page.getByText('In today’s 3 games they took nothing you left hanging while the game was still open. In your 58 games before today, you lost such a piece in 30.')).toBeVisible();
+
+  // One of them was bullet, which isn't counted: the menu says so, and nothing moves.
+  app.app.db.prepare("UPDATE games SET pgn = '[Site \"https://lichess.org/x\"]\n[TimeControl \"60+0\"]\n\n1. e4 *' WHERE id = (SELECT id FROM games ORDER BY played_at DESC, id LIMIT 1)").run();
+  await page.reload();
+  await expect(page.getByText('In today’s 2 non-bullet games they took nothing you left hanging while the game was still open.')).toBeVisible();
+  expect((await games.boundingBox())!.y).toBeCloseTo(y, 0);
 
   // Nor anything left, but a lost game with another mistake in it: the menu leads there.
   const { id } = app.app.db.prepare("SELECT id FROM games WHERE player_side = 'white' ORDER BY played_at DESC, id DESC").get() as { id: number };
   app.app.db.prepare("UPDATE game_turns SET turns = '[[5,0,0.6,0,\"b1c3\",\"c8g4\"]]' WHERE game_id = ?").run(id);
   await page.reload();
-  await expect(page.getByText('In today’s 3 games they took nothing you left hanging. What cost you most was another kind of mistake: 3. Qg4 against Them.')).toBeVisible();
+  await expect(page.getByText('In today’s 2 non-bullet games they took nothing you left hanging while the game was still open. What cost you most was something else: 3. Qg4 against Them.')).toBeVisible();
   expect((await games.boundingBox())!.y).toBeCloseTo(y, 0);
   await page.getByRole('link', { name: '3. Qg4', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`#/review/${id}\\?.*ply=5`));

@@ -44,6 +44,12 @@ export const PRACTISE: Partial<Record<PlayTopic, Start>> = {
   'won-games': { kind: 'got-away' },
 };
 
+/**
+ * On half of the evenings with nothing to tell a piece had gone all the same: most of them were lost whatever they did, but one
+ * evening in ten it hung in a game decided long before, and no reader who remembered such a rook called "they took nothing you left hanging" true.
+ */
+export const TOOK_NOTHING = 'they took nothing you left hanging while the game was still open';
+
 export interface WorkSoFar {
   topic: PlayTopic;
   /** "3 games since: you lost a piece you left hanging in 1." */
@@ -54,6 +60,8 @@ export interface WorkSoFar {
   stuck?: true;
   /** How the last day they played went, for a week. */
   day?: DayAtWork;
+  /** Only where there is no day to show: they played bullet since they agreed, which isn’t counted. */
+  bullet?: boolean;
 }
 
 /**

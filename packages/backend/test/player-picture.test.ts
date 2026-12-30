@@ -241,14 +241,14 @@ it('knows a mistake the Player keeps making and one they got over, and offers th
   const wrong = { side: 'black' as const, moves: '1. e4 e5 2. Qh5 g6 3. Qxe5+ Qe7' };
   const right = (last: string) => ({ side: 'black' as const, moves: `1. e4 e5 2. Qh5 Nc6 3. ${last}` });
   const queen = { side: 'white' as const, moves: '1. e4 d5 2. exd5 Qxd5 3. Qg4 Bxg4' };
-  const { app, c } = await withOpenings([wrong, queen, wrong, right('Bc4 g6'), queen, right('Nc3 Nf6'), right('d3 Nf6'), queen]);
+  const { app, c } = await withOpenings([wrong, queen, wrong, right('Bc4 g6'), queen, right('Nc3 Nf6'), right('d3 Nf6'), right('g3 g6'), right('c3 Nf6'), queen]);
   await c.request('play.picture', {});
   await lookIdle(app.app.context);
   const { repeats } = await c.request('play.picture', {});
   const givesQueen = positionAfter('e2e4', 'd7d5', 'e4d5', 'd8d5');
   expect(repeats).toEqual([
     { positions: [givesQueen], state: 'again', opening: expect.stringContaining('Scandinavian') as string, moves: [{ move: '3. Qg4', times: 3 }], last: [expect.objectContaining({ ply: 5, move: '3. Qg4' }), expect.anything(), expect.anything()], times: 3, wrong: 3, since: 0, right: [], tryIt: givesQueen },
-    { positions: [positionAfter('e2e4', 'e7e5', 'd1h5')], state: 'over', opening: expect.any(String) as string, moves: [{ move: '2… g6', times: 2 }], last: [expect.objectContaining({ ply: 4 }), expect.anything()], times: 5, wrong: 2, since: 3, right: [expect.anything(), expect.anything(), expect.anything()], tryIt: positionAfter('e2e4', 'e7e5', 'd1h5') },
+    { positions: [positionAfter('e2e4', 'e7e5', 'd1h5')], state: 'over', opening: expect.any(String) as string, moves: [{ move: '2… g6', times: 2 }], last: [expect.objectContaining({ ply: 4 }), expect.anything()], times: 7, wrong: 2, since: 5, right: [expect.anything(), expect.anything(), expect.anything()], tryIt: positionAfter('e2e4', 'e7e5', 'd1h5') },
   ]);
   expect((await c.request('chances.next', { position: givesQueen })).chance).toMatchObject({ position: givesQueen });
   // One of the moves there is new, and the search that counts hasn't got to it: what the others show still stands.
@@ -270,7 +270,7 @@ it('still knows what the Player got over 300 games later, and no longer says tha
   const wrong = { side: 'black' as const, moves: '1. e4 e5 2. Qh5 g6 3. Qxe5+ Qe7' };
   const right = (last: string) => ({ side: 'black' as const, moves: `1. e4 e5 2. Qh5 Nc6 3. ${last}` });
   const queen = { side: 'white' as const, moves: '1. e4 d5 2. exd5 Qxd5 3. Qg4 Bxg4' };
-  const { app, c } = await withOpenings([wrong, queen, wrong, right('Bc4 g6'), queen, right('Nc3 Nf6'), right('d3 Nf6'), queen]);
+  const { app, c } = await withOpenings([wrong, queen, wrong, right('Bc4 g6'), queen, right('Nc3 Nf6'), right('d3 Nf6'), right('g3 g6'), right('c3 Nf6'), queen]);
   await c.request('play.picture', {});
   await lookIdle(app.app.context);
   const states = async () => (await c.request('play.picture', {})).repeats.map((r) => r.state);

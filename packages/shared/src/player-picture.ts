@@ -20,13 +20,17 @@ export interface Visit {
 /** `again`: still going wrong there, even if the last time or two were right. `over`: went wrong there before, and right every time since. */
 export type RepeatState = 'again' | 'over';
 
-/** How many right moves in a row it takes to have got over a mistake. */
+/** After so many right moves in a row a mistake no longer keeps happening. */
 const RIGHT_SINCE = 3;
+/** To have got over it takes more: were their right and wrong moves there in any order, all the wrong ones would come first this seldom. */
+const LUCK = 0.05;
 
 /**
  * Whether the Player keeps going wrong in a position, by their moves there, oldest first. In real
  * players' games, somebody who went wrong two of the last three times is right the next time in 4 of 10,
  * after one right move in 5 of 10, and after three in a row in 8 of 10 (docs/research/play-questions.md).
+ * But three in a row is mostly luck: of 47 positions of 123 players that ended so, 35 would by
+ * chance alone. With LUCK as well 20 are left, 7 of them by chance.
  */
 export function repeatState(visits: readonly Pick<Visit, 'wrong'>[]): RepeatState | null {
   const lastWrong = visits.findLastIndex((v) => v.wrong);
@@ -34,9 +38,13 @@ export function repeatState(visits: readonly Pick<Visit, 'wrong'>[]): RepeatStat
   const wrong = until.filter((v) => v.wrong).length;
   if (wrong < 2) return null;
   const since = visits.length - until.length;
-  if (since >= RIGHT_SINCE) return wrong * 2 >= until.length ? 'over' : null;
+  if (since >= RIGHT_SINCE) return wrong * 2 >= until.length && wrongFirst(wrong, until.length, visits.length) <= LUCK ? 'over' : null;
   return until.slice(-3).filter((v) => v.wrong).length >= 2 ? 'again' : null;
 }
+
+/** How likely all the wrong ones of so many visits fall within the first `until` of them, were it only luck when. */
+const wrongFirst = (wrong: number, until: number, visits: number): number =>
+  Array.from({ length: wrong }, (_, i) => (until - i) / (visits - i)).reduce((a, b) => a * b, 1);
 
 /** A decision the Player went wrong in more than once. */
 export interface Repeat {

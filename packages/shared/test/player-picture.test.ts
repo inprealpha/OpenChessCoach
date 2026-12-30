@@ -8,7 +8,7 @@ import type { RatingStory } from '../src/rating.ts';
 const visits = (s: string) => [...s].map((c) => ({ wrong: c === 'x' }));
 
 describe('the same decision again', () => {
-  it.each([['xx', 'again'], ['x.x', 'again'], ['....xx', 'again'], ['x..x', null], ['x', null], ['...', null], ['', null], ['xx.', 'again'], ['xx..', 'again'], ['x..x.', null], ['xx...', 'over'], ['x.x....', 'over'], ['x.....x...', null], ['xxxxx...x', null]])('%s: %s', (s, state) => {
+  it.each([['xx', 'again'], ['x.x', 'again'], ['....xx', 'again'], ['x..x', null], ['x', null], ['...', null], ['', null], ['xx.', 'again'], ['xx..', 'again'], ['x..x.', null], ['xx....', null], ['xx.....', 'over'], ['xxx...', 'over'], ['x.x....', null], ['x.x.........', 'over'], ['x.....x...', null], ['xxxxx...x', null]])('%s: %s', (s, state) => {
     expect(repeatState(visits(s))).toBe(state);
   });
   const repeat: Repeat = { positions: ['p'], state: 'again', opening: 'Italian Game', moves: [{ move: '5. Nc3', times: 4 }], times: 5, wrong: 4, since: 0, last: [], right: [], tryIt: 'p' };

@@ -43,7 +43,7 @@ it('says what the games since show, and calls a change clear only when luck hard
   const { app, clock, play, keep, since } = await setUp();
   await keep(TAKEN);
   const next = (left?: boolean, bullet = false) => { clock.advance(60_000); play(left, { bullet }); return since(); };
-  expect(next(false)).toBe('1 game since: they took nothing you left hanging. In your 60 games before you began, you lost such a piece in 30.');
+  expect(next(false)).toBe('1 game since: they took nothing you left hanging while the game was still open. In your 60 games before you began, you lost such a piece in 30.');
   expect(next(true)).toBe('2 games since: you lost a piece you left hanging in 1. In your 60 games before you began, you lost such a piece in 30.');
   expect(next(true, true)).toBe('3 games since, 2 counted (bullet isn’t): you lost a piece you left hanging in 1. In your 60 games before you began, you lost such a piece in 30.');
   // No number that would change while they look at it, but one game that the Engine can't get through doesn't hold up twenty.
@@ -53,9 +53,9 @@ it('says what the games since show, and calls a change clear only when luck hard
   await keep(TAKEN);
   expect(workSoFar(app.app.context)).not.toHaveProperty('counted');
   for (let i = 0; i < 5; i++) next(false);
-  expect(next(false)).toBe('6 games since: they took nothing you left hanging. In your 63 games before you began, you lost such a piece in 32.');
+  expect(next(false)).toBe('6 games since: they took nothing you left hanging while the game was still open. In your 63 games before you began, you lost such a piece in 32.');
   for (let i = 0; i < 17; i++) next(false);
-  expect(next(false)).toBe('24 games since: they took nothing you left hanging. In your 63 games before you began, you lost such a piece in 32. You leave something clearly less often than before.');
+  expect(next(false)).toBe('24 games since: they took nothing you left hanging while the game was still open. In your 63 games before you began, you lost such a piece in 32. You leave something clearly less often than before.');
   // The page then leaves its own count of the same thing out: two numbers for it stood side by side.
   expect(workSoFar(app.app.context)).toMatchObject({ changed: 'Clearly less often than before.' });
   await keep(TAKEN);
@@ -66,6 +66,24 @@ it('says what the games since show, and calls a change clear only when luck hard
   for (let i = 0; i < 10; i++) next(i % 2 === 0);
   expect(workSoFar(app.app.context)).toMatchObject({ stuck: true });
   expect(workSoFar(app.app.context)).not.toHaveProperty('changed');
+});
+
+it('says that bullet isn’t counted, to whoever played it on the day shown or since', async () => {
+  const { app, clock, play, keep } = await setUp();
+  const says = () => { const { day, bullet } = workSoFar(app.app.context)!; return [day?.says.match(/’s (.*?games?)/)?.[1], bullet]; };
+  play(false, { bullet: true });
+  clock.advance(60_000);
+  await keep(TAKEN);
+  expect(says()).toEqual([undefined, undefined]);
+  clock.advance(60_000);
+  play(false, { bullet: true });
+  expect(says()).toEqual([undefined, true]);
+  clock.advance(DAY);
+  play(false);
+  expect(says()).toEqual(['game', undefined]);
+  clock.advance(DAY);
+  play(false, { bullet: true });
+  expect(says()).toEqual(['non-bullet game', undefined]);
 });
 
 it('tells the Coach of it before anything the Coach said itself', async () => {
@@ -171,12 +189,16 @@ describe('in the Review of a game', () => {
   it('says of the last day they played whether a piece they left was taken', async () => {
     const { app, clock, game, queen, knight, nothing, keep } = await played();
     const day = () => workSoFar(app.app.context)!.day;
-    // A game from before they agreed is none of it.
-    queen('Ann');
+    // Nothing before they agreed, not even that day's games.
+    const ann = queen('Ann');
     await keep(TAKEN);
     expect(day()).toBeUndefined();
+    nothing('Al', '1-0');
+    // From the first game on, "today’s 2 games" are all of them.
+    expect(day()).toMatchObject({ says: 'In 1 of today’s 2 games you lost a piece you left hanging:', at: { gameId: ann } });
+    clock.advance(DAY);
     nothing('Bob', '0-1');
-    expect(day()).toEqual({ says: 'In today’s game they took nothing you left hanging.', usual: 'In your 61 games before today, you lost such a piece in 1.' });
+    expect(day()).toEqual({ says: 'In today’s game they took nothing you left hanging while the game was still open.', usual: 'In your 62 games before today, you lost such a piece in 1.' });
     const bishop = game('e2e4 d7d5 f1a6 b8a6', [[3, 0, 0.3, 2, 'e4d5', 'b8a6']], 'Cy');
     // Gone too, but in a game that was lost already: it counts, and isn't the one that is named.
     game('e2e4 d7d5 e4d5 d8d5 d1g4 c8g4', [[5, -0.6, 0.3, 2, 'b1c3', 'c8g4']], 'Dee');
@@ -208,7 +230,7 @@ describe('in the Review of a game', () => {
     // Their other move was as good, or the game was decided by it: no turn was kept.
     queenLeft(-0.6);
     queenLeft(null);
-    expect(day().says).toBe('In today’s 2 games they took nothing you left hanging.');
+    expect(day().says).toBe('In today’s 2 games they took nothing you left hanging while the game was still open.');
     const id = queenLeft(0);
     expect(day()).toEqual({ says: 'In today’s 3 games you left your queen hanging with', at: { gameId: id, ply: 5, text: '3. Qg4', after: ' against Cy, and they missed it.' } });
   });
@@ -221,13 +243,13 @@ describe('in the Review of a game', () => {
     pawnUp(0.7, '1-0', 'Won');
     pawnUp(0.9, '0-1', 'Lost before it', -0.6);
     pawnUp(0.2, '0-1', 'Little');
-    expect(day()).toEqual({ says: 'In today’s 3 games they took nothing you left hanging.', usual: 'In your 60 games before today, you lost such a piece in none.' });
+    expect(day()).toEqual({ says: 'In today’s 3 games they took nothing you left hanging while the game was still open.', usual: 'In your 60 games before today, you lost such a piece in none.' });
     pawnUp(0.4, '0-1', 'Cy');
     const id = pawnUp(0.5, '1/2-1/2', 'Dee');
-    expect(day()).toEqual({ says: 'In today’s 5 games they took nothing you left hanging. What cost you most was another kind of mistake:', at: { gameId: id, ply: 3, text: '2. Nf3', after: ' against Dee.' } });
+    expect(day()).toEqual({ says: 'In today’s 5 games they took nothing you left hanging while the game was still open. What cost you most was something else:', at: { gameId: id, ply: 3, text: '2. Nf3', after: ' against Dee.' } });
     // A queen left, and they did as well another way: that isn't another kind.
     game('e2e4 d7d5 e4d5 d8d5 d1g4 a7a6 g4e2 e7e6', [[5, 0, 0.8, 2, 'b1c3', 'c8g4'], [7, -0.8, 0, 0, 'g4e2', '']], 'Ed');
-    expect(day()).toMatchObject({ says: 'In today’s 6 games they took nothing you left hanging.' });
+    expect(day()).toMatchObject({ says: 'In today’s 6 games they took nothing you left hanging while the game was still open.' });
   });
 
   it('says beside it in how many of the hundred games before that day a piece went', async () => {

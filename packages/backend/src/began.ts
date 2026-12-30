@@ -4,6 +4,7 @@ import { dayInFull } from '@chess-coach/shared/player-picture';
 import { RATING, ratingName } from '@chess-coach/shared/rating';
 import { one } from './db.ts';
 import type { AppContext } from './handlers/index.ts';
+import { triesSay } from './lately.ts';
 import { ownRows } from './player-picture.ts';
 import { ratingsSince } from './rating.ts';
 import { firstTries } from './second-chances.ts';
@@ -18,15 +19,14 @@ export function sinceTheyBegan({ db, clock }: AppContext): string[] {
   const days = first ? Math.floor((clock.now().getTime() - Date.parse(first)) / DAY) : 0;
   if (!first || days < AFTER_DAYS) return [];
   const at = Date.parse(first);
-  const games = ownRows(db).filter((g) => Date.parse(g.played_at) > at).length;
-  const ratings = ratingsSince(db, at).slice(0, POOLS).map(({ from, games: n, story }) =>
-    `${ratingName(story)} rating ${from} then, ${story.now} now, ${n} rated ${n === 1 ? 'game' : 'games'} later: ${story.verdict === 'early' ? 'too few to say whether that is more than luck' : `${RATING[story.verdict].toLowerCase()}${story.sure || story.verdict === 'same' ? '' : ', probably'}`}.`);
-  const tries = [...firstTries(db).values()].flat();
-  const back = tries.filter((t) => t.before);
-  const right = (of: typeof tries) => of.filter((t) => t.sound).length;
+  const games = ownRows(db, -1, first).length;
+  const ratings = ratingsSince(db, at).slice(0, POOLS).map((r) =>
+    // A new account is judged from where it had settled: "1161 then, 945 now, no clear change" was said of one that had fallen to 961 by then.
+    `${ratingName(r)} rating ${r.then} ${r.since > at ? `on ${dayInFull(new Date(r.since).toISOString())}` : 'then'}, ${r.now} now, ${r.games} rated ${r.games === 1 ? 'game' : 'games'} later: ${r.verdict === 'early' ? 'too few to say whether that is more than luck' : `${RATING[r.verdict].toLowerCase()}${r.sure || r.verdict === 'same' ? '' : ', probably'}`}.`);
+  const tries = triesSay([...firstTries(db).values()].flat());
   return [[
     `Since they began with this app, on ${dayInFull(first)}, ${days} days ago: ${games} ${games === 1 ? 'game' : 'games'}.`,
     ...ratings,
-    ...(tries.length ? [`In Second chances they tried ${tries.length} of their own positions, ${right(tries)} right at once${back.length ? `; ${back.length} of these had come back from an earlier day, ${right(back)} right` : ''}.`] : []),
+    ...(tries ? [`In Second chances they ${tries}`] : []),
   ].join(' ')];
 }

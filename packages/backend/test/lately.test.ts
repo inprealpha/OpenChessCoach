@@ -113,7 +113,7 @@ it('says for a question about the Player what went wrong in each game, and wheth
   const better = review.moves[chance!.ply - 1]!.candidates[0]!.uci;
   expect(await c.request('chances.answer', { position: chance!.position, uci: better })).toMatchObject({ sound: true });
   const [, tries, since] = await about();
-  expect(tries).toBe('Second chances in the last 7 days: 1 of their own positions tried, 1 right at once.');
+  expect(tries).toBe('In Second chances in the last 7 days they tried 1 position for the first time, 1 right at once.');
   expect(since).toContain('(In Second chances since: right once.)');
 });
 
@@ -139,7 +139,7 @@ it('tells the Coach that the Player found the move when they tried again', async
   expect(await c.request('chances.answer', { position, uci: better })).toMatchObject({ sound: true });
   expect(await heard()).toContain(`(In Second chances since: ${found}.)`);
   // Right at once is another thing.
-  expect(await heard()).toContain('1 of their own positions tried, 0 right at once.');
+  expect(await heard()).toContain('tried 1 position for the first time, 0 right at once.');
 });
 
 it('doesn’t say they found a move that they were shown', async () => {

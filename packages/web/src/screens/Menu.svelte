@@ -399,7 +399,7 @@
     <div class="activities">
       <h1>Main menu</h1>
       {#if keptWork.shown}
-        {@const { topic, day, changed = '' } = keptWork.shown}
+        {@const { topic, day, bullet, changed = '' } = keptWork.shown}
         {@const practise = PRACTISE[topic] && startLink(PRACTISE[topic])}
         <!-- Whoever presses what they work on expects to practise it. What only can be kept in mind leads to how it goes. -->
         <div class="agreed">
@@ -411,7 +411,7 @@
           {#if topic === 'taken'}
             <p class="muted">
               {#if !keptWork.now || offline}&nbsp;
-              {:else if !day}You are working on this. After your next games it says here how it went.
+              {:else if !day}You are working on this. After your next {bullet ? 'non-bullet ' : ''}games it says here how it went.
               {:else}{day.says} {#if day.at}<a href={gameAt(day.at)}>{day.at.text}</a>{day.at.after}{/if} {day.usual ?? ''}{/if}
             </p>
           {/if}

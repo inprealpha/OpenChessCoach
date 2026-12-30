@@ -563,7 +563,7 @@
             {:else if !own && api.state === 'offline'}
               <span>Offline copy</span> · {stamp}
             {:else}
-              <span>{own && replaced ? `vs ${moveLabel(replaced.fenBefore, replaced.san)}` : info.title}</span> · {stamp}
+              {#if own && replaced}<span>vs {moveLabel(replaced.fenBefore, replaced.san)}</span> · {:else if !info.onlyNames}<span>{info.title}</span> · {/if}{stamp}
             {/if}
           </span>
         {:else}
@@ -767,7 +767,7 @@
       {:else if summarising && current}
         <button type="button" class="primary" onclick={closeNote}>Back to {label}</button>
       {:else if summarising && next}
-        <button type="button" class="primary" onclick={() => pickFromSummary(next.ply)}>{further ? 'Next' : 'First'} key moment <Icon name="arrow" /></button>
+        <button type="button" class="primary" onclick={() => pickFromSummary(next.ply)}>{further ? 'Next key moment' : next.ply === worstMoment(review)?.ply ? 'Worst moment' : 'Key moment'} <Icon name="arrow" /></button>
       {:else if first && !best?.played}
         <button type="button" class="primary" data-trial="footer" onclick={() => tryMove(first!.uci)}>Try {first.san} <Icon name="arrow" /></button>
       {:else}
@@ -1254,7 +1254,7 @@
   }
   /* One short header replaces both player strips. */
   .small:not(.question) { --bar: 0px; --pair: 50px; min-height: 437px; }
-  .small .compact-turn span { flex: 0 1 auto; display: block; overflow: hidden; text-overflow: ellipsis; }
+  .small .compact-turn span { flex: 0 1 auto; padding-right: .25em; display: block; overflow: hidden; text-overflow: ellipsis; }
   .small .pair { --full: var(--type-20); }
   .small .choice strong { margin-bottom: 2px; }
   .small .choice b { font-size: var(--type-15); font-weight: var(--weight-strong); }

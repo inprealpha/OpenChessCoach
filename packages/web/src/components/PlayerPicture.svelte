@@ -290,7 +290,7 @@
   h2 + p, .ideas { margin-top: 10px; }
   .well { margin-top: 8px; line-height: 1.4; }
   .muted { font-size: var(--type-14); line-height: 1.4; }
-  :is(li, .work) > a + a { margin-left: 14px; }
+  :is(li, .work) > a { margin-right: 14px; }
   a { display: inline-flex; align-items: center; min-height: var(--tap); margin-bottom: -10px; font-size: var(--type-14); font-weight: var(--weight-strong); color: var(--accent); text-decoration: none; }
   .last { display: flex; flex-wrap: wrap; align-items: center; column-gap: 14px; margin: -6px 0 -10px; }
   h3 + .last { margin-top: 4px; }

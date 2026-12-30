@@ -56,11 +56,12 @@ for (const width of [1280, 390, 320]) {
     else await tryMove(page, legalMoves(await fenOf(page))[0]!);
     await expect.poll(() => app.app.db.prepare('SELECT COUNT(*) AS n FROM chance_tries').get()).toEqual({ n: 1 });
     // Practice has no end of its own, so it says when it has counted for the plan.
-    const saysDone = page.getByText('Step 1 of your plan is done. Go on for as long as you like.');
+    // On a phone it stands beside the verdict: under the reasons it was below the edge.
+    const saysDone = page.getByText(width === 1280 ? 'Step 1 of your plan is done. Go on for as long as you like.' : 'Plan: step 1 done.');
     const showMe = page.getByRole('button', { name: 'Show me' });
     await expect(saysDone.or(showMe)).toBeVisible();
     if (await showMe.isVisible()) await showMe.click();
-    await expect(saysDone).toBeVisible();
+    await expect(saysDone).toBeInViewport({ ratio: 1 });
     // One step is enough for an evening: the card is what it always was, and the plan waits below it.
     await page.goto(app.url);
     const waits = page.getByRole('link', { name: 'Lesson: Pins Next in your plan: step 2 of 3' });

@@ -2163,6 +2163,23 @@ for (const width of [1280, 390]) {
   });
 }
 
+for (const text of [100, 150]) {
+  test(`on the smallest phone with text at ${text}%, the clock can be chosen and cuts nothing off`, { tag: '@browsers' }, async ({ paired: page, app }) => {
+    await page.setViewportSize(text === 100 ? { width: 320, height: 568 } : { width: 375, height: 553 });
+    await page.goto(`${app.url}/#/engine-game`);
+    await page.addStyleTag({ content: `html { font-size: ${text}% !important; }` });
+    const choice = page.getByRole('combobox', { name: 'Your clock' });
+    // In sight without scrolling, not behind the button at the foot.
+    if (text === 100) expect((await choice.boundingBox())!.y + 30).toBeLessThan((await page.getByRole('button', { name: 'Start the Engine Game' }).boundingBox())!.y);
+    await choice.selectOption('5 min + 3 sec a move');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    await page.getByRole('button', { name: 'Start the Engine Game' }).click();
+    await expect(page.getByRole('timer', { name: 'Your time' })).toBeVisible();
+    const line = page.getByText(/^Strength: /);
+    expect(await line.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
+  });
+}
+
 test('when the time runs out against a bare king, the game is a draw', async ({ paired: page, app }) => {
   await page.clock.install();
   await putGameOnDevice(page, app.url, 'white', ['a2a3', 'h8h7'], ['Best'], [], false, { from: { startFen: '7k/8/8/8/8/8/P7/K7 w - - 0 1', moves: [] }, clock: { base: 300, increment: 3, left: 2000 } });

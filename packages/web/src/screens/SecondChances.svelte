@@ -677,7 +677,7 @@
 {/snippet}
 
 {#snippet aside()}
-  {#if itsLesson}<a class="to-lesson" href={`#/lesson/${itsLesson.id}`}>Lesson: {itsLesson.name}</a>{:else if enough}<strong class="enough">{enoughSaid(narrow.on)}</strong>{/if}
+  {#if narrow.on && keptPlan.justDone}<PlanStepDone beside />{:else if itsLesson}<a class="to-lesson" href={`#/lesson/${itsLesson.id}`}>Lesson: {itsLesson.name}</a>{:else if enough}<strong class="enough">{enoughSaid(narrow.on)}</strong>{/if}
 {/snippet}
 
 {#if chance}
@@ -779,7 +779,7 @@
               {#if error}<p class="error" role="alert">{error}</p>{/if}
             </div>
             {#if wordsFirst}{@render rows()}{/if}
-            {#if status === 'over'}<PlanStepDone goesOn />{/if}
+            {#if status === 'over' && !narrow.on}<PlanStepDone goesOn />{/if}
           </section>
           {#if status === 'over' && !narrow.on}<div class="talk"><CoachPanel thread={coach} standalone /></div>{/if}
         </div>

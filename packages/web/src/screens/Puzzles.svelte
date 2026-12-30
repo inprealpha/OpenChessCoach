@@ -539,8 +539,8 @@
             {#if !finished}<p class="lead">Find the best move for {SIDE_NAMES[solver]}.</p>{/if}
             <div bind:this={verdict}>
               <div class="verdict">
-                <p role="status" aria-live="polite" class:lead={finished} class:error={feedback.includes('not the move')}>{feedback} {#if enough}<strong class="enough">{enoughSaid(narrow.on)}</strong>{/if}</p>
-                {#if enough}
+                <p role="status" aria-live="polite" class:lead={finished} class:error={feedback.includes('not the move')}>{feedback} {#if narrow.on && finished && keptPlan.justDone}<PlanStepDone beside />{:else if enough}<strong class="enough">{enoughSaid(narrow.on)}</strong>{/if}</p>
+                {#if enough || (narrow.on && keptPlan.justDone)}
                   <!-- One link less for once: on a phone there is room for one of the two. -->
                 {:else if ownOne}
                   <a href={chanceLink(ownOne)}>Find one you missed in your own game</a>
@@ -549,7 +549,7 @@
                 {/if}
               </div>
               <p role="status" aria-live="polite" class="reason" class:muted={coachs.waiting}>{coachs.waiting ? LOOKING : coachs.words ?? reason}</p>
-              {#if finished}<PlanStepDone goesOn />{/if}
+              {#if finished && !narrow.on}<PlanStepDone goesOn />{/if}
             </div>
           </section>
           {#if finished && !narrow.on}<div class="talk"><CoachPanel thread={coach} standalone /></div>{/if}
@@ -582,7 +582,9 @@
   .verdict { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; }
   /* A full target for a finger that takes no more room than its line. */
   .verdict a { display: inline-flex; align-items: center; min-height: var(--tap); margin-block: -0.75rem -0.35rem; font-size: var(--type-14); font-weight: var(--weight-strong); }
-  .enough { font-size: var(--type-14); letter-spacing: normal; }
+  .enough { font-size: var(--type-14); letter-spacing: normal; white-space: nowrap; }
+  /* On an iPhone SE the verdict and this just fit one line, and the reason keeps its two. */
+  @media (max-width: 389px) { .enough { font-size: var(--type-13); letter-spacing: var(--space-tight); } }
   .credit { margin: 0; }
   /* On a phone, why a move fails takes the place of the credit line. */
   @media (max-width: 820px) {
@@ -591,11 +593,11 @@
     .action-bar { margin-top: auto; }
     /* What to look for next time needs the room, in Safari. */
     .verdict .lead { font-size: inherit; font-weight: inherit; letter-spacing: inherit; line-height: 1.3; }
-    .panel-body section:has(.verdict :is(a, .enough)) .rows { margin-bottom: 0.2rem; }
-    .side:has(.verdict :is(a, .enough)) .panel-body { padding-top: 0; padding-bottom: 10px; }
+    .panel-body section:has(.verdict :is(a, .enough, :global(.beside))) .rows { margin-bottom: 0.2rem; }
+    .side:has(.verdict :is(a, .enough, :global(.beside))) .panel-body { padding-top: 0; padding-bottom: 10px; }
     /* The words under the board say what the two arrows show. */
     .attacks-shown :global(.legend) { display: none; }
-    .panel-body section:has(.verdict :is(a, .enough)) :is(p, .reason) { margin-bottom: 0; line-height: 1.3; }
+    .panel-body section:has(.verdict :is(a, .enough, :global(.beside))) :is(p, .reason) { margin-bottom: 0; line-height: 1.3; }
     /* Three lines of a reason fit under the board of a small phone. */
     .panel-body section:has(.reason:not(:empty)) :is(.lead, p) { margin-bottom: 0.2rem; }
   }

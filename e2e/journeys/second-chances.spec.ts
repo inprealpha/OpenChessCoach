@@ -1208,7 +1208,8 @@ test('away for days, a position still comes back when it is due', async ({ paire
   // Known here too: this device keeps the tries.
   await expect(page.getByText('You played this in the game and yesterday too.')).toBeVisible();
   await page.getByRole('button', { name: 'Show me' }).click();
-  await expect(page.getByText('This one will be back another day.')).toBeVisible();
+  await expect(page.getByText('You were shown this one yesterday too.')).toBeVisible();
+  await expect(page.getByText('Saved on this device until your desktop is back.')).toBeVisible();
 
   const back = await startVerifyInstance({ dataDir: app.dataDir, port });
   back.clock.advance(DAY + 3_600_000);

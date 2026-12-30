@@ -539,7 +539,7 @@
             {#if !finished}<p class="lead">Find the best move for {SIDE_NAMES[solver]}.</p>{/if}
             <div bind:this={verdict}>
               <div class="verdict">
-                <p role="status" aria-live="polite" class:lead={finished} class:error={feedback.includes('not the move')}>{feedback} {#if narrow.on && finished && keptPlan.justDone}<PlanStepDone beside />{:else if enough}<strong class="enough">{enoughSaid(narrow.on)}</strong>{/if}</p>
+                <p role="status" aria-live="polite" class:lead={finished} class:error={feedback.includes('not the move')}>{feedback} {#if finished && keptPlan.justDone}<PlanStepDone beside />{:else if enough}<strong class="enough">{enoughSaid(narrow.on)}</strong>{/if}</p>
                 {#if enough || (narrow.on && keptPlan.justDone)}
                   <!-- One link less for once: on a phone there is room for one of the two. -->
                 {:else if ownOne}
@@ -549,7 +549,6 @@
                 {/if}
               </div>
               <p role="status" aria-live="polite" class="reason" class:muted={coachs.waiting}>{coachs.waiting ? LOOKING : coachs.words ?? reason}</p>
-              {#if finished && !narrow.on}<PlanStepDone goesOn />{/if}
             </div>
           </section>
           {#if finished && !narrow.on}<div class="talk"><CoachPanel thread={coach} standalone /></div>{/if}

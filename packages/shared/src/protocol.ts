@@ -505,7 +505,7 @@ export interface BlunderLook {
   told?: true;
 }
 
-/** A game of the Player's that was as good as won and wasn't, up to their last move that still had the win. */
+/** A game of the Player's that was as good as won and wasn't, up to their last move with a piece more and the win in hand. */
 export interface LetGo {
   gameId: number;
   opponent: string;

@@ -85,6 +85,8 @@ function moveFact(m: GradedMove, stands: ReturnType<typeof teller>, settled?: St
 
 /** How a game's record says that somebody ran out of time or left, and what the summary of such a game opens with. */
 const OUT_OF_TIME = /^\[Termination "(?:Time forfeit|.* won on time|Game drawn by timeout vs insufficient material)"\]/im;
+/** Whether a game ended because somebody's time ran out, in a draw too. */
+export const outOfTime = (pgn: string): boolean => OUT_OF_TIME.test(pgn);
 const LEFT = /^\[Termination ".* won - game abandoned"\]/im;
 
 /** How a winning game came to nothing: `text` for the Player, and whether a move did it, which the Review then shows. */
@@ -114,7 +116,7 @@ export function wonButNotWon(game: Pick<GameDetail, 'pgn'>, review: Pick<Review,
     return !!at && standingOf(at, playerSide) === 'winning';
   });
   if (!winning) return undefined;
-  const timeOut = OUT_OF_TIME.test(game.pgn);
+  const timeOut = outOfTime(game.pgn);
   if (drawn) return { text: timeOut ? 'You were winning when your time ran out. It’s a draw because your opponent had too little left to checkmate you.' : 'You were winning when the game ended in a draw.', byMove: false };
   if (timeOut) return { text: 'You were winning when your time ran out.', byMove: false };
   return LEFT.test(game.pgn) ? { text: 'You were winning when you left the game or lost the connection.', byMove: false } : undefined;
@@ -154,7 +156,7 @@ function settlingMove(graded: readonly GradedMove[]): GradedMove | undefined {
  * Undefined where the lead came bit by bit, the Player wasn't ahead at the end, or the clock won it.
  */
 export function whatWonIt({ pgn }: Pick<GameDetail, 'pgn'>, { moves, playerSide, result }: Pick<Review, 'moves' | 'playerSide' | 'result'>): { slip: GradedMove; answer: GradedMove } | undefined {
-  const settling = OUT_OF_TIME.test(pgn) ? undefined : settlingMove(moves);
+  const settling = outOfTime(pgn) ? undefined : settlingMove(moves);
   const end = scoreAfterPly(moves, moves.length);
   if (!settling || settling.side === playerSide || result !== (playerSide === 'white' ? '1-0' : '0-1') || !end || standingOf(end, playerSide) !== 'winning') return undefined;
   const slip = moves.slice(moves.indexOf(settling)).filter((m) => m.side !== playerSide).reduce((a, b) => (b.winLoss > a.winLoss ? b : a));

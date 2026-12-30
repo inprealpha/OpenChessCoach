@@ -758,14 +758,6 @@ interface Discovery {
   guardedBy: PieceAt[];
 }
 
-/** Whether `move` goes through `square`, or gives check through it: it couldn't while something stood there. */
-export function goesThrough(move: LinePly, square: string): boolean {
-  const over = parseSquare(square)!;
-  const to = parseSquare(move.to)!;
-  const king = positionFromFen(move.fenAfter).board.kingOf(otherSide(move.side));
-  return between(parseSquare(move.from)!, to).has(over) || (/[+#]$/.test(move.san) && king !== undefined && between(to, king).has(over));
-}
-
 function discoveryOf(move: LinePly, first: PieceAt, second?: PieceAt): { discovery?: Discovery } {
   if (first.square === move.to && !second) return {};
   const checker = first.square === move.to ? second! : first;

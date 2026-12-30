@@ -30,8 +30,10 @@ for (const width of [1280, 390, 320]) {
     await expect(region.getByText('You went wrong in this position 2 times, each time with 2… g6. You haven’t in the 4 times since.')).toBeVisible();
     await expect(region.getByRole('heading', { level: 3, name: /^What/ })).toHaveText(['What to work on', 'What goes wrong', 'What goes well']);
     // What to do comes first, and why second.
-    await expect(region.getByText('Before each move: what can be taken?', { exact: true })).toBeVisible();
-    await expect(region.getByText(/^What you leave to be taken is \d+% of all that your mistakes cost you\. In 10 games you leave something to be taken \d+ times\. Players 200 points higher: \d+ times? in 10 games\.$/)).toBeVisible();
+    await expect(region.getByText('Before each move: what can they take?', { exact: true })).toBeVisible();
+    // The pieces themselves, each at its move, and no percentage.
+    await expect(region.getByText(/left and lost/)).toHaveText(/^The biggest pieces you left and lost in your newest \d+ games: a queen with 3\. Qg4 against /);
+    await expect(region.getByText(/% of all that/)).toHaveCount(0);
     await expect(region.getByText(/Your desktop has looked through/)).toHaveCount(0);
     // What is like other players, or can't be said yet, only the Coach is told.
     await expect(region.getByText(/Keeping enough time|Winning won games/)).toHaveCount(0);
@@ -262,26 +264,26 @@ for (const width of [1280, 390]) {
 }
 
 for (const width of [1280, 390]) {
-  test(`at ${width}px, a number leads to the newest games behind it, at the move it counts`, { tag: width === 390 ? '@browsers' : [] }, async ({ paired: page, app }) => {
+  test(`at ${width}px, each piece they lost leads to its game, at the move that lost it`, { tag: width === 390 ? '@browsers' : [] }, async ({ paired: page, app }) => {
     await page.setViewportSize({ width, height: width === 1280 ? 800 : 664 });
     await playedGames(app);
     await page.goto(`${app.url}/#/profile`);
     // The position that came back has links to the same games, once the desktop has checked it.
     await expect(section(page).getByText('You had this position 6 times and went wrong every time, with 3. Qg4.')).toBeVisible({ timeout: 60_000 });
-    const last = section(page).locator('.work').getByRole('link', { name: /^\d+ Jan, / });
-    await expect(last).toHaveText(['11 Jan, 3. Qg4', '9 Jan, 3. Qg4', '7 Jan, 3. Qg4'], { timeout: 60_000 });
-    for (const box of await last.evaluateAll((links) => links.map((a) => a.getBoundingClientRect().height))) expect(box).toBeGreaterThanOrEqual(44);
+    const last = section(page).locator('.work').getByRole('link', { name: '3. Qg4' });
+    await expect(last).toHaveCount(3, { timeout: 60_000 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
-    // In a page that scrolls.
-    await last.nth(1).evaluate((a) => scrollTo(0, scrollY + a.getBoundingClientRect().top - 300));
-    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
+    // On a phone the page scrolls.
+    await last.nth(1).evaluate((a) => scrollTo(0, scrollY + a.getBoundingClientRect().top - 100));
+    if (width === 390) expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
+    const { y } = (await last.nth(1).boundingBox())!;
     await last.nth(1).click();
     await expect(page).toHaveURL(/#\/review\/10\?.*ply=5/);
     await expect(page.getByText(/Qg4 was a blunder/i).first()).toBeVisible({ timeout: 60_000 });
     // Back at the same place, for the next one.
     await page.goBack();
     await expect(section(page).getByRole('heading', { name: 'What to work on' })).toBeVisible();
-    await expect.poll(async () => Math.abs((await last.nth(1).boundingBox())!.y - 300)).toBeLessThan(40);
+    await expect.poll(async () => Math.abs((await last.nth(1).boundingBox())!.y - y)).toBeLessThan(40);
   });
 }
 
@@ -419,6 +421,12 @@ for (const width of [1280, 390, 320]) {
     app.coach.script({ kind: 'reply', show: { day: '11 January 2026', move: '3. Qg4', find: true }, reply: { text: 'What would you play here?' } });
     await askCoach(region, 'Teach me forks from my own games');
     await expect(coachs.locator('.says')).toHaveText('Find White’s move.');
+    // What to work on comes in later, and the board stays where it is under the Player's hand.
+    const place = () => coachs.evaluate((e) => e.getBoundingClientRect().top);
+    const top = await place();
+    await expect(page.locator('.work')).toBeVisible({ timeout: 60_000 });
+    await page.evaluate(() => new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn))));
+    expect(Math.abs(await place() - top)).toBeLessThanOrEqual(1);
     // Not while the move is still to be found, nor after one that fails.
     await expect(another).toHaveCount(0);
     await play(page, 'd1g4');

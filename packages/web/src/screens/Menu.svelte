@@ -1,7 +1,7 @@
 <script lang="ts">
-  // The main menu: a Continue card that follows the Player (an Engine Game in progress, the game they lost this
-  // evening, else the one they have just won, a position from their own games worth another try, a game once the day's positions are done, or their next Lesson; a game left for half a day comes
-  // after the position), then everything there is to do, each row saying what waits there, and a prompt to
+  // The main menu: a Continue card that follows the Player (an Engine Game in progress, the game they have just won, else
+  // the one they lost this evening, a position from their own games worth another try, a game once the day's positions are
+  // done, or their next Lesson; a game left for half a day comes after the position), then everything there is to do, each row saying what waits there, and a prompt to
   // import games while the Player has none (with a sample Review to try first). The Board, Settings
   // and the Player Profile are in the header.
   import { untrack } from 'svelte';

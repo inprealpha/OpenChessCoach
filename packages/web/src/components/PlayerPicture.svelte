@@ -29,6 +29,7 @@
   import CoachPanel from './CoachPanel.svelte';
   import CoachRemembers from './CoachRemembers.svelte';
   import KeepWork from './KeepWork.svelte';
+  import LostPieces from './LostPieces.svelte';
   import TalkBoard from './TalkBoard.svelte';
 
   /** Whether the board has a column of its own beside this one, and otherwise stands above the conversation. */
@@ -69,10 +70,15 @@
     if (picture || failed || api.state === 'offline') contentShown();
   });
 
-  // What to work on may come in above the box while the Player types in it, reads an answer or has scrolled past it. Safari
-  // before 27 doesn't hold the place then, so the page moves along with it.
+  /** The Coach's last answer asks them to work on something. After any other answer the question above is the only one. */
+  const askedBelow = $derived(Boolean(coach.entries.findLast((e) => e.from === 'coach' && !e.streaming)?.work));
+
+  // What to work on, or the question whether they want to, may come in above the box while the Player types in it, reads
+  // an answer or has scrolled past it. Safari before 27 doesn't hold the place then, so the page moves along with it.
   $effect.pre(() => {
-    void [picture, agreed];
+    void [picture, agreed, askedBelow];
+    // A board in its own column stays where it is by itself: moved along, it went from under a piece being played.
+    if (boardBeside && untrack(() => talkBoard.shown)) return;
     const box = section?.querySelector('.coach');
     if (!box) return;
     const { top } = box.getBoundingClientRect();
@@ -95,6 +101,7 @@
     { title: 'What goes well', verdict: 'less', state: 'over' },
   ];
   const work = $derived(picture ? workOn({ ...picture, agreed: agreed?.topic ?? null }) : null);
+  const lostLately = $derived(work?.trait.topic === 'taken' ? picture?.lost : null);
   /** Until it is settled what to work on, not their pieces either: a test player read that they keep them well, and minutes later that this was what to work on. */
   const rest = $derived(picture?.traits.filter((t) => (work ? t !== work.trait : t.topic !== 'taken')) ?? []);
   const sides = $derived(SIDES.map(({ title, verdict, state }) => ({
@@ -129,12 +136,10 @@
     await tick();
     section?.querySelector('h2')?.focus({ preventScroll: true });
   }
-  /** The next move to find, on the same topic. */
-  export const another = () => press(ANOTHER, true);
+  /** The next move to find, on the same topic. The button goes once it is pressed. */
+  export const another = async () => { await ask(ANOTHER, true); await landIfLost(); };
   export const canAsk = () => api.coachReady && !coach.busy;
   export const asking = () => coach.busy;
-  /** The button goes once it is pressed. */
-  const press = async (question: string, onBoard = false) => { await ask(question, onBoard); await landIfLost(); };
   /** Asked from the board (`onBoard`), the page stays there: the next position comes in its place. */
   const ask = async (typed: string, onBoard = false) => {
     const question = typed || suggested;
@@ -160,8 +165,9 @@
 
 {#snippet lines(t: Trait)}
   {#if t.change}<p class="muted">{t.change.says}</p>{/if}
-  <!-- What costs the most has its reason in one sentence. The Coach has the other numbers. Counted since they agreed, their own number stands above: next to it a second one, over all games, was read as the same thing counted wrong. "You leave as few as players 400 points higher" made four of four readers ask why to work on it, then. -->
-  {#each t === work?.trait && t.costs ? [[t.costs, agreed?.counted ? undefined : t.goal?.own, t.verdict === 'less' ? undefined : t.goal?.above].filter(Boolean).join(' ')] : t.because as line (line)}<p class="muted">{line}</p>{/each}
+  <!-- Of what they work on, their own pieces say why, not numbers: 24 of 24 readers had to read "49% of all that your mistakes cost you" twice, and beside what players 200 points higher do most asked why to work on it, then. The Coach has them all. Counted since they agreed, their own number stands above. -->
+  {#if lostLately && t === work?.trait}<p class="muted"><LostPieces lost={lostLately} /></p>
+  {:else}{#each t === work?.trait && t.costs ? [[t.costs, agreed?.counted ? undefined : t.goal?.own].filter(Boolean).join(' ')] : t.because as line (line)}<p class="muted">{line}</p>{/each}{/if}
 {/snippet}
 
 <!-- The same words and place as the button under the Coach's answer. -->
@@ -171,7 +177,7 @@
 {/snippet}
 
 {#snippet ways(t: Trait)}
-  {@render lastOnes(t.mostly ? LAST_OF[t.mostly] : LAST_ONES[t.topic] ?? 'The last times', t.last)}
+  {#if !(lostLately && t === work?.trait)}{@render lastOnes(t.mostly ? LAST_OF[t.mostly] : LAST_ONES[t.topic] ?? 'The last times', t.last)}{/if}
   {#if t.again}<a href={chanceLink(t.again)}>Try one like these again</a>{/if}
   {@const practise = PRACTISE[t.topic]}
   {#if practise}{@render opens(practise)}{/if}
@@ -196,22 +202,25 @@
   {#if !picture}
     <p class="muted">{failed ? 'Your desktop couldn’t work this out. Open the Player Profile again to retry.' : api.state === 'offline' ? 'This needs your desktop.' : 'Counting…'}</p>
   {:else}
-    <p class="muted">
-      {#if picture.looking && picture.looking.done < picture.looking.total}
-        <span role="status">Your desktop has looked through {picture.looking.done} of {picture.looking.total} games. This follows along{picture.looking.done < SETTLED && picture.looking.total > SETTLED ? `, and what to work on stands here after ${SETTLED}` : ''}.</span>
-      {:else}
-        {picture.games ? `From your last ${picture.games === 1 ? 'game' : `${picture.games} games`}.${work ? '' : ` What to work on stands here after ${LOOKED_GAMES} games slower than bullet.`}` : 'This fills in from games you play against other people.'}
-        {#if picture.looking}<span role="status">Your desktop is now checking the positions that came back.</span>{/if}
-      {/if}
-    </p>
+    <!-- Not how many games it comes from, once there is something to work on: beside "your newest 20 games", eight of eight readers asked what the other 280 had shown. -->
+    {#if !work || picture.looking}
+      <p class="muted">
+        {#if picture.looking && picture.looking.done < picture.looking.total}
+          <span role="status">Your desktop has looked through {picture.looking.done} of {picture.looking.total} games. This follows along{picture.looking.done < SETTLED && picture.looking.total > SETTLED ? `, and what to work on stands here after ${SETTLED}` : ''}.</span>
+        {:else}
+          {#if !work}{picture.games ? `From your last ${picture.games === 1 ? 'game' : `${picture.games} games`}. What to work on stands here after ${LOOKED_GAMES} games slower than bullet.` : 'This fills in from games you play against other people.'}{/if}
+          {#if picture.looking}<span role="status">Your desktop is now checking the positions that came back.</span>{/if}
+        {/if}
+      </p>
+    {/if}
     {#if work}
       <div class="work">
         <h3>{agreed ? 'You are working on' : 'What to work on'}</h3>
         <p class="says">{work.says}</p>
         {#if agreed}<p class="muted">{agreed.since}</p>{/if}
         {@render lines(work.trait)}
-        <!-- Before the games: under them nobody saw it. Once they talk, the Coach's answer asks it. -->
-        {#if agreed || !coach.entries.length}<KeepWork topic={work.trait.topic} quiet />{/if}
+        <!-- Before the games: under them nobody saw it. -->
+        {#if agreed || !askedBelow}<KeepWork topic={work.trait.topic} quiet />{/if}
         {@render ways(work.trait)}
       </div>
     {/if}

@@ -20,7 +20,6 @@
   let level = $state<PlayerLevel>('beginner');
   let site = $state<RatingSite | ''>('');
   let username = $state('');
-  let error = $state('');
   /** Why the form wasn't saved, shown beside Save; a refused username goes under its box instead. */
   let saveError = $state('');
   /** Why the site couldn't give a rating: shown beside the Username box, which it is about. */
@@ -197,7 +196,6 @@
       <YourRating account={p.ratingSource} rating={p.rating} />
     </div>
   {/if}
-  {#if error}<p class="error" role="alert">{error}</p>{/if}
 </section>
 
 <style>

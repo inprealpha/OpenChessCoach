@@ -40,7 +40,7 @@ export const behind = (side: Side, fen: string): number => counted(side, fen).by
 export const goneSince = (side: Side, before: string, after: string): ReturnType<typeof counted> => counted(side, after, before);
 
 /** "a rook for a bishop". */
-const named = ({ short, over }: ReturnType<typeof counted>): string => `${pieces(short)}${over.length ? ` for ${pieces(over)}` : ''}`;
+export const named = ({ short, over }: Pick<ReturnType<typeof counted>, 'short' | 'over'>): string => `${pieces(short)}${over.length ? ` for ${pieces(over)}` : ''}`;
 
 /**
  * What a move costs, in words, once the captures and checks of the line after it are over. What was missing

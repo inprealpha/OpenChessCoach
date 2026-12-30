@@ -1,10 +1,11 @@
 // The one piece of work the Player agreed to (shared/work.ts): kept here, with what their games since show.
 import type { Start } from '@chess-coach/shared/coach/types';
-import { moveLabel, piecesOf, playLine } from '@chess-coach/shared/chess';
+import { moveLabel, playLine } from '@chess-coach/shared/chess';
 import { VALUE } from '@chess-coach/shared/coach/explain';
+import { goneSince, named } from '@chess-coach/shared/material-down';
 import { workOn } from '@chess-coach/shared/player-picture';
-import type { PlayTopic } from '@chess-coach/shared/traits';
-import { PRACTISE, WORK, type LeftPiece, type WorkIn, type WorkSoFar } from '@chess-coach/shared/work';
+import type { PlayTopic, Turn } from '@chess-coach/shared/traits';
+import { PRACTISE, WORK, type LeftPiece, type LostPieces, type WorkIn, type WorkSoFar } from '@chess-coach/shared/work';
 import { all, getMeta, one, setMeta } from './db.ts';
 import { practiceDay } from '@chess-coach/shared/second-chance';
 import { isBadGrade, type MoveGrade } from '@chess-coach/shared/grader';
@@ -12,7 +13,7 @@ import { AppError } from './errors.ts';
 import type { AppContext } from './handlers/index.ts';
 import { dayOf } from './lately.ts';
 import { ownRows, pictureOf, scoreOf, type OwnGame } from './player-picture.ts';
-import { hasOf, quickLooks, type QuickLook } from './quick-look.ts';
+import { hasOf, quickLooks } from './quick-look.ts';
 import { ENOUGH_TO_SAY, sinceThen, WENT_WRONG, wentWrongIn, type Since } from './since.ts';
 import { leftBehind } from './turns.ts';
 
@@ -70,38 +71,51 @@ export function workIn(app: AppContext, gameId: number): WorkIn | null {
   // After a loss nobody believes it: one had lost a knight to a fork that no single move gave away.
   if (!wrong && scoreOf(row) === 0) return null;
   const plies = kind && look ? look.seen.filter((s) => hasOf(kind, { ...look, seen: [s] })).map((s) => s.ply) : [];
-  const left = topic === 'taken' && look ? leftIn(row, look) : [];
+  const left = topic === 'taken' && look ? leftIn(row, look.seen) : [];
   // A piece lost at once comes before one that nobody took: the first two of the game were named, and the knight and the bishop it lost weren't.
   const weight = (l: ReturnType<typeof leftIn>[number] | undefined) => (l ? VALUE[l.role] + (l.lost ? VALUE.queen : 0) : 0);
   const worst = plies.map((ply) => ({ ply, here: left.find((l) => l.ply === ply) })).sort((a, b) => weight(b.here) - weight(a.here)).slice(0, HERE).sort((a, b) => a.ply - b.ply);
-  const newest = rows.filter((g) => looks.has(g.id)).slice(0, NEWEST);
   return {
     topic,
     ...(since ? { went: WENT[topic][wrong ? 'wrong' : 'right'] } : {}),
     moves: worst.map(({ ply, here }) => here ?? { ply, move: played(row, ply).label }),
-    before: since || topic !== 'taken' ? [] : newest.filter((g) => g.id !== gameId).flatMap((g) => dearest(leftIn(g, looks.get(g.id)!).filter((l) => l.lost)).slice(0, 1).map(({ ply, move, role }) => ({ ply, move, role, gameId: g.id, opponent: g.player_side === 'white' ? g.black : g.white })))
-      .sort((a, b) => VALUE[b.role] - VALUE[a.role]).slice(0, NAMED),
-    of: newest.length,
+    before: since || topic !== 'taken' ? null : lostLately(rows.flatMap((g) => (looks.has(g.id) ? [{ row: g, turns: looks.get(g.id)!.seen }] : [])), gameId),
     costs: costs ?? because[0]!,
   };
 }
 
-const dearest = <T extends LeftPiece>(of: readonly T[]) => [...of].sort((a, b) => VALUE[b.role] - VALUE[a.role]);
-
-function played(g: OwnGame, ply: number) {
-  const line = playLine(g.start_fen, g.moves.split(' ').slice(0, ply + 1));
-  const move = line[ply - 1]!;
-  return { move, next: line[ply], label: moveLabel(move.fenBefore, move.san) };
+/** `games`: those looked through, the newest first. `except`: the game that it stands beside. */
+export function lostLately(games: readonly { row: OwnGame; turns: readonly LeftTurn[] }[], except?: number): LostPieces | null {
+  const newest = games.slice(0, NEWEST);
+  const lost = newest.filter(({ row }) => row.id !== except).map(({ row, turns }) => leftIn(row, turns).flatMap(({ lost, ...l }) => (lost ? [{ ...l, lost, gameId: row.id, opponent: row.player_side === 'white' ? row.black : row.white }] : [])));
+  const dearest = <T extends LeftPiece>(of: readonly T[]) => [...of].sort((a, b) => VALUE[b.role] - VALUE[a.role]);
+  // One of each game: twice against the same person reads like one story.
+  const biggest = dearest(lost.flatMap((of) => dearest(of).slice(0, 1))).slice(0, NAMED).map(({ role: _role, ...l }) => l);
+  return biggest.length ? { of: newest.length, times: lost.flat().length, biggest } : null;
 }
 
-/** The pieces the Player left in a game, pawns aside. `lost`: the opponent took it at once, and not in return for something as good. */
-function leftIn(g: OwnGame, look: QuickLook): (LeftPiece & { lost: boolean })[] {
-  return look.seen.filter((s) => s.left).flatMap(({ ply, reply }) => {
+type LeftTurn = Pick<Turn, 'ply' | 'left' | 'reply'>;
+
+function played(g: OwnGame, ply: number) {
+  const line = playLine(g.start_fen, g.moves.split(' ').slice(0, ply + UNTIL));
+  const move = line[ply - 1]!;
+  return { move, next: line.slice(ply), label: moveLabel(move.fenBefore, move.san) };
+}
+
+/** Two more moves of their own: of 364 pieces taken at once, 59 had been won back by then, queen trades among them. */
+const UNTIL = 4;
+
+/** The pieces the Player left in a game, pawns aside. `lost`: the opponent took it at once and it wasn't won back, with what they had for it: "a queen for a pawn". */
+function leftIn(g: OwnGame, turns: readonly LeftTurn[]): (LeftPiece & { lost?: string })[] {
+  const plies = g.moves.split(' ').length;
+  return turns.filter((s) => s.left && s.ply <= plies).flatMap(({ ply, reply }) => {
     const { move, next, label } = played(g, ply);
     const piece = leftBehind({ ...move, side: g.player_side }, reply)?.piece;
     if (!piece || piece.role === 'pawn') return [];
-    const gained = piecesOf(move.fenBefore).find((p) => p.square === move.uci.slice(2, 4));
-    return [{ ply, move: label, role: piece.role, lost: next?.uci.slice(2, 4) === piece.square && VALUE[piece.role] - (gained ? VALUE[gained.role] : 0) >= VALUE.knight - VALUE.pawn }];
+    const own = next.filter((_, i) => i % 2 === 1);
+    const [gone] = (own.length ? own : next.slice(0, 1)).map((m) => goneSince(g.player_side, move.fenBefore, m.fenAfter)).sort((a, b) => a.by - b.by);
+    const lost = gone && next[0]!.uci.slice(2, 4) === piece.square && gone.by >= VALUE.knight - VALUE.pawn && gone.short[0] === piece.role;
+    return [{ ply, move: label, role: piece.role, ...(lost ? { lost: named(gone) } : {}) }];
   });
 }
 

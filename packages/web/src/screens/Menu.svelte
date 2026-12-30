@@ -562,10 +562,7 @@
   }
   @media (max-width: 760px) and (max-height: 670px) {
     .next, .import { padding-block: 12px; }
-    .main { min-height: 64px; padding-block: 7px; }
-  }
-  /* All five in sight, also where two of them say so much that it takes two lines. */
-  @media (max-width: 355px) and (max-height: 670px) {
-    .main { min-height: 56px; padding-block: 3px; }
+    /* All five in sight, also below what the Player works on. */
+    .main { min-height: 54px; padding-block: 3px; }
   }
 </style>

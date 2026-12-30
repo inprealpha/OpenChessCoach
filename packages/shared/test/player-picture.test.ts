@@ -123,5 +123,8 @@ it('tells the Coach only what is known, and that it is open where it is', () => 
     'Rating, Lichess rapid: 812 now, after 34 rated games in the past year. Too early to say whether it is getting better.',
     "Counted in the Player's last 120 games (100 chess.com blitz, 20 Lichess rapid).",
   ]);
+  // Asked "Is it normal to drop this much?", the Coach has the count the Player Profile shows.
+  const fell = { ...ratings[0]!, fall: { by: 60, best: 760, at: Date.UTC(2026, 10, 5, 12), half: 60, tenth: 100 } };
+  expect(pictureLines(picture, [fell])[0]).toMatch(/Getting better, probably\. You’re 60 below your recent high, 760 on 5 November\. That is ordinary: in any 100 games half of all players fall about as far\.$/);
 });
 

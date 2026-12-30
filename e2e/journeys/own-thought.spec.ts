@@ -2,7 +2,7 @@
 // in a Review and once a second chance is over.
 // What they say is an ordinary Why Question about that move.
 import type { Page } from '@playwright/test';
-import { moveLabel } from '../../packages/shared/src/chess.ts';
+import { INITIAL_FEN, moveLabel, moveNumberOf, playLine } from '../../packages/shared/src/chess.ts';
 import { CoachClient } from '../../packages/backend/src/client.ts';
 import { board, coachIdle, expect, fenOf, reviewMade, test } from '../fixtures/app.ts';
 import { answerTo, tryMove } from '../fixtures/second-chances.ts';
@@ -171,6 +171,30 @@ test('a question that names the move of the game is about that move, wherever th
   expect(JSON.parse(calls.filter((c) => c.job === 'why').at(-1)!.brief)).toMatchObject({ question, move: { san: mistake.san } });
   expect(await fenOf(page)).toBe(mistake.fenAfter);
 });
+
+for (const [where, by] of [['before', -2], ['after', 2]] as const) {
+  test(`in a second chance, a question about a move of the game ${where} it is about that move, which the board then shows`, async ({ paired: page, app }) => {
+    await expect.poll(async () => (await app.rows('game_scans')).length).toBe(1);
+    await page.goto(`${app.url}/#/second-chances`);
+    await expect(board(page)).toHaveAccessibleName('Second chance board');
+    const mistake = await answerTo(app, await fenOf(page));
+    await tryMove(page, mistake.candidates[0]!.uci);
+    await expect(page.getByText(`${mistake.candidates[0]!.san} works.`)).toBeVisible();
+    const [game] = await app.rows<{ moves: string }>('games');
+    const other = playLine(INITIAL_FEN, game!.moves.split(' '))[mistake.ply - 1 + by]!;
+    const ask = async (question: string) => {
+      await box(page).fill(question);
+      await box(page).press('Enter');
+      await coachIdle(page);
+      const calls = await app.rows<{ job: string; brief: string }>('coach_calls');
+      expect(JSON.parse(calls.filter((c) => c.job === 'why').at(-1)!.brief)).toMatchObject({ question, move: { san: other.san } });
+      expect(await fenOf(page)).toBe(other.fenAfter);
+    };
+    await ask(`What should I play instead at move ${moveNumberOf(other.fenBefore)}?`);
+    // What they ask next is about the same move.
+    await ask('And why is that better?');
+  });
+}
 
 test.describe('with a game where the Player was winning', () => {
   test.use({ seed: 'empty' });

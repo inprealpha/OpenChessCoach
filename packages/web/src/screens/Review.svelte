@@ -608,7 +608,7 @@
   async function why(question: string): Promise<void> {
     if (asksGame) return askOfGame(question || LEARN_FROM_IT);
     // "At the end I took with 29… Qxh5" was asked beside move 14, and the Engine looked at move 14: the board goes to the move they name.
-    const named = variation.active ? undefined : moveAskedAbout(line.moves.map((m) => m.san), question);
+    const named = variation.active || !game ? undefined : moveAskedAbout(line.moves, question, game.playerSide);
     if (named !== undefined && named !== line.cursor - 1) goto(named + 1, beforeMove);
     const about = whyAbout();
     if (about) await coach.why(about, question);

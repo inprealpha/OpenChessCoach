@@ -1,5 +1,5 @@
 // The moves that a text names with their number, such as "31… Bf3": those of a real game, or made up.
-import { SAN_IN_TEXT, tidySan } from '../chess.ts';
+import { moveNumberOf, SAN_IN_TEXT, tidySan, turnOf, type PlayedMove, type Side } from '../chess.ts';
 
 const NUMBERED = new RegExp(String.raw`(?<![\d.])(\d{1,3})\s?(\.{3}|…|\.)\s?${SAN_IN_TEXT.source.replace(String.raw`(?<![\w-])`, '')}[+#!?]*`, 'g');
 
@@ -16,10 +16,24 @@ export const names = (text: string, { ply, san }: NamedMove): boolean => movesNa
 const SAID = new RegExp(String.raw`${SAN_IN_TEXT.source}[+#!?]*,? (?:on|at|in) move (\d{1,3})\b|\bmove (\d{1,3}),? ${SAN_IN_TEXT.source}`, 'gi');
 const withNumbers = (question: string): string => question.replace(SAID, (_, san: string | undefined, after: string, before: string, other: string) => `${after ?? before}. ${san ?? other}`);
 
-/** The move of the game that somebody names with its number, right or wrong side's dots alike: its place in `sans`. None when they name several, or none that was played. */
-export function moveAskedAbout(sans: readonly string[], question: string): number | undefined {
-  const asked = movesNamed(withNumbers(question)).flatMap(({ ply, san }) => [ply, ply + (ply % 2 ? 1 : -1)].find((p) => sans[p - 1] !== undefined && tidySan(sans[p - 1]!).replace(/[+#]$/, '') === san) ?? []);
-  return new Set(asked).size === 1 ? asked[0]! - 1 : undefined;
+/** "What should I play instead at move 10?" "I always move 2 pawns" names none. */
+const BY_NUMBER = /\bmove (\d{1,3})\b(?! (?:pawns?|pieces?|squares?|times)\b)|\b(\d{1,3})(?:st|nd|rd|th) move\b/gi;
+
+/**
+ * The move of the game that somebody asks about by its number: its place in `moves`. With its name, right or wrong side's dots
+ * alike; a number alone is `side`'s own. None when they name several, or one that wasn't played: that is mostly from a line on the board.
+ */
+export function moveAskedAbout(moves: readonly Pick<PlayedMove, 'san' | 'fenBefore'>[], question: string, side: Side): number | undefined {
+  const numbered = withNumbers(question);
+  const at = (n: number, of: Side) => moves.findIndex((m) => moveNumberOf(m.fenBefore) === n && turnOf(m.fenBefore) === of);
+  const named = movesNamed(numbered);
+  const asked = named.length
+    ? named.flatMap(({ ply, san }) => {
+        const sides: Side[] = ply % 2 ? ['white', 'black'] : ['black', 'white'];
+        return sides.map((of) => at(Math.ceil(ply / 2), of)).find((i) => i >= 0 && tidySan(moves[i]!.san).replace(/[+#]$/, '') === san) ?? [];
+      })
+    : [...numbered.matchAll(BY_NUMBER)].map(([, a, b]) => at(Number(a ?? b), side));
+  return new Set(asked).size === 1 && asked[0]! >= 0 ? asked[0] : undefined;
 }
 
 /**

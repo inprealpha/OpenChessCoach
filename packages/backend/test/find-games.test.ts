@@ -39,6 +39,13 @@ it('counts by opening only the rated games, as the score beside it does', async 
   expect(find(app, {})).toContain('Italian Game as White: won 5, lost 15, drew 0, 25% where');
 });
 
+it('says how long the games were, so that 3 minutes aren’t taken for slow', async () => {
+  const app = await empty();
+  many(app, 3, 1, { clock: '180' });
+  many(app, 5, 1, { clock: '300+5' });
+  expect(find(app, {})).toContain('\nMinutes and added seconds: 5 at 5+5, 3 at 3+0.\n');
+});
+
 it('says how many of the wins and of the losses were on time', async () => {
   const app = await empty();
   const ids = many(app, 5, 2, {});

@@ -11,7 +11,7 @@ import { endingBegan, type EndingKind } from './endings.ts';
 import { openingFamily as family } from './own-openings.ts';
 import { ownRows, pictureOf, played, ratingIn, scoreOf, timeRanOut, type OwnGame } from './player-picture.ts';
 import { hasOf, quickLooks, quickLookSays, type KeptBack, type MistakeKind, type QuickLook } from './quick-look.ts';
-import { WENT_WRONG } from './since.ts';
+import { controlsOf, WENT_WRONG } from './since.ts';
 
 export interface GameFilters {
   /** Only these games, and what they are held against: each speed has a rating of its own. */
@@ -260,6 +260,8 @@ export function findGames(app: AppContext, f: GameFilters, keptBack?: KeptBack):
     return [ended(looked).filter(wrong).length, looked.length] as const;
   };
   const [here, there] = [share(some), share(others)];
+  // "Slower games, 5 or 10 minutes": told only that few were bullet, the Coach called it kept, with half of them at 3+0.
+  const controls = controlsOf(some);
   const listed = ended(some).filter((g) => !picky || wrong(g));
   return [
     `${some.length} of their ${f.ending ? `${mine.filter((g) => looks.has(g.id)).length} ${games} that were looked through move by move,` : `${mine.length} ${games}`} since ${dayOf(mine.at(-1)!.played_at, now)}: ${tally(some)}.`,
@@ -267,6 +269,7 @@ export function findGames(app: AppContext, f: GameFilters, keptBack?: KeptBack):
     ...(f.ending ? endingScore(some.map((g) => ({ g, from: began.get(g.id)! })), looks) : byLength ? [LENGTH, ...standingAt(some.filter((g) => outcome(g) === 'lost'), f.minMoves, looks)] : others.length && spread ? [scoreLine(compare(some, others, spread), leans)] : []),
     ...onTime(some),
     ...howDrawn(some),
+    ...(controls ? [`Minutes and added seconds: ${controls}.`] : []),
     ...(!picky ? [] : !here[1] ? [f.gotAway ? 'In none of those looked through move by move so far were they winning.' : 'None of them was looked through move by move yet, so nobody knows.'] : [`Counted in the games${f.gotAway ? ' they were winning at some point' : f.result ? ` they ${f.result}` : ''} that were looked through move by move: ${here.join(' of ')} fit "${[f.gotAway && (f.result ?? 'didn’t win'), f.mistake].filter(Boolean).join('", "')}".${others.length ? ` Of the others: ${there.join(' of ')}.${shareLine(here, there)}` : ''}${usualLine(app, f, here, ended(some).filter((g) => looks.has(g.id)))}`]),
     ...listed.slice(0, SHOWN).map((g) => {
       const p = played(g);

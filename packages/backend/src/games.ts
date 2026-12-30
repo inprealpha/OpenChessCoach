@@ -458,6 +458,7 @@ export function saveEngineGame(db: Db, clock: Clock, record: EngineGameRecord): 
   const white = record.playerSide === 'white' ? 'You' : engine;
   const black = record.playerSide === 'black' ? 'You' : engine;
   const date = record.finishedAt.slice(0, 10).replace(/-/g, '.');
+  const { clock: control } = record;
   const headers = {
     Event: 'Engine Game',
     Site: 'OpenChessCoach',
@@ -466,6 +467,7 @@ export function saveEngineGame(db: Db, clock: Clock, record: EngineGameRecord): 
     Black: black,
     Result: record.result,
     Termination: record.termination,
+    ...(control && [control.base, control.increment].every(Number.isInteger) ? { TimeControl: `${control.base}+${control.increment}` } : {}),
     ...(start === INITIAL_FEN ? {} : { SetUp: '1', FEN: start }),
   };
   const pgn = makeSimplePgn(headers, played.map((m) => m.san), record.result);

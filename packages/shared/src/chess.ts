@@ -232,6 +232,9 @@ export function outcomeOf(fen: string): Outcome {
   return undefined;
 }
 
+/** Whether a side could still checkmate with what it has: if not, the other side's time running out is a draw. */
+export const canCheckmate = (fen: string, side: Side): boolean => !positionFromFen(fen).hasInsufficientMaterial(side);
+
 /** An imported game can continue when neither player claimed a draw. Skip
  * practice at the claim itself, but scan later moves until an automatic end.
  * The initial position counts as the first occurrence. */

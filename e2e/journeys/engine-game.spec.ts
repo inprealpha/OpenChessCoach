@@ -65,7 +65,7 @@ async function resumeGame(page: Page, url: string, playerSide: 'white' | 'black'
 }
 
 /** Saves an Engine Game on the device, as the app does while it is on, with the Move Grades given so far, and opens it. */
-async function putGameOnDevice(page: Page, url: string, playerSide: 'white' | 'black', moves: string[], grades: (string | undefined)[] = [], looks: object[] = [], live = false): Promise<void> {
+async function putGameOnDevice(page: Page, url: string, playerSide: 'white' | 'black', moves: string[], grades: (string | undefined)[] = [], looks: object[] = [], live = false, more: object = {}): Promise<void> {
   await page.goto(`${url}/#/engine-game`);
   await page.evaluate(
     (game) =>
@@ -79,7 +79,7 @@ async function putGameOnDevice(page: Page, url: string, playerSide: 'white' | 'b
           tx.onerror = () => reject(tx.error);
         };
       }),
-    { clientId: `journey-${Date.now()}`, playerSide, strength: 1, moves, grades, looks, live, startedAt: new Date().toISOString() },
+    { clientId: `journey-${Date.now()}`, playerSide, strength: 1, moves, grades, looks, live, startedAt: new Date().toISOString(), ...more },
   );
   await page.reload();
 }
@@ -2092,3 +2092,66 @@ for (const width of [1280, 390]) {
     await c.close();
   });
 }
+
+for (const width of [1280, 390]) {
+  test(`at ${width}px, the Player’s own clock runs on their turn, stands still at a mistake and ends the game`, async ({ paired: page, app }) => {
+    await page.setViewportSize({ width, height: width === 1280 ? 800 : 664 });
+    await page.clock.install();
+    await page.goto(`${app.url}/#/engine-game`);
+    const choice = page.getByRole('combobox', { name: 'Your clock' });
+    await choice.selectOption('5 min + 3 sec a move');
+    await expect(page.getByText('It stops when the game stops at a mistake, and when you leave.')).toBeVisible();
+    if (process.env.SHOTS) { await choice.scrollIntoViewIfNeeded(); await page.screenshot({ path: `${process.env.SHOTS}/clock-form-${width}.png` }); }
+    await page.getByRole('button', { name: 'Start the Engine Game' }).click();
+    const time = page.getByRole('timer', { name: 'Your time' });
+    const seconds = async () => { const [m, s] = (await time.innerText()).split(':').map(Number); return m! * 60 + s!; };
+    // The first move is free. (`fastForward` spends no time: the clock takes such a jump for a computer that slept.)
+    await page.clock.runFor(20_000);
+    await expect(time).toHaveText('5:00');
+    await moveAndWaitForReply(page, 'e2e4', 2);
+    await page.clock.runFor(30_000);
+    expect(await seconds()).toBeLessThanOrEqual(270);
+    expect(await seconds()).toBeGreaterThan(240);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/clock-game-${width}.png` });
+
+    // 2. Ba6 is a Blunder: the move brings its three seconds, and then the clock waits for the Player.
+    const before = await seconds();
+    await play(page, 'f1a6', BOARD);
+    await expect(page.getByRole('button', { name: 'Take the move back' })).toBeVisible({ timeout: 30_000 });
+    const stopped = await seconds();
+    expect(stopped).toBeGreaterThan(before - 3);
+    await page.clock.runFor(60_000);
+    expect(await seconds()).toBe(stopped);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/clock-stop-${width}.png` });
+    await page.getByRole('button', { name: 'Take the move back' }).click();
+    await page.clock.runFor(5000);
+    expect(await seconds()).toBeLessThan(stopped);
+    // Left and opened again, the game goes on with the time that was there.
+    await page.reload();
+    await expect(page.getByRole('status', { name: 'Game status' })).toContainText('Your move');
+    expect(await seconds()).toBeGreaterThan(stopped - 5);
+
+    await page.clock.runFor((await seconds() - 15) * 1000);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/clock-low-${width}.png` });
+    await page.clock.runFor(20_000);
+    await expect(page.getByRole('status', { name: 'Game status' })).toContainText('Your time ran out. The Engine won.');
+    await expect(time).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Review this game' })).toBeVisible({ timeout: 30_000 });
+    const [game] = (await app.rows<{ kind: string; result: string; pgn: string }>('games')).filter((g) => g.kind === 'engine');
+    expect(game!.result).toBe('0-1');
+    expect(game!.pgn).toContain('[Termination "Time forfeit"]');
+    expect(game!.pgn).toContain('[TimeControl "300+3"]');
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/clock-end-${width}.png` });
+    // The next game begins with the same clock.
+    await page.getByRole('button', { name: 'New game' }).click();
+    await expect(choice).toHaveValue('5 min + 3 sec a move');
+  });
+}
+
+test('when the time runs out against a bare king, the game is a draw', async ({ paired: page, app }) => {
+  await page.clock.install();
+  await putGameOnDevice(page, app.url, 'white', ['a2a3', 'h8h7'], ['Best'], [], false, { from: { startFen: '7k/8/8/8/8/8/P7/K7 w - - 0 1', moves: [] }, clock: { base: 300, increment: 3, left: 2000 } });
+  await expect(page.getByRole('timer', { name: 'Your time' })).toBeVisible();
+  await page.clock.runFor(3000);
+  await expect(page.getByRole('status', { name: 'Game status' })).toContainText('Your time ran out. It’s a draw, as the Engine has too little left to checkmate you.');
+});

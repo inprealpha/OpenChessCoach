@@ -13,7 +13,7 @@ import { AppError } from './errors.ts';
 import type { AppContext } from './handlers/index.ts';
 import { dayOf } from './lately.ts';
 import { speedOf } from './game-record.ts';
-import { againstApp, ownRow, ownRows, pictureOf, scoreOf, type OwnGame } from './player-picture.ts';
+import { againstApp, clocksIn, ownRow, ownRows, pictureOf, scoreOf, type OwnGame } from './player-picture.ts';
 import { onlyTakenBack } from './games.ts';
 import { hasOf, quickLooks, type QuickLook } from './quick-look.ts';
 import { ENOUGH_BEFORE, ENOUGH_TO_SAY, sinceThen, WENT_WRONG, wentWrongIn, type Game, type Since } from './since.ts';
@@ -99,13 +99,13 @@ function workAgainstApp(app: AppContext, row: OwnGame): WorkIn | null {
   const [kept, look] = [keptIn(app), quickLooks(app).get(row.id)];
   if (!kept || !look || Date.parse(row.played_at) <= Date.parse(kept.at)) return null;
   const { topic } = kept;
-  // Played on from a position, it has no first ten moves; and against the app nobody's time runs out.
-  const how = topic === 'time' || topic === 'resigning' || (topic === 'opening-moves' && row.start_fen !== INITIAL_FEN) ? undefined : wentHow(topic, row, look);
+  // Played on from a position, it has no first ten moves; and without a clock nobody's time runs out.
+  const how = (topic === 'time' && !clocksIn(row).control) || topic === 'resigning' || (topic === 'opening-moves' && row.start_fen !== INITIAL_FEN) ? undefined : wentHow(topic, row, look);
   const back = takenBackAt(app, topic, row);
   const wrong = how?.wrong || back.length > 0;
   return {
     topic,
-    ...(!how ? {} : { went: wrong ? WENT[topic].wrong : scoreOf(row) ? WENT[topic].right : 'lost to something else' }),
+    ...(!how ? {} : { went: wrong ? WENT[topic].wrong : topic === 'time' ? 'didn’t lose on time' : scoreOf(row) ? WENT[topic].right : 'lost to something else' }),
     moves: how ? [...how.moves, ...back].slice(0, HERE).sort((a, b) => a.ply - b.ply) : [],
     uncounted: true, before: null, costs: '',
   };

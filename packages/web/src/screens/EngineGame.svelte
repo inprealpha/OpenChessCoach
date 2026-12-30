@@ -14,12 +14,13 @@
   import { onDestroy, tick, untrack } from 'svelte';
   import { candidatesFrom, type GradedMove } from '@chess-coach/shared/analysis';
   import { expecting } from '@chess-coach/shared/chance-answer';
-  import { INITIAL_FEN, legalMoves, otherSide, outcomeOfLine, playLine, playUci, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
+  import { canCheckmate, INITIAL_FEN, legalMoves, otherSide, outcomeOfLine, playLine, playUci, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
   import type { Analysis, Score } from '@chess-coach/shared/engine';
   import { isDecided } from '@chess-coach/shared/key-moments';
   import { goesAnyway, losesQueen } from '@chess-coach/shared/material-down';
   import { GRADE_THRESHOLDS, GRADE_WORDS, isBadGrade, isSoundGrade, MATERIAL_FLOOR_CP, negateScore, onlyMissesAChance, scoreToCp, winningChances } from '@chess-coach/shared/grader';
   import { besideYou, FULL_STRENGTH, isRatedOpponent, nearestOpponent, OPPONENT_RATINGS, opponentName, RATING_FOR_LEVEL, whyNextOpponent, type NextOpponent } from '@chess-coach/shared/opponent';
+  import { OUT_OF_TIME } from '@chess-coach/shared/move-times';
   import { numberedMoves } from '@chess-coach/shared/engine-lines';
   import type { OwnOpening, Somebody } from '@chess-coach/shared/own-openings';
   import { offeredOpponent, type LevelRecord } from '@chess-coach/shared/player-level';
@@ -35,6 +36,7 @@
   import HomeLesson from '../components/HomeLesson.svelte';
   import ForksInGame from '../components/ForksInGame.svelte';
   import GameEnd from '../components/GameEnd.svelte';
+  import PlayerClock from '../components/PlayerClock.svelte';
   import Piece from '../components/Piece.svelte';
   import Diagram from '../score/Diagram.svelte';
   import MoveList from '../components/MoveList.svelte';
@@ -205,6 +207,11 @@
   let somebody = $state.raw<Somebody | null>(null);
   const opening = $derived(somebody ? undefined : ownHere.find((o) => o.name === openingNames[side]));
   const openingFen = $derived(opening && playLine(INITIAL_FEN, opening.moves).at(-1)?.fenAfter);
+  /** The two that people who lose on time play most. The last choice stands there next time. */
+  const CLOCKS = [{ name: '5 min + 3 sec a move', base: 300, increment: 3 }, { name: '10 min', base: 600, increment: 0 }];
+  let clockName = $state('');
+  void store.get<string>('clockInPlay').then((name) => { if (name && !clockName) clockName = name; });
+  const control = $derived(CLOCKS.find((c) => c.name === clockName));
   let wantsForks = $state(false);
   /** Only the model on this device can look for moves that bring a fork about. */
   const canPractiseForks = $derived(!from && !somebody && maiaOnDevice.ready && isRatedOpponent(strength));
@@ -249,6 +256,8 @@
   let flipped = $state(false);
   const orientation = $derived<Side>(game ? (flipped ? otherSide(game.playerSide) : game.playerSide) : 'white');
   const playerToMove = $derived(game !== null && !finished && !thinking && !awaitingChoice && turnOf(line.fen) === game.playerSide);
+  /** From the Player's second move, as on the chess sites. */
+  const timed = $derived(playerToMove && line.moves.length > 1);
   /** Away from the game's latest position during play: looking back, or trying the Player's own line from there. */
   const away = $derived(!finished && (look.active || variation.active));
   // Put the existing switch within reach on a phone. A take-back
@@ -421,7 +430,7 @@
       }
     }
     if (closed || game) return;
-    const started: Saved = { clientId: randomId(), playerSide: side, strength, moves: [], grades: [], live, startedAt: new Date().toISOString(), ...(opening ? { opening: { name: opening.name, replies: $state.snapshot(opening.replies) } } : {}), ...(somebody ? { like: { name: somebody.name, replies: somebody.plays[otherSide(side)] } } : {}), ...(wantsForks && canPractiseForks ? { forks: [] } : {}) };
+    const started: Saved = { clientId: randomId(), playerSide: side, strength, moves: [], grades: [], live, startedAt: new Date().toISOString(), ...(opening ? { opening: { name: opening.name, replies: $state.snapshot(opening.replies) } } : {}), ...(somebody ? { like: { name: somebody.name, replies: somebody.plays[otherSide(side)] } } : {}), ...(wantsForks && canPractiseForks ? { forks: [] } : {}), ...(control && !from ? { clock: { base: control.base, increment: control.increment, left: control.base * 1000 } } : {}) };
     if (from) {
       await slot.write(undefined).catch(() => undefined);
       // A game that can't be written stays with the slot, and its screen offers to try again.
@@ -536,8 +545,10 @@
     if (finished || away) return explore(uci);
     if (!game || !playerToMove) return;
     const ply = line.moves.length + 1;
+    const onClock = timed;
     const m = line.play(uci);
     if (!m) return;
+    if (game.clock && onClock) game.clock.left += game.clock.increment * 1000;
     clearHint();
     // A Hint and the move missed were about positions that are gone now.
     coach.fold();
@@ -996,6 +1007,14 @@
     if (focusLost) (retrySave ?? screen?.querySelector<HTMLElement>('.action-bar a.primary') ?? endActions?.querySelector<HTMLElement>('a, button'))?.focus({ preventScroll: true });
   }
 
+  /** Their time ran out: lost, unless the opponent has too little left to checkmate. */
+  async function outOfTime(): Promise<void> {
+    if (!game || !timed) return;
+    const opponent = otherSide(game.playerSide);
+    if (canCheckmate(line.fen, opponent)) await finish(opponent === 'white' ? '1-0' : '0-1', OUT_OF_TIME.lost);
+    else await finish('1/2-1/2', OUT_OF_TIME.drawn);
+  }
+
   /** New game is safe as soon as the queue commits. A late answer only
    * belongs to the game that asked, even if its successor is already on screen. */
   async function save(): Promise<void> {
@@ -1160,6 +1179,8 @@
 
   const won = (g: Saved): boolean => g.result === (g.playerSide === 'white' ? '1-0' : '0-1');
   function resultText(g: Saved): string {
+    if (g.termination === OUT_OF_TIME.lost) return 'Your time ran out. The Engine won.';
+    if (g.termination === OUT_OF_TIME.drawn) return 'Your time ran out. It’s a draw, as the Engine has too little left to checkmate you.';
     if (g.result === '1/2-1/2') return g.termination === 'draw agreed' ? 'Draw agreed.' : `Draw by ${g.termination}.`;
     return `${won(g) ? `You won${g.from?.letGo ? ' this time,' : ''}` : 'The Engine won'} by ${g.termination}.`;
   }
@@ -1204,6 +1225,7 @@
         {:else}<p class="head-line">You play {SIDE_NAMES[game!.playerSide]} · <span>{plays}</span></p>{/if}
       {/snippet}
       {#snippet tools()}
+        {#if game?.clock && !finished}<PlayerClock bind:clock={game.clock} running={timed} stopped={awaitingChoice} onout={outOfTime} />{/if}
         {#if finished && variation.active}<VariationBar place="header" back="Undo" label="Back to the game" onback={leaveLine} />{/if}
       {/snippet}
     </Mast>
@@ -1268,6 +1290,18 @@
         <p class="opponent muted" role="status">{#if whyThisOne}<strong>{whyThisOne}</strong>{/if}{whyThisOne ? ' ' : ''}{opponentNote}{ownRating === null || whyThisOne || !isRatedOpponent(strength) ? '' : ` ${besideYou(ownRating, strength)}`}</p>
         {#if !from && !askWho}{@render who()}{/if}
       </fieldset>
+      {#if !from}
+        <div class="own-opening">
+          <label>
+            Your clock
+            <select bind:value={clockName} onchange={() => void store.set('clockInPlay', clockName)}>
+              <option value="">None</option>
+              {#each CLOCKS as c (c.name)}<option value={c.name}>{c.name}</option>{/each}
+            </select>
+          </label>
+          {#if control}<p class="muted">It stops when the game stops at a mistake, and when you leave. Your opponent answers almost at once, so it has none.</p>{/if}
+        </div>
+      {/if}
       {#if canPractiseForks}
         <label class="practise">
           <input type="checkbox" bind:checked={wantsForks} />

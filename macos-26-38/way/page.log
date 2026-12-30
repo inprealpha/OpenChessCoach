@@ -1,0 +1,66 @@
+1798601230074 popstate #/review/1 ua=false
+1798601230075 hashchange #/review/1
+1798601230078 hold 
+1798601230117 frame {"at":"#/review/1","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":315}
+1798601230476 hold-over 
+1798601230477 gap 361ms
+1798601230478 frame {"at":"#/review/1","h1":"bijean · ikatsca","top":4,"y":0,"board":"55,44 266","pieces":18,"ghost":0,"vv":"375x549+0","conn":"conn online","text":407}
+1798601231927 frame {"at":"#/review/1","h1":"bijean · ikatsca","top":4,"y":0,"board":"55,44 266","pieces":18,"ghost":0,"vv":"375x549+0","conn":"conn online","text":444}
+1798601232673 >>> FILM review-made
+1798601234271 >>> rolling
+1798601234271 >>> start
+1798601234632 gap 196ms
+1798601235999 gap 194ms
+1798601236858 pointerdown BUTTON|Start the Review @188,519
+1798601236874 pointerup BUTTON|Start the Review @188,519
+1798601236890 click BUTTON|Start the Review @188,519
+1798601236938 gap 133ms
+1798601236938 frame {"at":"#/review/1","h1":"bijean · ikatsca","top":4,"y":0,"board":"55,44 266","pieces":18,"ghost":0,"vv":"375x549+0","conn":"conn online","text":437}
+1798601241908 frame {"at":"#/review/1","h1":"bijean · ikatsca","top":4,"y":0,"board":"55,44 266","pieces":18,"ghost":0,"vv":"375x549+0","conn":"conn online","text":438}
+1798601245228 gap 240ms
+1798601245229 frame {"at":"#/review/1","h1":"bijean · ikatsca","top":4,"y":0,"board":"33,44 310","pieces":25,"ghost":0,"vv":"375x549+0","conn":"conn online","text":958}
+1798601246768 frame {"at":"#/review/1","h1":"bijean · ikatsca","top":4,"y":0,"board":"33,44 310","pieces":25,"ghost":0,"vv":"375x549+0","conn":"conn online","text":1318}
+1798601251188 >>> END review-made
+1798601253730 gap 183ms
+1798601254769 >>> FILM way
+1798601255830 >>> rolling
+1798601256179 gap 214ms
+1798601257105 >>> next Next key moment
+1798601257444 gap 206ms
+1798601257965 pointerdown path|Next key moment @228,521
+1798601258016 pointerup path|Next key moment @228,521
+1798601258027 click path|Next key moment @228,521
+1798601258137 gap 145ms
+1798601258137 frame {"at":"#/review/1","h1":"bijean · ikatsca","top":4,"y":0,"board":"33,44 310","pieces":27,"ghost":0,"vv":"375x549+0","conn":"conn online","text":1246}
+1798601260935 gap 303ms
+1798601262310 >>> next Game summary
+1798601262710 gap 212ms
+1798601263381 pointerdown path|Game summary @228,521
+1798601263437 pointerup path|Game summary @228,521
+1798601263482 click path|Game summary @228,521
+1798601263558 popstate #/review/1?visit=my9kr4w2-1 ua=false
+1798601263708 hashchange #/review/1?visit=my9kr4w2-1
+1798601263709 gap 306ms
+1798601263709 frame {"at":"#/review/1?visit=my9kr4w2-1","h1":"Game summary","top":11,"y":0,"board":"55,44 266","pieces":27,"ghost":0,"vv":"375x549+0","conn":"conn online","text":930}
+1798601264545 gap 837ms
+1798601266438 gap 297ms
+1798601268286 gap 234ms
+1798601272174 >>> END way
+1798601274356 gap 292ms
+1798601275425 >>> FILM to-menu
+1798601276144 >>> rolling
+1798601276145 >>> menu
+1798601276600 gap 278ms
+1798601277907 gap 303ms
+1798601278491 pointerdown A|Main menu @243,522
+1798601278525 pointerup A|Main menu @243,522
+1798601278567 click A|Main menu @243,522
+1798601278582 popstate #/ ua=false
+1798601278583 hashchange #/
+1798601278585 hold 
+1798601278593 frame {"at":"#/","h1":"Game summary","top":11,"y":0,"board":"55,44 266","pieces":27,"ghost":0,"vv":"375x549+0","conn":"conn online","text":930}
+1798601278789 hold-over 
+1798601278791 gap 198ms
+1798601278792 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":376}
+1798601278873 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":402}
+1798601282770 >>> END to-menu

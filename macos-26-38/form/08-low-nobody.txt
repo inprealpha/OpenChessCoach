@@ -1,0 +1,83 @@
+Application [0 0 375 667] Safari
+Other [0 0 375 667] SafariWindow?View=Narrow&BarsKeptMinimized=false&UUID=E972A6C2-A9CC-4452-A4CC-A40F32D3FB6E&UsingLoweredBar=true&IsSecure=false&IsTabBarAvailable=false
+Other [0 0 375 667] TabDocument?IsLoadedUsingDesktopUserAgent=false&InReaderMode=false&UUID=AC808C9B-A8A6-42E6-ABA1-83195CA14B96&IsPrivate=false&IsPageLoaded=true&WebViewProcessID=8781
+WebView [0 0 375 667] WebView
+Other [0 -192 375 780] Engine Game · OpenChessCoach
+Other [0 -192 375 48] banner
+Link [49 -181 161 24] OpenChessCoach
+StaticText [49 -181 161 24] OpenChessCoach
+Other [269 -178 14 19] Connection, application status
+StaticText [283 -178 117 18] Desktop connected
+Link [283 -191 44 45] How you play: Player Profile
+Link [327 -191 44 45] Settings
+Other [0 -144 375 732] main
+Other [16 -135 343 44] section header
+Other [16 -135 343 30] Engine Game = 1
+StaticText [16 -135 147 30] Engine Game
+Other [16 -81 343 669] New Engine Game, form
+Other [190 -71 169 124] Your colour
+StaticText [190 -71 105 25] Your colour
+Other [190 -35 169 44] White = 0
+StaticText [224 -24 43 21] White
+Other [190 9 169 44] Black = 1
+StaticText [224 20 42 21] Black
+Other [16 73 343 453] Your opponent’s strength
+StaticText [16 73 229 25] Your opponent’s strength
+Other [16 109 69 44] About 400 = 0
+StaticText [49 131 45 20] About
+StaticText [34 120 31 21] 400
+Other [84 109 70 44] About 600 = 0
+StaticText [117 131 46 20] About
+StaticText [103 120 31 21] 600
+Other [153 109 69 44] About 800 = 0
+StaticText [186 131 45 20] About
+StaticText [172 120 30 21] 800
+Other [221 109 70 44] About 1000 = 1
+StaticText [255 131 46 20] About
+StaticText [235 120 41 21] 1000
+Other [290 109 69 44] About 1200 = 0
+StaticText [324 131 45 20] About
+StaticText [304 120 41 21] 1200
+Other [16 153 69 44] About 1400 = 0
+StaticText [49 175 45 20] About
+StaticText [29 164 41 21] 1400
+Other [84 153 70 44] About 1600 = 0
+StaticText [117 175 46 20] About
+StaticText [98 164 41 21] 1600
+Other [153 153 69 44] About 1800 = 0
+StaticText [186 175 45 20] About
+StaticText [167 164 40 21] 1800
+Other [221 153 70 44] About 2000 = 0
+StaticText [255 175 45 20] About
+StaticText [235 164 41 21] 2000
+Other [290 153 69 44] Strong = 0
+StaticText [300 164 50 21] Strong
+Other [16 197 343 65] application status
+StaticText [16 205 330 56] The opponent that plays like a person is still being downloaded. Until it is here, the Engine plays, set to about 1000 on Lichess.
+Button [16 262 343 44] First moves like somebody you know
+Button [16 274 277 20] First moves like somebody you know
+StaticText [16 311 309 64] A friend, or whoever you meet next. Your opponent begins as they do in their public games. They don’t hear of it.
+Other [16 384 119 44] Where they play = chess.com
+TextField [141 384 154 44] Their username = nobody
+Button [300 384 59 44] Find
+Other [16 432 343 46] application status
+StaticText [16 436 340 37] chess.com has no player called "nobody". Check the spelling.
+Other [16 478 343 48] Or like the last to beat you:
+StaticText [15 500 171 18] Or like the last to beat you:
+Button [16 478 200 44] Bartholomew_The_Great
+Button [222 478 62 44] Sam
+Button [16 517 343 44] Start the Engine Game
+Image [-120 525 615 284] AdditionalDimmingOverlay
+Other [342 20 30 647] Vertical scroll bar, 2 pages = 92%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [342 20 30 647] Vertical scroll bar, 2 pages = 92%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 0 375 667] CapsuleViewController
+Button [34 585 48 48] Back
+Other [90 585 195 48] CapsuleNavigationBar?isSelected=true&isDistractionControlOverlayUp=false
+Button [94 589 40 40] Page Menu
+TextField [136 599 103 21] Address = ‎192.168.64.8
+Button [254 598 18 22] refresh
+Button [293 585 48 48] More

@@ -5,7 +5,6 @@ import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   createOpencodeClient,
@@ -28,6 +27,7 @@ import {
   isOpenCodeLimitError,
   type OpenCodeCheckResult,
 } from '../opencode-check.ts';
+import { coachFolder } from '../paths.ts';
 import { containsInternalText, parseTextAndStructuredReply, toRawReply } from './parse.ts';
 import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, type CoachCall, type CoachPort } from './port.ts';
 import { SimilarModels, similarModels } from './similar-models.ts';
@@ -453,11 +453,13 @@ export async function startOpenCodeServer(
 
   const proc = spawn(bin, ['serve', `--hostname=${hostname}`, `--port=${port}`], {
     windowsHide: true,
-    cwd: tmpdir(),
+    cwd: coachFolder(),
     detached: ownGroup,
     env: {
       ...pastTheProxy(),
       OPENCODE_CONFIG_CONTENT: JSON.stringify(OPENCODE_SERVER_CONFIG),
+      // Else a config, a plugin or an AGENTS.md in the Player's home folder joins the Coach's call.
+      OPENCODE_DISABLE_PROJECT_CONFIG: '1',
       OPENCODE_SERVER_USERNAME: 'opencode',
       OPENCODE_SERVER_PASSWORD: password,
     },
@@ -669,7 +671,7 @@ export class OpenCodeCoach implements CoachPort {
 
   async ask(call: CoachCall, onText: (delta: string) => void): Promise<CoachRawReply> {
     const started = Date.now();
-    const workingDirectory = mkdtempSync(join(tmpdir(), 'chess-coach-opencode-'));
+    const workingDirectory = mkdtempSync(join(coachFolder(), 'chess-coach-opencode-'));
     const { model, effort: variant } = await this.similar.pick(call.model);
     const modelSpec = parseOpenCodeModel(model);
 

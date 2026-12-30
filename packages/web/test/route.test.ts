@@ -15,6 +15,10 @@ describe('reading a link into a route', () => {
     for (const spaces of ['%20', '+']) expect(parseRoute(`#/engine-game?fen=${FEN.replaceAll(' ', spaces)}`)).toEqual({ name: 'engine-game', params: [], query: { fen: FEN } });
   });
 
+  it('reads a link with a lone %, as when it was cut off, instead of failing', () => {
+    expect(parseRoute('#/lesson/italian%')).toEqual({ name: 'lesson', params: ['italian%'], query: {} });
+  });
+
   it('opens the pairing link (#pair=CODE) at the root, with no query', () => {
     expect(parseRoute('#pair=6PMAU8F7S8CC')).toEqual({ name: '', params: [], query: {} });
   });

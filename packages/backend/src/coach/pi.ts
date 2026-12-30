@@ -1,6 +1,5 @@
 // Pi Coach: runs the Coach through `@earendil-works/pi-coding-agent`, reusing the owner's
 // `~/.pi/agent` authentication and model registry while disabling built-in filesystem/shell tools.
-import { tmpdir } from 'node:os';
 import {
   createAgentSession,
   DefaultResourceLoader,
@@ -13,6 +12,7 @@ import {
 } from '@earendil-works/pi-coding-agent';
 import type { CoachRawReply, CoachUsage } from '@chess-coach/shared/coach/types';
 import type { CoachModels, CoachStatus } from '@chess-coach/shared/protocol';
+import { coachFolder } from '../paths.ts';
 import { PI_LOGIN_FIX, checkPi, isPiAuthError, isPiLimitError, type PiCheckResult } from '../pi-check.ts';
 import { parseTextAndStructuredReply } from './parse.ts';
 import {
@@ -100,7 +100,7 @@ export function resolvePiModel<T extends { provider: string; id: string }>(
  */
 export function buildPiResourceLoaderOptions(systemPrompt: string): ConstructorParameters<typeof DefaultResourceLoader>[0] {
   return {
-    cwd: tmpdir(),
+    cwd: coachFolder(),
     agentDir: getAgentDir(),
     noExtensions: true,
     disabledBuiltinExtensions: ['mcp'],
@@ -119,7 +119,7 @@ export function buildPiToolAllowlist(customTools: ToolDefinition[]): string[] {
 
 async function listPiModels(): Promise<CoachModels | undefined> {
   const available = await (await ModelRuntime.create()).getAvailable();
-  return similarModels(available, SettingsManager.create(tmpdir(), getAgentDir()).getDefaultProvider());
+  return similarModels(available, SettingsManager.create(coachFolder(), getAgentDir()).getDefaultProvider());
 }
 
 async function defaultCreateSession(req: PiSessionRequest): Promise<PiSessionLike> {
@@ -129,7 +129,7 @@ async function defaultCreateSession(req: PiSessionRequest): Promise<PiSessionLik
   const resourceLoader = new DefaultResourceLoader(buildPiResourceLoaderOptions(req.systemPrompt));
   await resourceLoader.reload();
   const { session } = await createAgentSession({
-    cwd: tmpdir(),
+    cwd: coachFolder(),
     modelRuntime,
     resourceLoader,
     ...(model ? { model } : {}),

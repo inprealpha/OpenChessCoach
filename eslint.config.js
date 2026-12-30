@@ -83,6 +83,13 @@ export default ts.config(
     },
   },
   {
+    files: ['packages/backend/src/**'],
+    ignores: ['packages/backend/src/{verify,coachctl}/**'],
+    rules: {
+      'no-restricted-syntax': ['error', { selector: 'ImportSpecifier[imported.name="tmpdir"]', message: 'On Linux every account of the computer can write there, and a Coach’s program runs the settings it finds. Use coachFolder() (paths.ts).' }],
+    },
+  },
+  {
     files: ['packages/web/src/sw-template.js'],
     // The build replaces __FILES__ with the precache list.
     languageOptions: { globals: { ...globals.serviceworker, __FILES__: 'readonly' } },

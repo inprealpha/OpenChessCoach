@@ -1,7 +1,6 @@
 // Codex Coach: talks to the local Codex CLI via `@openai/codex-sdk`, preserving the owner's
 // ChatGPT subscription login (`~/.codex/auth.json`) or `OPENAI_API_KEY` / `CODEX_API_KEY`.
 import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Codex, type CodexOptions, type ThreadEvent, type ThreadOptions, type TurnOptions } from '@openai/codex-sdk';
 import type { CoachRawReply, CoachUsage } from '@chess-coach/shared/coach/types';
@@ -15,6 +14,7 @@ import {
   isCodexLimitError,
   type CodexCheckResult,
 } from '../codex-check.ts';
+import { coachFolder } from '../paths.ts';
 import { SimilarModels, similarModels } from './similar-models.ts';
 import { parseTextAndStructuredReply } from './parse.ts';
 import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, type CoachCall, type CoachPort } from './port.ts';
@@ -125,7 +125,7 @@ export class CodexCoach implements CoachPort {
   async ask(call: CoachCall, onText: (delta: string) => void): Promise<CoachRawReply> {
     const started = Date.now();
     const { model, effort } = await this.similar.pick(call.model.trim());
-    const workingDirectory = mkdtempSync(join(tmpdir(), 'chess-coach-codex-'));
+    const workingDirectory = mkdtempSync(join(coachFolder(), 'chess-coach-codex-'));
     const threadOptions: ThreadOptions = {
       ...(model && model !== 'default' ? { model } : {}),
       ...(effort ? { modelReasoningEffort: effort } : {}),

@@ -385,6 +385,8 @@ async function handleHttp(context: AppContext, options: AppOptions, req: Incomin
   if (!options.engine.singleThread) res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
   res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
   res.setHeader('X-Content-Type-Options', 'nosniff');
+  // No other page shows the app in a frame, where it could guide the Player's clicks. The app frames itself (keep-app.svelte.ts).
+  res.setHeader('Content-Security-Policy', "frame-ancestors 'self'");
   const url = addressOf(req);
   if (!url) return json(res, 400, { error: 'Bad request' });
 

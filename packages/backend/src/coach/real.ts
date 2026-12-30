@@ -6,8 +6,8 @@
 import { createSdkMcpServer, query, tool, type McpServerConfig, type Options, type SDKMessage } from '@anthropic-ai/claude-agent-sdk';
 import type { CoachRawReply, CoachUsage } from '@chess-coach/shared/coach/types';
 import { saidInPlay, type CoachJob, type CoachStatus } from '@chess-coach/shared/protocol';
-import { tmpdir } from 'node:os';
 import { checkClaude, findClaude, refusedLogin } from '../claude-check.ts';
+import { coachFolder } from '../paths.ts';
 import { THINK_DEEPER_DEADLINE_MS } from './deadline.ts';
 import { extractPartialJsonText, toRawReply } from './parse.ts';
 import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, CoachUnreachedError, type CoachCall, type CoachPort, type FalseWords, type ProofCall } from './port.ts';
@@ -95,7 +95,7 @@ export class RealCoach implements CoachPort {
       persistSession: false,
       // Without a title Claude Code makes a second request for each call, to name the session.
       title: 'Coach',
-      cwd: tmpdir(),
+      cwd: coachFolder(),
       env: {
         ...process.env,
         // mcpServers: {} doesn't stop the claude.ai account's connectors, which add ~88,000 tokens to a call.

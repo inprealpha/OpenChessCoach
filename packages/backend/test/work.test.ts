@@ -1,6 +1,6 @@
 // The piece of work on the main menu: what the Player says yes to stays, and code counts what the games since show.
 import { describe, expect, it } from 'vitest';
-import { INITIAL_FEN } from '@chess-coach/shared/chess';
+import { INITIAL_FEN, playLine } from '@chess-coach/shared/chess';
 import type { PlayTopic } from '@chess-coach/shared/traits';
 import type { FakeClock } from '../src/clock.ts';
 import { leftAgain, workIn, workSoFar } from '../src/work.ts';
@@ -31,8 +31,8 @@ async function setUp() {
 it('keeps one thing until the Player changes it or drops it', async () => {
   const { app, keep, c } = await setUp();
   expect(await c.request('play.work', {})).toBeNull();
-  expect(await keep(TAKEN)).toMatchObject({ topic: 'taken', since: 'Your next game counts.' });
-  expect(await keep('time')).toEqual({ topic: 'time', since: 'Your next game counts.' });
+  expect(await keep(TAKEN)).toMatchObject({ topic: 'taken', since: 'Your next game against another person counts.' });
+  expect(await keep('time')).toEqual({ topic: 'time', since: 'Your next game against another person counts.' });
   await expect(keep('luck' as PlayTopic)).rejects.toThrow('no piece of work');
   expect(workSoFar(app.app.context)?.topic).toBe('time');
   expect(await keep(null)).toBeNull();
@@ -103,7 +103,7 @@ it('tells the Coach of it before anything the Coach said itself', async () => {
   const ask = () => c.request('coach.ask', { job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question: 'What should I work on?' });
   await ask();
   await ask();
-  expect(app.coach.lastBrief!.told).toEqual([expect.stringMatching(/^Today, they said they would work on this: “They moved: .*” Your next game counts\.$/), expect.stringContaining('You said:')]);
+  expect(app.coach.lastBrief!.told).toEqual([expect.stringMatching(/^Today, they said they would work on this: “They moved: .*” Your next game against another person counts\.$/), expect.stringContaining('You said:')]);
 });
 
 it('says that something was left to be taken again: once a day, on another day of the week, and only to somebody who works on it', async () => {
@@ -301,6 +301,49 @@ describe('in the Review of a game', () => {
     // From a few games nobody has a usual.
     db.prepare('DELETE FROM game_turns WHERE game_id NOT IN (SELECT id FROM games ORDER BY played_at DESC, id DESC LIMIT 20)').run();
     expect(usual()).toBeUndefined();
+  });
+
+  it('says how a game against the app went, taken back or not, and never counts it', async () => {
+    const { app, clock, nothing, keep, says } = await played();
+    const { db, context } = app.app;
+    let n = 0;
+    const against = (moves: string, turns: unknown[], { result = '1-0', back = [] as [string, string][] } = {}) => {
+      clock.advance(60_000);
+      const { lastInsertRowid } = db.prepare(`INSERT INTO games (kind, source, source_id, pgn, start_fen, moves, white, black, player_side, result, opening, played_at, imported_at)
+        VALUES ('engine', 'engine', ?, '', ?, ?, 'Us', 'Engine', 'white', ?, '', ?, '2025-12-31')`).run(`app${++n}`, INITIAL_FEN, moves, result, clock.now().toISOString());
+      const id = Number(lastInsertRowid);
+      db.prepare("INSERT INTO game_turns (game_id, turns, ideas) VALUES (?, ?, '[]')").run(id, JSON.stringify(turns));
+      for (const [after, uci] of back) {
+        const position = after ? playLine(INITIAL_FEN, after.split(' ')).at(-1)!.fenAfter : INITIAL_FEN;
+        db.prepare('INSERT INTO game_looks (game_id, position, uci, at, taken_back) VALUES (?, ?, ?, ?, 1)').run(id, position, uci, clock.now().toISOString());
+      }
+      return id;
+    };
+    const queen = 'e2e4 d7d5 e4d5 d8d5 d1g4 c8g4';
+    const lost: unknown[] = [[5, 0, 0.9, 2, 'b1c3', 'c8g4']];
+    expect(says(against(queen, lost))).toBeNull();
+    await keep(TAKEN);
+    const since = () => workSoFar(context)!.since;
+    expect(since()).toBe('Your next game against another person counts.');
+    expect(says(against(queen, lost))).toMatchObject({ uncounted: true, went: 'left something', moves: [{ ply: 5, move: '3. Qg4' }] });
+    expect(since()).toBe('Your next game against another person counts. Games against the app aren’t counted, as the app can stop you at a mistake. In your last game against it you left your queen to be taken with 3. Qg4.');
+    expect(workSoFar(context)!.day).toBeUndefined();
+    // Taken back, it isn't among the game's moves, and "left nothing" would be false.
+    const three = 'e2e4 d7d5 e4d5 d8d5 b1c3 d5a5';
+    expect(says(against(three, [[5, 0, 0, 0, 'b1c3', '']], { back: [['e2e4 d7d5 e4d5 d8d5', 'd1g4']] }))).toMatchObject({ went: 'left something', moves: [{ ply: 5, move: '3. Qg4', takenBack: true }] });
+    expect(since()).toContain('In your last game against it you left your queen to be taken with 3. Qg4 (you took the move back).');
+    // Taken back for another reason: it let them mate.
+    expect(says(against('f2f3 e7e5 e2e4 b8c6', [], { back: [['f2f3 e7e5', 'g2g4']] }))).toMatchObject({ went: 'left nothing to be taken', moves: [] });
+    expect(says(against(three, [], { result: '0-1' }))).toMatchObject({ went: 'lost to something else' });
+    // Nothing about time in it, but that it isn't counted is said all the same.
+    await keep('time');
+    const timed = says(against(three, []))!;
+    expect(timed).toMatchObject({ topic: 'time', uncounted: true, moves: [] });
+    expect(timed.went).toBeUndefined();
+    await keep(TAKEN);
+    against(queen, lost);
+    nothing('Ann', '1-0');
+    expect(since()).toMatch(/^1 game since: they took nothing .* Games against the app aren’t counted/);
   });
 
   it('waits until the game was looked through', async () => {

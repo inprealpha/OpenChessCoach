@@ -43,6 +43,7 @@
   import Icon from '../score/Icon.svelte';
   import Mast from '../components/Mast.svelte';
   import VariationBar from '../components/VariationBar.svelte';
+  import WentHow from '../components/WentHow.svelte';
   import WinningChancesBar from '../components/WinningChancesBar.svelte';
   import { ending } from '../lib/ending.ts';
   import { api } from '../lib/api.svelte.ts';
@@ -72,7 +73,7 @@
   import { goesToo, ownMove, whatItAllows, whatWasExpected, whyRight } from '../score/reasons.ts';
   import { toYou } from '../lib/to-you.ts';
   import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
-  import { keptWork } from '../lib/work.svelte.ts';
+  import { keptWork, workInGame } from '../lib/work.svelte.ts';
   import { whatIsLeft } from '../lib/wrong-try.ts';
 
   /** How the Player stands in a position to play on from, and what is said of it. */
@@ -741,6 +742,8 @@
     return grade && isBadGrade(grade) && !game?.decided?.[i] && !game?.looks?.some((l) => l.position === m.fenBefore && (l.told || l.takenBack));
   }) ? saved.id : null);
 
+  workInGame.follow(() => (finished && saved && typeof saved === 'object' ? saved.id : 0));
+
   /** What is kept about the move the offer is about. */
   function keepLook(m: PlayedMove, offer: NonNullable<Saved['offer']>, what: Pick<BlunderLook, 'takenBack' | 'told'>): void {
     const look = lookAt(m);
@@ -1393,6 +1396,13 @@
                   <button type="button" class="secondary" disabled={!saved || saveFailed} onclick={askNewGame}>New game</button>
                 {/if}
               </div>
+              {#if keptWork.shown}
+                <div class="work" aria-live="polite">
+                  <WentHow topic={keptWork.shown.topic} work={workInGame.now} uncounted>
+                    {#snippet link(ply, move, stop)}<span class="with-stop"><button type="button" class="link" onclick={() => pickMove(ply)}>{move}</button>{stop}</span>{/snippet}
+                  </WentHow>
+                </div>
+              {/if}
               {#if game.forks}<ForksInGame forks={game.forks} moves={line.moves} grades={game.grades} onshow={pickMove} />{/if}
             {/if}
           </div>
@@ -1573,6 +1583,9 @@
   .engine-game .side .said > :global(.coach:not(.reading) .entry) { line-height: 1.45; }
   .said > :global(.coach .log > :is(.earlier, .from-player)) { display: none; }
   .game-status.ended, .game-status.ended > .live { gap: 0.55rem; }
+  .work { margin-top: 0.75rem; }
+  .with-stop { white-space: nowrap; }
+  .work .link { padding: 6px 0; border: 0; background: none; font: inherit; color: var(--accent); text-decoration: underline; text-underline-offset: .15em; }
   .end-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.3rem; }
   /* While the game waits on this device, the note takes Review this game's place beside New game,
      so the card is no taller than when it is saved. */

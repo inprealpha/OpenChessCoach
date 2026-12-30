@@ -344,12 +344,12 @@ return !!trap && trap.move.playedScore.mate === undefined && leftBehind(trap.mov
   // Five say something, to whoever works on it.
   await c.request('play.keepWork', { topic: 'taken' });
   const says = async () => (await c.request('play.work', {}))!.since;
-  expect(await says()).toBe('Your next game counts.');
+  expect(await says()).toBe('Your next game against another person counts.');
   const others = all.filter((p) => p.trap && p.position !== chance!.position).slice(0, 4);
   for (const [i, p] of others.entries()) {
     db.prepare('INSERT INTO stand_ins (position, stands_for) VALUES (?, ?)').run(p.position, `made up ${i}`);
     db.prepare("INSERT INTO chance_tries (position, at, uci, grade, first, repeated, held) VALUES (?, ?, 'a2a3', ?, 1, 0, 1)").run(p.position, app.clock.now().toISOString(), i ? 'Good' : 'Blunder');
   }
   const usual = Math.round([stand.held!.danger, ...others.map((p) => p.trap!.danger)].reduce((a, b) => a + b));
-  expect(await says()).toBe(`Your next game counts. In 5 positions new to you, you went wrong 2 times. Players at your level do about ${usual} ${usual === 1 ? 'time' : 'times'}.`);
+  expect(await says()).toBe(`Your next game against another person counts. In 5 positions new to you, you went wrong 2 times. Players at your level do about ${usual} ${usual === 1 ? 'time' : 'times'}.`);
 });

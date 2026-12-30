@@ -4,24 +4,27 @@
   import type { Snippet } from 'svelte';
   import { WORK } from '@chess-coach/shared/work';
   import KeepWork from '../components/KeepWork.svelte';
+  import WentHow from '../components/WentHow.svelte';
   import { gameAt } from '../lib/game-words.ts';
   import { keptWork, workInGame } from '../lib/work.svelte.ts';
 
-  let { link, part }: { link: Snippet<[ply: number, name: string, text: string, stop?: string]>; part: Snippet<[name: string]> } = $props();
+  let { link: to, part }: { link: Snippet<[ply: number, name: string, text: string, stop?: string]>; part: Snippet<[name: string]> } = $props();
 
   const work = $derived(workInGame.now);
   keptWork.follow();
   const moves = $derived(work?.moves ?? []);
 </script>
 
-{#snippet named(stop = '')}{#each moves as m, i (m.ply)}{i ? ' and ' : ''}{@render link(m.ply, m.move, m.move, i === moves.length - 1 ? stop : '')}{/each}{/snippet}
+{#snippet named()}{#each moves as m, i (m.ply)}{i ? ' and ' : ''}{@render to(m.ply, m.move, m.move)}{/each}{/snippet}
 
 <!-- It may come in while the summary is read. -->
 <section aria-live="polite">
   {#if work}
-    {#if work.went}
+    {#if work.went || work.uncounted}
       {@render part('You are working on this')}
-      <p><strong>{WORK[work.topic]}</strong> In this game you {work.went}{#if moves.length}&#58; {@render named('.')}{:else}.{/if}</p>
+      <WentHow topic={work.topic} {work} uncounted={!!work.uncounted}>
+        {#snippet link(ply, move, stop)}{@render to(ply, move, move, stop)}{/snippet}
+      </WentHow>
     {:else}
       {@render part('Not only in this game')}
       <p>

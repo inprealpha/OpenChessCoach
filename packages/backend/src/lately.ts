@@ -20,7 +20,7 @@ import type { KnownMistake } from '@chess-coach/shared/chance-answer';
 import { all, one, type Db } from './db.ts';
 import { gameRatings, pgnHeaders } from './game-record.ts';
 import type { AppContext } from './handlers/index.ts';
-import { lostOnTime, ownRows, scoreOf, timesOf, type OwnGame } from './player-picture.ts';
+import { againstApp, lostOnTime, ownRow, ownRows, scoreOf, timesOf, type OwnGame } from './player-picture.ts';
 import { KEPT_BACK, letOff, quickLooks, quickLookSays, type KeptBack } from './quick-look.ts';
 import { getProfile } from './profile.ts';
 import { getReview } from './reviews.ts';
@@ -92,6 +92,9 @@ export const moveCount = (g: OwnGame) => Math.ceil(g.moves.split(' ').length / 2
 /** "Today, Lichess rapid, White, Italian Game, lost by resigning in 31 moves". */
 export const gameLine = (g: OwnGame, now: Date): string => `${dayOf(g.played_at, now)}, ${kindOf(g)}${SIDE_NAMES[g.player_side]}, ${g.opening}, ${ending(g)} in ${moveCount(g)} moves`;
 
+/** After such a game's line. */
+const AGAINST_APP = ', against the app, so in none of the counts of their games';
+
 /** " (3 s, 8:12 left)": how long a move took and the clock when the turn began; '' where nobody knows. */
 function timeOf(times: GameTimes | undefined, ply: number): string {
   const time = times?.moves[ply - 1];
@@ -145,17 +148,26 @@ function wrongIn({ db }: AppContext, game: OwnGame): Wrong[] | undefined {
 export const mistakesIn = (app: AppContext, game: OwnGame, most: number, keptBack?: KeptBack): string => (wrongIn(app, game) ?? [])
   .toSorted((a, b) => b.move.winLoss - a.move.winLoss).slice(0, most).map(({ move, reason }) => (keptBack?.(game.id, move.ply) ? KEPT_BACK : `${moveLabel(move.fenBefore, signed(move))} ${reason}`.trim())).join(' | ');
 
+/** The Player's last game against the app, for a week: right after it they ask about it. */
+const lastAgainstApp = ({ db, clock }: AppContext): OwnGame | undefined => againstApp(db, new Date(practiceDay(clock.now().getTime(), 1 - WEEK)).toISOString())[0];
+
+/** Every game the Coach may be asked about, newest first: those against people, and that one. */
+export function askedAbout(app: AppContext, most?: number): OwnGame[] {
+  const last = lastAgainstApp(app);
+  return [...ownRows(app.db, most), ...(last ? [last] : [])].sort((a, b) => Date.parse(b.played_at) - Date.parse(a.played_at));
+}
+
 /** The Player's newest games, newest first, a line each, after one about the past week. `except` is the game the question is about, and `keptBack` the mistakes not to tell. */
 export function latelyLines(app: AppContext, { except, keptBack }: { except?: number | undefined; keptBack?: KeptBack | undefined } = {}): string[] {
   const { db, clock } = app;
   const now = clock.now();
-  const rows = ownRows(db);
+  const rows = askedAbout(app);
   if (!rows.length) return [];
   const since = practiceDay(now.getTime(), 1 - WEEK);
   const tries = firstTries(db);
   const tried = triesSay([...tries.values()].flat().filter((t) => t.at >= since));
   const looks = quickLooks(app);
-  const week = rows.filter((g) => Date.parse(g.played_at) >= since);
+  const week = rows.filter((g) => g.source !== 'engine' && Date.parse(g.played_at) >= since);
   const lines = rows.filter((g) => g.id !== except).slice(0, GAMES).map((g) => {
     const wrong = wrongIn(app, g);
     const look = looks.get(g.id);
@@ -164,7 +176,7 @@ export function latelyLines(app: AppContext, { except, keptBack }: { except?: nu
       const later = tries.get(positionKey(move.fenBefore))?.findLast((t) => t.at > Date.parse(g.played_at));
       return `${moveLabel(move.fenBefore, signed(move))}${timeOf(timesOf(g), move.ply)} ${reason}${later ? ` (In Second chances since: ${triedSays(move.fenBefore, later)}.)` : ''}`.trim();
     });
-    return `${gameLine(g, now)}.${clocksAtEnd(g)} ${
+    return `${gameLine(g, now)}${g.source === 'engine' ? AGAINST_APP : ''}.${clocksAtEnd(g)} ${
       mistakes?.length ? mistakes.join(' | ') : wrong ? 'No mistake that mattered.' : look ? quickLookSays(g, look, 'any', MISTAKES, keptBack) : 'Not looked through yet.'}`;
   });
   return [...weekLine(week), ...(tried ? [`In Second chances in the last ${WEEK} days they ${tried}`] : []), ...lines];
@@ -210,7 +222,7 @@ export function triesSay(tries: readonly { sound: boolean; before: boolean }[]):
  */
 export function wholeGame({ db }: AppContext, gameId: number, keptBack?: KeptBack): CoachAsk['wholeGame'] {
   const review = getReview(db, gameId);
-  const game = ownRows(db).find((g) => g.id === gameId);
+  const game = ownRow(db, gameId);
   if (!game) return undefined;
   // Without a Review the desktop knows the mistakes it found for Second chances. Without the moves, the Coach asked the Player to send them.
   const marked: GradedMove[] = review ? review.moves : mistakesFound(db, gameId);
@@ -254,7 +266,7 @@ export function thisGame({ db, clock }: AppContext, g: OwnGame): string {
   const review = getReview(db, g.id);
   const { lichessRating } = getProfile(db);
   return [
-    `${gameLine(g, clock.now())}${g.source === 'engine' ? ', against the computer' : ''}. The Player asks from under its summary.`,
+    `${gameLine(g, clock.now())}${g.source === 'engine' ? AGAINST_APP : ''}. The Player asks from under its summary.`,
     review && `Mistakes and Blunders, each with the Player's winning chances before→after it. The Player's ${falls(review, g.player_side, lichessRating)}. The opponent's ${falls(review, otherSide(g.player_side), lichessRating)}.`,
     review?.overview && `They have just read there: “${review.overview.text}”`,
   ].filter(Boolean).join(' ');

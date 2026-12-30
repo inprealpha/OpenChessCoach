@@ -3,7 +3,7 @@ import { INITIAL_FEN, isValidFen, playLine, turnOf } from '@chess-coach/shared/c
 import { isBadGrade } from '@chess-coach/shared/grader';
 import type { CoachAsk, CoachRequest, ShownBoard } from '@chess-coach/shared/coach/types';
 import { AppError } from '../errors.ts';
-import { calendarDays, dayOf, gameLine, latelyLines, thisGame, wholeGame } from '../lately.ts';
+import { askedAbout, calendarDays, dayOf, gameLine, latelyLines, thisGame, wholeGame } from '../lately.ts';
 import { openingByMoves } from '../openings.ts';
 import { LEFT_LESSON } from '../counts.ts';
 import { withCoachDeadline } from '../coach/deadline.ts';
@@ -12,7 +12,7 @@ import { BoardTool, type BoardGame } from '../coach/board-tool.ts';
 import { GamesTool } from '../coach/games-tool.ts';
 import type { AskOptions } from '../coach/service.ts';
 import { ownersGame } from '../game-record.ts';
-import { aboutMove, everythingAbout, ownRow, ownRows, withGame, type OwnGame } from '../player-picture.ts';
+import { aboutMove, everythingAbout, ownRow, withGame, type OwnGame } from '../player-picture.ts';
 import { findGames, localDay, playingDay } from '../find-games.ts';
 import { findMoves } from '../find-moves.ts';
 import { findGame } from '../games.ts';
@@ -71,7 +71,7 @@ function boardFor(app: AppContext, asked: OwnGame | undefined, delta: RequestCon
   const rating = knownPlayerMaiaRating(app.db);
   let games: BoardGame[] | undefined;
   return new BoardTool({
-    games: () => games ??= withGame(ownRows(app.db, EVERY), asked).map((g) => ({
+    games: () => games ??= withGame(askedAbout(app, EVERY), asked).map((g) => ({
       id: g.id, startFen: g.start_fen, moves: g.moves.split(' '), side: g.player_side,
       days: [dayOf(g.played_at, now), ...calendarDays(g.played_at, now), localDay(g.played_at)],
       title: `Your game of ${calendarDays(g.played_at, now).at(-1)}`,

@@ -5,8 +5,8 @@ import { playLine } from '@chess-coach/shared/chess';
 import { movesNamed, names, type NamedMove } from '@chess-coach/shared/coach/moves-named';
 import type { NamedGame } from '@chess-coach/shared/coach/types';
 import type { AppContext } from './handlers/index.ts';
-import { dayOf, gameLine } from './lately.ts';
-import { ownRows, withGame, type OwnGame } from './player-picture.ts';
+import { askedAbout, dayOf, gameLine } from './lately.ts';
+import { withGame, type OwnGame } from './player-picture.ts';
 
 /** Every saved game, to SQLite. */
 const EVERY = -1;
@@ -25,18 +25,18 @@ const hadIn = (rows: readonly { game: OwnGame; moves: string[] }[], { ply, san }
 const withMoves = (games: readonly OwnGame[]) => games.map((game) => ({ game, moves: game.moves.split(' ') }));
 
 /** Whether any of the Player's games has the move, whatever the Coach was told of. */
-export const wasPlayed = ({ db }: AppContext, named: NamedMove): boolean => hadIn(withMoves(ownRows(db, EVERY)), named).length > 0;
+export const wasPlayed = (app: AppContext, named: NamedMove): boolean => hadIn(withMoves(askedAbout(app, EVERY)), named).length > 0;
 
 /**
  * `told`: what the Coach was given for this answer, line by line; a game's own line begins with `gameLine`. `before`: its
  * earlier answers, which it may still speak of. They can mean another game only where games are alike. `asked`: the game
  * they ask about, which a move of it means unless the Coach was told of the move in another.
  */
-export function gamesNamed({ db, clock }: AppContext, answer: string, told: readonly string[], before: readonly string[] = [], asked?: OwnGame): NamedGame[] {
+export function gamesNamed(app: AppContext, answer: string, told: readonly string[], before: readonly string[] = [], asked?: OwnGame): NamedGame[] {
   const moves = movesNamed(answer);
   if (!moves.length) return [];
-  const now = clock.now();
-  const rows = withMoves(withGame(ownRows(db, EVERY), asked));
+  const now = app.clock.now();
+  const rows = withMoves(withGame(askedAbout(app, EVERY), asked));
   return moves.flatMap((named) => {
     const { ply, san, text } = named;
     const to = san.startsWith('O') ? undefined : san.match(/[a-h][1-8]/g)!.at(-1);

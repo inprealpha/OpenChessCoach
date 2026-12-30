@@ -1,11 +1,13 @@
 // Feature map: Engine Game, Live Coaching and Hints.
 import type { Page } from '@playwright/test';
 import { startVerifyInstance } from '../../packages/backend/src/verify/instance.ts';
-import { INITIAL_FEN, playUci, turnOf } from '../../packages/shared/src/chess.ts';
+import type { FakeClock } from '../../packages/backend/src/clock.ts';
+import { INITIAL_FEN, playLine, playUci, turnOf } from '../../packages/shared/src/chess.ts';
 import { RATING_FOR_LEVEL } from '../../packages/shared/src/opponent.ts';
 import { winningChancesFor } from '../../packages/shared/src/winning-chances.ts';
 import { CoachClient } from '../../packages/backend/src/client.ts';
 import { coachIdle, connection, engineGate, expect, fenOf, gameMenu, openSummary, play, resign, square, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
+import { playedGames } from '../fixtures/played-games.ts';
 
 const BOARD = 'Engine Game board';
 /** A Move Grade symbol on the board, named like "Mistake on g4". */
@@ -2058,3 +2060,35 @@ test('with the desktop away, a failed local transaction never says saved, blocks
     await back.stop({ keepData: true });
   }
 });
+
+for (const width of [1280, 390]) {
+  test(`at ${width}px, a game says how it went for what the Player works on, and that it isn’t counted`, async ({ paired: page, app }) => {
+    await page.setViewportSize({ width, height: width === 1280 ? 800 : 664 });
+    await playedGames(app);
+    const c = await CoachClient.connect(app.url, app.token);
+    await c.request('play.keepWork', { topic: 'taken' });
+    (app.app.context.clock as FakeClock).advance(3_600_000);
+    // 3. Qg4 stopped the game and was taken back.
+    const before = playLine(INITIAL_FEN, ['e2e4', 'd7d5', 'e4d5', 'd8d5']).at(-1)!.fenAfter;
+    await putGameOnDevice(page, app.url, 'white', ['e2e4', 'd7d5', 'e4d5', 'd8d5', 'b1c3', 'd5a5'], ['Best', undefined, 'Best', undefined, 'Best'], [{ position: before, uci: 'd1g4', at: new Date().toISOString(), takenBack: true, grade: 'Blunder' }]);
+    await resign(page);
+    const status = page.locator('.game-status');
+    await expect(status).toContainText('They moved: what can they take, now and after your move? In this game you left your queen to be taken with 3. Qg4 (you took the move back). Games against the app aren’t counted, as the app can stop you at a mistake.', { timeout: 30_000 });
+    await expect(page.getByRole('link', { name: 'Review this game' })).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/end-${width}.png` });
+
+    // Its Review says the same, and so does How you play.
+    await page.getByRole('link', { name: 'Review this game' }).click();
+    const summary = width === 390 ? await openSummary(page) : page.getByRole('region', { name: 'Game summary' });
+    await expect(summary).toContainText('In this game you left your queen to be taken with 3. Qg4 (you took the move back). Games against the app aren’t counted', { timeout: 60_000 });
+    if (process.env.SHOTS) { await summary.getByText('You are working on this').scrollIntoViewIfNeeded(); await page.screenshot({ path: `${process.env.SHOTS}/review-${width}.png` }); }
+    await page.goto(`${app.url}/#/profile`);
+    await expect(page.getByText('Your next game against another person counts. Games against the app aren’t counted, as the app can stop you at a mistake. In your last game against it you left your queen to be taken with 3. Qg4 (you took the move back).')).toBeVisible();
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/profile-${width}.png` });
+    await page.goto(app.url);
+    await expect(page.getByText('After your next games against other people it says here how it went.')).toBeVisible();
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/menu-${width}.png` });
+    await c.close();
+  });
+}

@@ -1,67 +1,16 @@
 # Third-party notices
 
 OpenChessCoach is licensed under the GNU General Public License, version 3 or later (`LICENSE`).
-It includes or is built from the following work.
+This page lists only what we ship or publish whose licence asks to be named.
 
-## Software
-
-| Component | Used for | Licence |
+| What | From | Licence |
 | --- | --- | --- |
-| [Stockfish](https://stockfishchess.org/) 18, WebAssembly build by [nmrugg/stockfish.js](https://github.com/nmrugg/stockfish.js) | The Engine, in the browser and in coachctl | GPL-3.0 (engine); MIT (the Node loader, `dist/stockfish/index.cjs`) |
-| [chessops](https://github.com/niklasf/chessops) | Chess rules, FEN, PGN and SAN | GPL-3.0-or-later |
-| [Svelte](https://svelte.dev/) | The web app | MIT |
-| [ws](https://github.com/websockets/ws) | The WebSocket server | MIT |
-| [qrcode](https://github.com/soldair/node-qrcode) | Pairing QR codes | MIT |
-| [Claude Agent SDK](https://github.com/anthropics/claude-agent-sdk-typescript) | The Coach, through your own Claude Code login | Anthropic's terms (see the package) |
-| [Codex SDK](https://github.com/openai/codex/tree/main/sdk/typescript), bundled in `dist/start.js` | The Coach, through your own Codex | Apache-2.0 (`dist/codex-sdk-LICENSE.txt`), Copyright 2025 OpenAI |
-| [cloudflared](https://github.com/cloudflare/cloudflared) | Away-from-home access; downloaded on first use, not bundled | Apache-2.0 |
-
-The Stockfish source code is available at <https://github.com/official-stockfish/Stockfish>, and
-the WebAssembly build's at <https://github.com/nmrugg/stockfish.js>.
-
-## Maia-3
-
-The moves a Player would reach for come from **Maia-3** (5M model) by the Computational Social
-Science Lab, University of Toronto: <https://github.com/CSSLab/maia3>, weights at
-<https://huggingface.co/UofTCSSLab/Maia3-5M> (revision `b6559de2398d7140b985f28fd2c19fb5e47ddabe`),
-from the paper "Chessformer: A Unified Architecture for Chess Modeling" (Monroe, Eilender, Chalmers,
-Tang and Anderson, ICLR 2026). Maia-3's code is licensed under the GNU Affero General Public License,
-version 3 (AGPL-3.0), and its weights carry no other licence, so OpenChessCoach treats them as
-AGPL-3.0 too. The app downloads them after install, converted to ONNX by
-`data-prep/maia3-onnx-export.py`, and gives paired devices a copy with its weights rounded to 8 bits.
-It does not include Maia-3's code. The source of OpenChessCoach, as
-the AGPL asks, is at <https://github.com/inprealpha/OpenChessCoach>, and the app's Settings link to it.
-
-## Chess pieces
-
-The app's knight icon and the welcome page use the **cburnett** pieces by
-Colin M.L. Burnett, as distributed with Lichess (<https://github.com/lichess-org/lila>),
-licensed GPL-2.0-or-later.
-
-The boards use local pictures of the pieces (`packages/web/src/pieces/`, cut from
-`docs/design/images/ivory-pieces.png`), created for this project with OpenAI image generation. It
-requires no font or network access.
-
-## Type
-
-The app bundles Latin WOFF2 files from Fontsource. Both faces are under the SIL Open Font License 1.1.
-
-- [Inter](https://github.com/rsms/inter), © 2016 The Inter Project Authors,
-  from `@fontsource-variable/inter@5.3.2` ([license](packages/web/public/fonts/inter-LICENSE.txt)).
-- [IBM Plex Mono](https://github.com/IBM/plex), © 2017 IBM Corp.,
-  from `@fontsource/ibm-plex-mono@5.3.2` ([license](packages/web/public/fonts/plex-mono-LICENSE.txt)).
-
-## Data
-
-| Data | Where | Source | Licence |
-| --- | --- | --- | --- |
-| Lesson positions and lines | `data/lesson-sources/`, `data/lessons/` | [Lichess puzzle database](https://database.lichess.org/#puzzles) and [games database](https://database.lichess.org/) (each part names its puzzle or game), and [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings) for the opening lines | CC0 1.0 |
-| Lesson positions from Wikibooks and Wikipedia | `data/lesson-sources/`, `data/lessons/` | [Wikibooks, Chess/Tactics](https://en.wikibooks.org/wiki/Chess/Tactics) and [Chess/The Endgame](https://en.wikibooks.org/wiki/Chess/The_Endgame) (king and rook, pawn endings); Wikipedia's articles on [forks](https://en.wikipedia.org/wiki/Fork_(chess)), [back-rank mate](https://en.wikipedia.org/wiki/Back-rank_checkmate), the [Opera Game](https://en.wikipedia.org/wiki/Opera_Game), the [Lucena position](https://en.wikipedia.org/wiki/Lucena_position) and the [Philidor position](https://en.wikipedia.org/wiki/Philidor_position); each part names its page | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), Wikibooks and Wikipedia contributors |
-| The texts earlier Lessons adapted from Wikibooks and Wikipedia, kept to check that no Lesson text reuses them without credit | `data/open-texts.json` | [Wikibooks, Chess Opening Theory](https://en.wikibooks.org/wiki/Chess_Opening_Theory), Chess/Tactics and Chess/The Endgame, and the Wikipedia articles above; each text names its page | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), Wikibooks and Wikipedia contributors. Shared under the same licence. |
-| How often players at each level choose each move | `data/lesson-stats.json`, `data/lessons/` | [Lichess games database](https://database.lichess.org/), rated games from January 2013, July 2014, January 2015 and June 2015 | CC0 1.0 |
-| Puzzles | `data/puzzles.json`, `data/theme-puzzles.json` | [Lichess puzzle database](https://database.lichess.org/#puzzles) | CC0 1.0 |
-| Positions to try between the Player's own | `data/new-positions.json` | [Lichess games database](https://database.lichess.org/), rated games of October and November 2026 | CC0 1.0 |
-| Opening names | `data/openings.json`, and the ECO codes of the opening Lessons | [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings) | CC0 1.0 |
-| Golden-test games | `packages/shared/test/fixtures/` | Lichess games database, January 2013 | CC0 1.0 |
-
-Lesson text is written for OpenChessCoach and is under the app's licence. The app shows each Lesson position's credit, and the credit of any text kept from Wikibooks or Wikipedia, with a link to its page, next to it.
+| Stockfish 18, the Engine | [official-stockfish/Stockfish](https://github.com/official-stockfish/Stockfish), WebAssembly build by [nmrugg/stockfish.js](https://github.com/nmrugg/stockfish.js) (source code at both) | GPL-3.0; MIT for the Node loader, `dist/stockfish/index.cjs` |
+| chessops, the chess rules | [niklasf/chessops](https://github.com/niklasf/chessops) | GPL-3.0-or-later |
+| Svelte, in the web app | [sveltejs/svelte](https://github.com/sveltejs/svelte) | MIT |
+| Codex SDK, in `dist/start.js` | [openai/codex](https://github.com/openai/codex/tree/main/sdk/typescript), Copyright 2025 OpenAI | Apache-2.0 (`dist/codex-sdk-LICENSE.txt`) |
+| Maia-3 (5M), downloaded after install: converted to ONNX by `data-prep/maia3-onnx-export.py`, and rounded to 8 bits for paired devices | [CSSLab/maia3](https://github.com/CSSLab/maia3), University of Toronto; [weights](https://huggingface.co/UofTCSSLab/Maia3-5M), revision `b6559de2398d7140b985f28fd2c19fb5e47ddabe` | AGPL-3.0. The weights name no licence of their own, so we treat them like the code. OpenChessCoach's source is at <https://github.com/inprealpha/OpenChessCoach> |
+| The cburnett pieces, in the app's icon and on the welcome page | Colin M.L. Burnett, by way of [Lichess](https://github.com/lichess-org/lila) | GPL-2.0-or-later |
+| Inter, the typeface | [rsms/inter](https://github.com/rsms/inter), © 2016 The Inter Project Authors | [OFL-1.1](packages/web/public/fonts/inter-LICENSE.txt) |
+| IBM Plex Mono, the typeface | [IBM/plex](https://github.com/IBM/plex), © 2017 IBM Corp. | [OFL-1.1](packages/web/public/fonts/plex-mono-LICENSE.txt) |
+| Some Lesson positions (`data/lessons/`, `data/lesson-sources/`) and the texts in `data/open-texts.json`, adapted | Wikibooks and Wikipedia contributors; each names its page, and the app shows it beside the position | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |

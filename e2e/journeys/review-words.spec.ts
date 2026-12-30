@@ -7,7 +7,7 @@ const comparison = (page: Page) => page.getByRole('region', { name: 'Move compar
 const writing = (page: Page) => page.getByText(/^The Coach is writing about/);
 const listed = (page: Page, name: RegExp) => page.getByRole('region', { name: 'Game moves' }).getByRole('button', { name });
 /** Read by the board, with no Coach. */
-const CHECKED = 'Black plays Qd5, threatening exf3, which wins a knight.';
+const CHECKED = 'Black plays Qd5, which costs you a move to save the knight on f3.';
 /** The fake Coach's own words about the same move, the game's costliest: a Review opens there. */
 const COACH = 'Bg5 was a mistake.';
 

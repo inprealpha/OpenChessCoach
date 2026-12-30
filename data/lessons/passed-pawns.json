@@ -26,8 +26,6 @@
    "credit": {
     "source": "Lichess puzzle database, puzzle pgZms",
     "url": "https://lichess.org/training/pgZms",
-    "licence": "CC0 1.0",
-    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
     "authors": "Lichess; the position is from a game played there"
    },
    "mainLine": [
@@ -127,8 +125,6 @@
    "credit": {
     "source": "Lichess puzzle database, puzzle 0Gn6F",
     "url": "https://lichess.org/training/0Gn6F",
-    "licence": "CC0 1.0",
-    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
     "authors": "Lichess; the position is from a game played there"
    },
    "mainLine": [
@@ -257,8 +253,6 @@
    "credit": {
     "source": "Lichess puzzle database, puzzle HVbtU",
     "url": "https://lichess.org/training/HVbtU",
-    "licence": "CC0 1.0",
-    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
     "authors": "Lichess; the position is from a game played there"
    },
    "mainLine": [

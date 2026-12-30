@@ -167,6 +167,35 @@ export function whatWonIt({ pgn }: Pick<GameDetail, 'pgn'>, { moves, playerSide,
   return answer && isBadGrade(slip.grade) && isSoundGrade(answer.grade) ? { slip, answer } : undefined;
 }
 
+/** From this many winning chances on, somebody who was losing is back in the game: a little worse at most. */
+const BACK_IN = -0.2;
+
+/**
+ * How the Player lost a game twice: the move that lost it, the opponent's that let them back in, and the one that lost
+ * it again, for good. The last time, where it went to and fro. Undefined for any other game, and where one of the three
+ * came bit by bit: then no move did it.
+ */
+export function lostTwice({ moves, playerSide, result }: Pick<Review, 'moves' | 'playerSide' | 'result'>): { lost: GradedMove; back: GradedMove; again: GradedMove } | undefined {
+  if (result !== (playerSide === 'white' ? '0-1' : '1-0')) return undefined;
+  const stood = (ply: number) => {
+    const at = scoreAfterPly(moves, ply);
+    return at && chancesOf(at, playerSide);
+  };
+  const lostAfter = (ply: number) => standing(stood(ply) ?? 0) === 'losing';
+  /** The last move before `end` of one side that did `what`, if it was a bad one. */
+  const last = (end: number, mine: boolean, what: (m: GradedMove) => boolean): GradedMove | undefined => {
+    const m = moves.slice(0, end).findLast((x) => (x.side === playerSide) === mine && what(x));
+    return m && isBadGrade(m.grade) ? m : undefined;
+  };
+  const loses = (m: GradedMove) => lostAfter(m.ply) && !lostAfter(m.ply - 1);
+  const again = lostAfter(moves.length) ? last(moves.length, true, loses) : undefined;
+  if (!again || moves.slice(again.ply).some((m) => !lostAfter(m.ply)) || (stood(again.ply - 1) ?? -1) < BACK_IN) return undefined;
+  const back = last(again.ply, false, (m) => lostAfter(m.ply - 1) && !lostAfter(m.ply));
+  if (!back || (stood(back.ply) ?? -1) < BACK_IN) return undefined;
+  const lost = last(back.ply, true, loses);
+  return lost && { lost, back, again };
+}
+
 /** The whole game for the overview's brief, from the Review's own graded moves. No move's full analysis. */
 export function gameFacts(game: Pick<GameDetail, 'opening' | 'result' | 'playerSide'>, graded: readonly GradedMove[], moments: readonly GradedMove[]): GameFacts {
   const last = graded.at(-1);

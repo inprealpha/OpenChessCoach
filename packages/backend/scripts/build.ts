@@ -67,7 +67,6 @@ cpSync(web, new URL('web/', dist), { recursive: true });
 const stockfishPkg = new URL('node_modules/stockfish/', repo);
 mkdirSync(new URL('stockfish/', dist));
 cpSync(new URL('index.js', stockfishPkg), new URL('stockfish/index.cjs', dist));
-cpSync(new URL('Copying.txt', stockfishPkg), new URL('stockfish/COPYING.txt', dist));
 cpSync(new URL('node_modules/@openai/codex-sdk/LICENSE', repo), new URL('codex-sdk-LICENSE.txt', dist));
 writeFileSync(new URL('web/engine/package.json', dist), '{ "type": "commonjs" }\n');
 for (const file of ['LICENSE', 'THIRD_PARTY_NOTICES.md', 'README.md']) {

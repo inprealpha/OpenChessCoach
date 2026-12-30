@@ -11,8 +11,6 @@ import {
   COURSE_LEVELS,
   decisions,
   keptOpenText,
-  LICHESS_LICENCE,
-  LICHESS_LICENCE_URL,
   priorKnowledgeCycles,
   TRACKS,
   validateLesson,
@@ -274,7 +272,7 @@ describe('Lesson data', () => {
   });
 
   it('takes a position from a Lichess puzzle or game, or the chess-openings list, and not from another Lichess page', () => {
-    const credit = (url: string) => ({ source: 'Lichess games database', url, licence: LICHESS_LICENCE, licenceUrl: LICHESS_LICENCE_URL, authors: 'Lichess players' });
+    const credit = (url: string) => ({ source: 'Lichess games database', url, authors: 'Lichess players' });
     for (const url of ['https://lichess.org/training/F1Ury', 'https://lichess.org/AbCd1234', 'https://lichess.org/AbCd1234#12', 'https://github.com/lichess-org/chess-openings']) {
       expect(checkPositionCredit(credit(url)), url).toBe(true);
     }

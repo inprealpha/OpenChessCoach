@@ -28,8 +28,6 @@
    "credit": {
     "source": "Lichess puzzle database, puzzle wKouZ",
     "url": "https://lichess.org/training/wKouZ",
-    "licence": "CC0 1.0",
-    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
     "authors": "Lichess; the position is from a game played there"
    },
    "mainLine": [
@@ -97,8 +95,6 @@
    "credit": {
     "source": "Lichess puzzle database, puzzle YEHZC",
     "url": "https://lichess.org/training/YEHZC",
-    "licence": "CC0 1.0",
-    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
     "authors": "Lichess; the position is from a game played there"
    },
    "mainLine": [

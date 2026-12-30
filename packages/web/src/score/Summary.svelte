@@ -19,10 +19,10 @@
   import { goWrongWhereHeld } from '@chess-coach/shared/how-common';
   import type { GameDetail, HeldMove, KeyMoment, Review } from '@chess-coach/shared/protocol';
   import { api } from '../lib/api.svelte.ts';
-  import { workInGame } from '../lib/work.svelte.ts';
+  import { letGoHere, workInGame } from '../lib/work.svelte.ts';
   import CoachWriting from '../components/CoachWriting.svelte';
   import GradeBadge from '../components/GradeBadge.svelte';
-  import { playOnLink } from '../lib/play-on.ts';
+  import { playOnLink, winItLink } from '../lib/play-on.ts';
   import { change, ranOutWith, resignedWith, value, type ScoreMove } from './score.ts';
   import Scores from './Scores.svelte';
   import WorkInGame from './WorkInGame.svelte';
@@ -70,6 +70,7 @@
 
   const heldMove = $derived(held && review.moves[held.ply - 1]);
 
+  const letGo = $derived(letGoHere.now);
   const stopped = $derived(ranOutWith(game, review) ?? wonButNotWon(game, review)?.text);
   const resigned = $derived(resignedWith(game, review));
   const ending = $derived(endingMove(review));
@@ -101,6 +102,9 @@
   {/if}
   {#if resignedEarly(game, review)}
     <div class="play-on"><a class="button secondary" href={playOnLink(game, game.playerSide, 'resigned')}>Play on from where you resigned</a></div>
+  {:else if letGo}
+    <p>Before {@render link(letGo.ply, letGo.move, letGo.move)} you were still winning.</p>
+    <div class="play-on"><a class="button secondary" href={winItLink(letGo)}>Win it this time</a></div>
   {/if}
   <div class:awaited>
   {#if overview}

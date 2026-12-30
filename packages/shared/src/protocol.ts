@@ -84,7 +84,7 @@ export interface NewGames {
   /** The newest few. `moments`: how many positions are worth another try, null until the desktop has looked through the game. */
   games: (GameSummary & { moments: number | null })[];
   /** The newest of them that the Player lost and hasn't tried again yet, unless `won` is there. No `chance`: the desktop is still looking for their first mistake in it. */
-  lost: { opponent: string; chance: SecondChance | null; resigned?: Resigned } | null;
+  lost: { id: number; opponent: string; chance: SecondChance | null; resigned?: Resigned } | null;
   /** The newest of them, when the Player won it, with its last position, until its Review is made. */
   won?: Pick<GameSummary, 'id' | 'opponent' | 'playerSide'> & { fen: string };
 }
@@ -507,6 +507,29 @@ export interface BlunderLook {
   told?: true;
 }
 
+/** A game of the Player's that was as good as won and wasn't, up to their last move that still had the win. */
+export interface LetGo {
+  gameId: number;
+  opponent: string;
+  /** When it was played. */
+  at: string;
+  side: Side;
+  /** That move, which `moves` stops before, and its number and name. */
+  ply: number;
+  move: string;
+  startFen: string;
+  moves: string[];
+}
+
+export interface LetGoGames {
+  /** Those not won since: first those not tried yet, the newest first. */
+  games: LetGo[];
+  /** How many there are, in how many games looked through, and how many of them the Player has won since. */
+  all: number;
+  of: number;
+  won: number;
+}
+
 // ---------- Requests ----------
 
 /** What importing a PGN with several games did. */
@@ -564,6 +587,8 @@ export interface RequestMap {
 
   /** The openings the Player gets most with each colour, most played first, and what their opponents answer in them. */
   'play.openings': { req: Record<string, never>; res: { openings: OwnOpening[] } };
+  /** The Player's won games that got away, to win them after all; or only this one. */
+  'play.letGo': { req: { gameId?: number }; res: LetGoGames };
   /** How somebody the Player names opens, from their public games there (sending progress as games arrive). The games aren't saved. */
   'play.somebody': { req: { site: RatingSite; username: string }; res: Somebody };
   /** Who the Player is, counted from the games they have now. */

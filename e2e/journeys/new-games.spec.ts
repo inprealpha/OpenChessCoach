@@ -325,9 +325,10 @@ test('the menu gives the day’s number once enough games were looked through fo
   await page.reload();
   const card = page.getByRole('region', { name: 'Second chance' });
   await expect(card).toContainText('to play');
-  await expect(card).not.toContainText('to try');
+  const row = page.getByRole('navigation', { name: 'Main menu' }).getByRole('link', { name: /^Second chances/ });
+  await expect(row).toContainText('Your mistakes come back here.');
   left = 5;
-  await expect(card).toContainText('5 to try today', { timeout: 10_000 });
+  await expect(row).toContainText('This one and 4 more, then done for today.', { timeout: 10_000 });
 });
 
 test('an open game list takes in the games that arrive', async ({ paired, app }) => {
@@ -457,11 +458,11 @@ test.describe('a notice after a loss on Lichess', () => {
     const yes = page.getByRole('button', { name: 'Yes, tell me' });
     await yes.scrollIntoViewIfNeeded();
     const at = (await yes.boundingBox())!;
-    const count = page.getByText('worth another try');
+    const found = page.getByRole('link', { name: 'Choose your move' });
     await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
     await page.mouse.down();
     engine.release();
-    await expect(count).toBeVisible({ timeout: 15_000 });
+    await expect(found).toBeVisible({ timeout: 15_000 });
     await page.mouse.up();
     await expect(page.getByText('press the bell in its address bar')).toBeVisible();
   });

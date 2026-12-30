@@ -165,7 +165,7 @@ export async function newHere(tried: readonly string[]): Promise<NewGames> {
   return {
     count: 1,
     games: [{ ...game, moments: here.sure ? positions.length : null }],
-    lost: lost ? { opponent: game.opponent, chance: positions[0]?.chance ?? null } : null,
+    lost: lost ? { id: game.id, opponent: game.opponent, chance: positions[0]?.chance ?? null } : null,
   };
 }
 

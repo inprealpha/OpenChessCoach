@@ -157,10 +157,6 @@
   const offered = $derived(loss ? loss.chance : won || wantsGame ? null : chance);
   /** The Engine Game the card offers: one the Player is in the middle of, or an older one when no position is due. */
   const playing = $derived(inProgress && (!inProgress.old || (looked && !offered && !resigned && !won)) ? inProgress : null);
-  /** The game the card leads to. A resigned one it plays on, which is no way to its Review. */
-  const shownGame = $derived(playing ? undefined : won?.id ?? (resigned ? undefined : loss?.chance?.gameId));
-  /** The new games below the card, without that one. */
-  const others = $derived(fresh.games.filter((g) => g.id !== shownGame));
   /** The site the Player's games come from by themselves. */
   const site = $derived(profile.profile?.ratingSource && (profile.profile.ratingSource.site === 'lichess' ? 'Lichess' : 'chess.com'));
   /** Their first games are on the way: asking them to import some would be asking for the same thing. */
@@ -214,6 +210,10 @@
     const scan = chances?.scan;
     return coming || stale || Boolean(scan && scan.done < Math.min(scan.total, 10));
   });
+  /** The game the card is about. A resigned one it plays on, which is no way to its Review. */
+  const shownGame = $derived(playing || resigned ? undefined : (won ?? loss ?? (searching ? lost : null))?.id);
+  /** The new games below the card, without that one. */
+  const others = $derived(fresh.games.filter((g) => g.id !== shownGame));
   const playNext = $derived(wantsGame && !playing && !undecided && !searching);
   // Somebody who comes back from another app has nothing under their finger: the card is chosen anew.
   $effect(() => {
@@ -238,7 +238,7 @@
     const empty = 'Your mistakes come back here.';
     if (!chances || (!chances.scan.total && !today)) return empty;
     // It names its own end: who sees no end to them feels behind.
-    if (today && !counting) return `${loss?.chance ? `This one${today > 1 ? ` and ${today - 1} more` : ''}` : `${today} of your mistakes`}, then done for today.`;
+    if (today && !counting) return `${offered && !playing ? `This one${today > 1 ? ` and ${today - 1} more` : ''}` : `${today} of your mistakes`}, then done for today.`;
     if (counting) return empty;
     if (chances.fresh || chances.due) return playNext ? 'There are more, if you like.' : 'Done for today.';
     return playNext ? 'New ones come from the games you play.' : 'Nothing left for today.';
@@ -274,7 +274,17 @@
   $effect(() => {
     if (asksKnown && !offline) rememberChoice('menu-ask', asks ? 'yes' : 'no');
   });
-  /** Everything there is to do, under the names the header uses. What the card above shows already isn't said again: a second chance there, the search for one, or a new game leaves its row out. After a loss the card is about that game, so the row stays. */
+  /** Whether a won game of theirs got away, to win after all: the Play screen has it. */
+  let gotAway = $state(choiceOf('menu-got-away', ['yes', 'no'], 'no') === 'yes');
+  $effect(() => {
+    void api.playerPicture;
+    if (api.state !== 'online') return;
+    void api.request('play.letGo', {}).then(({ games }) => {
+      gotAway = games.length > 0;
+      rememberChoice('menu-got-away', gotAway ? 'yes' : 'no');
+    }, () => undefined);
+  });
+  /** Everything there is to do, under the names the header uses. Second chances always has its row, which says how many there are and where they end: a row that came and went would move the rest. */
   const choices = $derived(([
     { href: '#/second-chances', title: 'Second chances', role: 'queen', text: waiting, works: Boolean(offline && (chances?.scan.total || today)) },
     { href: '#/profile?ask=1', title: 'Ask about your play', role: 'pawn', text: 'What costs you most? Your games can tell.', works: false },
@@ -282,10 +292,10 @@
       text: nextLesson && (playing || offered || resigned || won || playNext) ? `Next: ${nextLesson.lesson.name}${nextLesson.why === 'yours' ? ', from your games' : ''}.` : 'Themes, openings and endgames.' },
     { href: '#/puzzles', title: 'Puzzles', role: 'knight', text: 'Find the move in a real game.', works: cached },
     { href: '#/engine-game', title: 'Play a game', role: 'king', works: cached || engineStatus.ready,
-      text: inProgress && !playing && !undecided ? `Your game waits at move ${inProgress.moveNumber}.` : 'At your level, or like somebody you know.' },
+      text: inProgress && !playing && !undecided ? `Your game waits at move ${inProgress.moveNumber}.` : gotAway ? 'Or win one that got away.' : 'At your level, or like somebody you know.' },
     { href: '#/games', title: 'Your games', role: 'bishop', works: false,
       text: games === 'own' ? `${total.toLocaleString()} ${total === 1 ? 'game' : 'games'} so far.` : 'From Lichess, chess.com or a PGN.' },
-  ] as const).filter((c) => (c.href !== '#/second-chances' || playing || loss || lost || !(offered || searching || undecided)) && (c.href !== '#/engine-game' || !playNext) && (c.href !== '#/profile?ask=1' || (asksKnown ? asks : askedLast))));
+  ] as const).filter((c) => (c.href !== '#/engine-game' || !playNext) && (c.href !== '#/profile?ask=1' || (asksKnown ? asks : askedLast))));
   let decision = $state.raw<Decision>();
 
   // Show the actual position they're about to reach, oriented for that part of the Lesson.
@@ -347,7 +357,7 @@
       <section class="next" aria-labelledby="continue-heading">
         <h2 id="continue-heading">{playing || (resume && !resigned && !won && !offered && !playNext) ? 'Continue' : won ? 'Your newest game' : resigned ? { winning: 'You were winning', better: 'You stood better', level: 'It was level' }[resigned.stood] : offered ? 'Second chance' : playNext ? 'Your next game' : 'Your next Lesson'}</h2>
         {#if !playing && offered}
-          <span class="measure">{SIDE_NAMES[side]} to play{loss ? ` · move ${Math.ceil(offered.ply / 2)}` : today > 1 && !counting ? ` · ${today} to try today` : ''}</span>
+          <span class="measure">{SIDE_NAMES[side]} to play{loss ? ` · move ${Math.ceil(offered.ply / 2)}` : ''}</span>
         {:else if playNext}
           <span class="measure">{opponent ? opponentName(opponent)?.replace(/^a/, 'A') : ''}</span>
         {:else if !playing && !resigned && !won && lesson}

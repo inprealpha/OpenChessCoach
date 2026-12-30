@@ -104,6 +104,10 @@ for (const id of ['caro-kann', 'pins', 'queen-mate']) {
         await expect(position).toContainText(part.title);
         // Every position names its source; a part's text, only when it is kept from Wikibooks or Wikipedia.
         await expect(position.getByRole('link', { name: part.credit.source }).first()).toBeVisible();
+        // The licence shows only where it asks to be named: CC BY-SA does, Lichess's CC0 doesn't.
+        const licence = position.locator('a[href*="creativecommons.org"]');
+        if (part.credit.licence) await expect(licence).toHaveText(part.credit.licence);
+        else await expect(licence).toHaveCount(0);
         if (!part.textCredit) await expect(position).not.toContainText('Text adapted from');
         // The part's key idea would give the answer away: the screen shows it only once the part is
         // played (the Coach's replies may use it after a move, as the fake Coach does).
@@ -360,7 +364,6 @@ test('on a phone, a Theme Lesson keeps the Move Grade and Continue under the boa
   // Wikipedia (CC BY-SA text is credited).
   const position = paired.getByRole('region', { name: 'Position' });
   await expect(position.getByRole('link', { name: part.credit.source }).first()).toBeVisible();
-  await expect(position.getByRole('link', { name: part.credit.licence }).first()).toBeVisible();
   if (part.textCredit) await expect(position.getByRole('link', { name: part.textCredit.source }).first()).toBeVisible();
   // Once the move is graded, follow-up questions go in the Coach's box.
   await expect(thinking).toHaveCount(0);

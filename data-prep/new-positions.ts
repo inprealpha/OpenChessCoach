@@ -120,7 +120,7 @@ if (check) {
     return Array.from({ length: Math.ceil(none!.length / calm) }, (_, n) => [...traps!.slice(some * n, some * (n + 1)), ...none!.slice(calm * n, calm * (n + 1))].sort((a, b) => hash(`order ${a.id}`).localeCompare(hash(`order ${b.id}`)))).flat();
   });
   const positions = kept.map(({ level, game, best, trap }): NewPosition => ({ level, position: positionKey(playLine(INITIAL_FEN, game.split(' ')).at(-1)!.fenAfter), game, best, ...(trap ? { trap } : {}) }));
-  writeFileSync(new URL('../data/new-positions.json', import.meta.url), `{"source":"https://database.lichess.org/","licence":"CC0-1.0","positions":[\n${positions.map((p) => JSON.stringify(p)).join(',\n')}\n]}\n`);
+  writeFileSync(new URL('../data/new-positions.json', import.meta.url), `{"source":"https://database.lichess.org/","positions":[\n${positions.map((p) => JSON.stringify(p)).join(',\n')}\n]}\n`);
   console.log(`${positions.length} positions kept of ${graded.length} graded:`, levels.map((l) => `${l}: ${positions.filter((p) => p.level === l).length}`).join(', '));
   console.log(Object.entries(Object.groupBy(graded.filter((g) => g.no), (g) => g.no!)).map(([why, g]) => `${g!.length} left out: ${why}`).join('\n'));
 }

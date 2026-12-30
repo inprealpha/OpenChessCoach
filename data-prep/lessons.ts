@@ -16,8 +16,6 @@ import type { CatalogueItem } from '@chess-coach/shared/content/course';
 import {
   decisions,
   keptOpenText,
-  LICHESS_LICENCE,
-  LICHESS_LICENCE_URL,
   priorKnowledgeCycles,
   validateLesson,
   WIKIBOOKS_LICENCE,
@@ -47,7 +45,7 @@ const openTexts = read<{ texts: OpenText[] }>('../data/open-texts.json').texts;
 
 /** The credit for a position or a kept text, from its source URL. */
 function credit(url: string): Credit {
-  const lichess = (source: string): Credit => ({ source, url, licence: LICHESS_LICENCE, licenceUrl: LICHESS_LICENCE_URL, authors: 'Lichess' });
+  const lichess = (source: string): Credit => ({ source, url, authors: 'Lichess' });
   const puzzle = url.match(/^https:\/\/lichess\.org\/training\/(\w+)$/);
   if (puzzle) return { ...lichess(`Lichess puzzle database, puzzle ${puzzle[1]}`), authors: 'Lichess; the position is from a game played there' };
   if (url === 'https://github.com/lichess-org/chess-openings') return { ...lichess('Lichess chess-openings'), authors: 'Lichess contributors' };

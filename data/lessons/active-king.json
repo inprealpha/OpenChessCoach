@@ -24,8 +24,6 @@
    "credit": {
     "source": "Lichess puzzle database, puzzle rjCME",
     "url": "https://lichess.org/training/rjCME",
-    "licence": "CC0 1.0",
-    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
     "authors": "Lichess; the position is from a game played there"
    },
    "mainLine": [
@@ -124,8 +122,6 @@
    "credit": {
     "source": "Lichess puzzle database, puzzle GVdTW",
     "url": "https://lichess.org/training/GVdTW",
-    "licence": "CC0 1.0",
-    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
     "authors": "Lichess; the position is from a game played there"
    },
    "mainLine": [
@@ -292,8 +288,6 @@
    "credit": {
     "source": "Lichess puzzle database, puzzle ZgxgO",
     "url": "https://lichess.org/training/ZgxgO",
-    "licence": "CC0 1.0",
-    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
     "authors": "Lichess; the position is from a game played there"
    },
    "mainLine": [

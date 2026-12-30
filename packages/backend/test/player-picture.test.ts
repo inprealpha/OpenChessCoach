@@ -374,7 +374,7 @@ it('keeps the hard moves the Player found, once Maia-3 is here, and tells the Co
   expect(await look()).toMatchObject([{ ply: 19, move: '10. Nxe4', opponent: 'Them' }]);
   expect((await c.request('play.picture', {})).looking).toBeNull();
   await c.request('coach.ask', { job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question: 'What is the best move I ever played?' });
-  expect(app.coach.lastBrief?.player?.join('\n')).toContain('10. Nxe4 against Them on 1 January 2026.');
+  expect(app.coach.lastBrief?.player?.join('\n')).toContain('10. Nxe4 on 1 January 2026.');
 });
 
 it.each([['many at their level find', 0.4, ['O-O']], ['they had met before', 0.1, ['O-O', 'Bg5']]])('names no move that %s', async (_, share, tails) => {

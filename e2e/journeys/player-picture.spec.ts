@@ -611,7 +611,7 @@ for (const width of [1280, 390]) {
     await region.getByRole('textbox', { name: 'Your question' }).fill('What is the best move I ever played?');
     await region.getByRole('button', { name: 'Ask the Coach' }).click();
     await expect(region.getByText(/Counted in your games/)).toBeVisible();
-    expect(app.coach.briefs.at(-1)!.player!.join('\n')).toContain('10. Nxe4 against Them on 12 January 2026.');
+    expect(app.coach.briefs.at(-1)!.player!.join('\n')).toContain('10. Nxe4 on 12 January 2026.');
     await region.getByRole('link', { name: '10. Nxe4' }).first().click();
     await expect(page).toHaveURL(new RegExp(`#/review/${id}\\?`));
     // As every Review, on the position before the move.

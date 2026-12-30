@@ -288,8 +288,9 @@ export function pictureLines(picture: PlayerPicture, ratings: readonly RatingSto
     ...(forks ? [`${LISTED_IDEAS['knight-fork']}: ${forks.change ? (forks.change.better ? 'better than before' : 'worse than before') : VERDICT[forks.verdict]}. ${forks.says}`] : []),
     ...told('again').map((r) => `Keeps happening (${r.opening}): ${repeatSays(r)} ${lastDays(r)}`),
     ...told('over').map((r) => `Got over (${r.opening}): ${repeatSays(r)} ${lastDays(r)}`),
+    // Before the clock: what comes last is cut from a full brief, and the Coach then told a Player that the app doesn't rank their moves.
+    ...(picture.best.length ? [`The best moves they played, the hardest first (each clearly the best there, and few players at their level find it): ${picture.best.map((b) => `${b.move} on ${dayInFull(b.playedAt)}`).join(', ')}.`] : []),
     ...[...clockSays(clock), ...(leaving ? [leaving] : [])].map((says) => `The clock: ${says}`),
-    ...(picture.best.length ? [`The best moves they found in these games, the hardest first (each clearly the best there, and one that few players at their level find): ${picture.best.map((b) => `${b.move} against ${b.opponent} on ${dayInFull(b.playedAt)}`).join(', ')}.`] : []),
     ...traitLines('no', 'unsure'),
     ...ideas.filter((i) => !forks || i.idea !== 'knight-fork').map(ideaLine),
   ];

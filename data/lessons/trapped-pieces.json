@@ -26,8 +26,6 @@
    "credit": {
     "source": "Lichess puzzle database, puzzle yahGO",
     "url": "https://lichess.org/training/yahGO",
-    "licence": "CC0 1.0",
-    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
     "authors": "Lichess; the position is from a game played there"
    },
    "mainLine": [
@@ -101,8 +99,6 @@
    "credit": {
     "source": "Lichess puzzle database, puzzle 7mll4",
     "url": "https://lichess.org/training/7mll4",
-    "licence": "CC0 1.0",
-    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
     "authors": "Lichess; the position is from a game played there"
    },
    "mainLine": [
@@ -206,8 +202,6 @@
    "credit": {
     "source": "Lichess puzzle database, puzzle FIStC",
     "url": "https://lichess.org/training/FIStC",
-    "licence": "CC0 1.0",
-    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
     "authors": "Lichess; the position is from a game played there"
    },
    "mainLine": [
@@ -315,8 +309,6 @@
    "credit": {
     "source": "Lichess games database, game fHFSmpEm",
     "url": "https://lichess.org/fHFSmpEm#19",
-    "licence": "CC0 1.0",
-    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
     "authors": "Lichess; the players of the game"
    },
    "mainLine": [

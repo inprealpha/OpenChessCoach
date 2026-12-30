@@ -628,8 +628,7 @@
   {:else if !lesson}
     <p class="muted">Loading the Lesson…</p>
   {:else}
-    {#snippet credited(c: Credit)}<a href={c.url} target="_blank" rel="noreferrer">{c.source}</a>, {c.authors},
-      <a href={c.licenceUrl} target="_blank" rel="noreferrer">{c.licence}</a>{/snippet}
+    {#snippet credited(c: Credit)}<a href={c.url} target="_blank" rel="noreferrer">{c.source}</a>, {c.authors}{#if c.licence}, <a href={c.licenceUrl} target="_blank" rel="noreferrer">{c.licence}</a>{/if}{/snippet}
     <!-- The notation every Lesson's text uses, in plain words; closed until the Player opens it. -->
     {#snippet notation()}
       <details class="notation">

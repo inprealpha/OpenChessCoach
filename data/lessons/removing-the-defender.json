@@ -26,8 +26,6 @@
    "credit": {
     "source": "Lichess puzzle database, puzzle GR16R",
     "url": "https://lichess.org/training/GR16R",
-    "licence": "CC0 1.0",
-    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
     "authors": "Lichess; the position is from a game played there"
    },
    "mainLine": [
@@ -97,8 +95,6 @@
    "credit": {
     "source": "Lichess puzzle database, puzzle peMSq",
     "url": "https://lichess.org/training/peMSq",
-    "licence": "CC0 1.0",
-    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
     "authors": "Lichess; the position is from a game played there"
    },
    "mainLine": [
@@ -169,8 +165,6 @@
    "credit": {
     "source": "Lichess puzzle database, puzzle OtXkV",
     "url": "https://lichess.org/training/OtXkV",
-    "licence": "CC0 1.0",
-    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
     "authors": "Lichess; the position is from a game played there"
    },
    "mainLine": [

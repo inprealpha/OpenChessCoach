@@ -26,8 +26,6 @@
    "credit": {
     "source": "Lichess puzzle database, puzzle QolLZ",
     "url": "https://lichess.org/training/QolLZ",
-    "licence": "CC0 1.0",
-    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
     "authors": "Lichess; the position is from a game played there"
    },
    "mainLine": [
@@ -98,8 +96,6 @@
    "credit": {
     "source": "Lichess puzzle database, puzzle v7tdT",
     "url": "https://lichess.org/training/v7tdT",
-    "licence": "CC0 1.0",
-    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
     "authors": "Lichess; the position is from a game played there"
    },
    "mainLine": [
@@ -165,8 +161,6 @@
    "credit": {
     "source": "Lichess puzzle database, puzzle aD8Ct",
     "url": "https://lichess.org/training/aD8Ct",
-    "licence": "CC0 1.0",
-    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
     "authors": "Lichess; the position is from a game played there"
    },
    "mainLine": [

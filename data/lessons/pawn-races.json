@@ -24,8 +24,6 @@
    "credit": {
     "source": "Lichess puzzle database, puzzle cQLaQ",
     "url": "https://lichess.org/training/cQLaQ",
-    "licence": "CC0 1.0",
-    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
     "authors": "Lichess; the position is from a game played there"
    },
    "mainLine": [
@@ -129,8 +127,6 @@
    "credit": {
     "source": "Lichess puzzle database, puzzle ztkmq",
     "url": "https://lichess.org/training/ztkmq",
-    "licence": "CC0 1.0",
-    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
     "authors": "Lichess; the position is from a game played there"
    },
    "mainLine": [
@@ -226,8 +222,6 @@
    "credit": {
     "source": "Lichess puzzle database, puzzle qXXr8",
     "url": "https://lichess.org/training/qXXr8",
-    "licence": "CC0 1.0",
-    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
     "authors": "Lichess; the position is from a game played there"
    },
    "mainLine": [
@@ -327,8 +321,6 @@
    "credit": {
     "source": "Lichess puzzle database, puzzle KdSE3",
     "url": "https://lichess.org/training/KdSE3",
-    "licence": "CC0 1.0",
-    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
     "authors": "Lichess; the position is from a game played there"
    },
    "mainLine": [

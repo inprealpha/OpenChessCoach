@@ -191,9 +191,19 @@ it('says what a quiet reply threatens', () => {
   const line = ['c2c3', 'd4c6', 'e5c6', 'b7c6', 'e1g1'];
   const threat = { at: 0, pv: ['c3d4', 'f8d6', 'c4d5'], score: { cp: 430 } };
   expect(whyWrong(m, line).why).toEqual([]);
-  expect(whyWrong(m, line, null, { threat }).why).toEqual(['White plays c3, threatening cxd4, which wins a knight.']);
+  expect(whyWrong(m, line, null, { threat }).why).toEqual(['White plays c3, which costs Black a move to save the knight on d4.']);
   // A better move that won something says more than a threat the Player can still answer.
   expect(whyWrong({ ...m, playedScore: { cp: 20 } }, line, 'material', { threat }).why).toEqual(['Nxd5 misses a chance to win something.']);
+});
+
+it('says that a piece is won only where the line wins it, and otherwise what the threat costs', () => {
+  const reply = (fen: string, uci: string, line: string, pv: string) => whyWrong(played(fen, uci, { cp: 50 }, { cp: 540 }), line.split(' '), null, { threat: { at: 0, pv: pv.split(' '), score: { cp: 296 } } }).why;
+  const bishop = '4k3/pp4p1/5p1p/8/8/8/3B1PPP/4K3 w - - 0 1';
+  // 1… g5 2. Bg3: the bishop steps back, and nothing goes.
+  expect(reply(bishop, 'd2f4', 'g7g5 f4g3 h6h5 h2h3 e8f7 e1d2', 'g5f4')).toEqual(['Black plays g5, which costs White a move to save the bishop on f4.']);
+  // 49… Kf7 50. Rh6 Kg7 51. Rxh5 Bxh5: the rook moves, and goes all the same.
+  const rook = '8/8/4kpR1/3p1p1p/1K1P1P1P/6P1/4b3/8 w - - 7 49';
+  expect(reply(rook, 'b4c5', 'e6f7 g6h6 f7g7 h6h5 e2h5 c5d5 h5f7 d5c6 g7f8', 'f7g6 c5d6 g6f7')).toEqual(['Black plays Kf7, threatening Kxg6, which wins a rook.']);
 });
 
 it('doesn’t call a queen won that is only attacked', () => {
@@ -288,7 +298,7 @@ it('says why a piece that could be taken back is lost', () => {
 it('names what a threat takes for certain, not what else goes in the line', () => {
   // 7… Qe7 8. Be2 Nxh1: the threat is Qxe5+, and what goes after it is up to White.
   const threat = { at: 0, pv: ['e7e5', 'f1e2', 'f2h1', 'd2d4', 'e5g3', 'f3g3', 'h1g3', 'e2d3', 'g3h5'], score: { cp: 590 } };
-  expect(whyRight('rnbqk2r/pppp1ppp/1b6/4N3/1P5P/2P2Q2/P2P1nP1/RNB1KB1R b KQkq - 1 7', 'd8e7', ['d2d4', 'f2h1', 'f1c4', 'h8f8'], { cp: 384 }, { threat }).why.at(-1)).toBe('Qe7 threatens Qxe5+, which wins a knight.');
+  expect(whyRight('rnbqk2r/pppp1ppp/1b6/4N3/1P5P/2P2Q2/P2P1nP1/RNB1KB1R b KQkq - 1 7', 'd8e7', ['d2d4', 'f2h1', 'f1c4', 'h8f8'], { cp: 384 }, { threat }).why.at(-1)).toBe('Qe7 threatens Qxe5+, which would win a knight.');
 });
 
 it('explains a mistake in a Review from the saved lines, and says more with the desktop\'s searches', () => {

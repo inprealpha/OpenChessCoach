@@ -79,7 +79,7 @@ it('says why the best move is better where the piece goes after it as well, and 
   const threat = { at: 0, pv: ['c5f8', 'd8f8'], score: { cp: 600 } };
   const { fails, works } = explainMove(m, 1, { replies: ['d2c3', 'a2a4', 'b5a4', 'b3a4', 'd8d2', 'f2c5', 'c3c2', 'c5c2'], game: {}, best: { stops: { pv: ['d2c3', 'a2a4'], score: { cp: 344 } }, threat } })!;
   expect(fails).toContain('The knight is lost after Bc5 too, but White is still winning there.');
-  expect(works).toMatch(/^Bc5 threatens Bxf8/);
+  expect(works).toMatch(/^Bc5 costs Black a move to save the rook on f8/);
 });
 
 it('says what the move stopped guarding once the answer is out, and not before', () => {

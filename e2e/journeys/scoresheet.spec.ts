@@ -703,7 +703,7 @@ test('with the Coach off, every mistake says why it fails and what the better mo
     await expect(words).toContainText('axb4 takes Black’s bishop on b4.');
     // The desktop searches for what the quiet reply threatens.
     await btn(page, 'Next moment').click();
-    await expect(words).toContainText('Black plays Qd5, threatening exf3, which wins a knight.');
+    await expect(words).toContainText('Black plays Qd5, which costs you a move to save the knight on f3.');
     await expect(words).toContainText('Ng5 attacks Black’s pawn on e4 and Black’s rook on f7.');
     // Nothing on the board shows a reason: the moves and their winning chances stand alone, and "Compare moves" stays.
     await page.getByRole('region', { name: 'Game moves' }).getByRole('button', { name: /^16… Nc6,/ }).click();
@@ -717,7 +717,7 @@ test('with the Coach off, every mistake says why it fails and what the better mo
     // A phone shows the reason without opening anything.
     await page.setViewportSize({ width: 390, height: 664 });
     await btn(page, 'Previous key moment').click();
-    await inside(btn(page, /^Black plays Qd5, threatening exf3/));
+    await inside(btn(page, /^Black plays Qd5, which costs you a move/));
     await fits(page);
     // Nobody to ask, so nothing at the foot offers it.
     await inside(btn(page, 'Try a move'));

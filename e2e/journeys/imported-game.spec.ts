@@ -602,6 +602,21 @@ test('a Review lists key moments with Move Grades, and reopening it makes no Coa
 });
 
 test.describe('a Review’s overview', () => {
+  test('without a Coach, a lost game’s summary says that it was given back and lost again', async ({ paired, app }) => {
+    await fetch(`${app.url}/__verify/coach/status`, { method: 'POST', headers: { authorization: `Bearer ${app.token}`, 'content-type': 'application/json' }, body: JSON.stringify({ unavailable: 'The Coach is off for this test.' }) });
+    const desktop = await CoachClient.connect(app.url, app.token);
+    // Black doesn't take the queen the first time.
+    const { game } = await desktop.request('games.importPgn', { pgn: '1. e4 d5 2. Qg4 h6 3. Qg5 hxg5 4. d4 dxe4 0-1', playerSide: 'white' });
+    await paired.goto(`${app.url}/#/review/${game.id}`);
+    await paired.reload();
+    await paired.getByRole('button', { name: 'Start the Review' }).click();
+    await reviewReady(paired);
+    const summary = await openSummary(paired);
+    await expect(summary.getByText('lost it again')).toHaveText('2. Qg4 lost it, 2… h6 let you back in, and 3. Qg5 lost it again.');
+    await summary.getByRole('button', { name: 'Go to move 2… h6' }).click();
+    await expect(paired.getByRole('button', { name: 'h6, black pawn' })).toBeVisible();
+  });
+
   test('opens in the summary; each move it names takes the board there; it reopens with no Coach call', async ({ paired, app }) => {
     await finishedReview(app);
     await paired.goto(`${app.url}/#/review/1`);

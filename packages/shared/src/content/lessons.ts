@@ -13,8 +13,6 @@ import type { PlayerLevel } from '../protocol.ts';
 
 export const WIKIBOOKS_LICENCE = 'CC BY-SA 4.0';
 export const WIKIBOOKS_LICENCE_URL = 'https://creativecommons.org/licenses/by-sa/4.0/';
-export const LICHESS_LICENCE = 'CC0 1.0';
-export const LICHESS_LICENCE_URL = 'https://creativecommons.org/publicdomain/zero/1.0/';
 
 /** The four tracks of the course, in the order the Learn screen shows them. */
 export const TRACKS = ['themes', 'endgames', 'openings', 'thinking'] as const;
@@ -29,8 +27,9 @@ export interface Credit {
   /** Where the text or position was adapted from. */
   source: string;
   url: string;
-  licence: string;
-  licenceUrl: string;
+  /** Only where the source's licence asks to be named, as CC BY-SA does and CC0 doesn't. */
+  licence?: string;
+  licenceUrl?: string;
   authors: string;
 }
 
@@ -376,8 +375,6 @@ export function checkPositionCredit(credit: Credit | undefined): boolean {
   if (checkTextCredit(credit)) return true;
   return Boolean(
     credit &&
-      credit.licence === LICHESS_LICENCE &&
-      credit.licenceUrl === LICHESS_LICENCE_URL &&
       LICHESS_SOURCE.test(credit.url) &&
       credit.source.includes('Lichess') &&
       credit.authors.trim(),

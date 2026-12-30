@@ -172,7 +172,7 @@ test.describe('on a phone', { tag: '@browsers' }, () => {
       await paired.waitForTimeout(600);
     });
     // The offer, then the reason the desktop found. The Coach's own words come later.
-    expect(seen.slice(0, 2)).toEqual([true, expect.stringMatching(/threatening exf3/)]);
+    expect(seen.slice(0, 2)).toEqual([true, expect.stringMatching(/costs you a move/)]);
     expect(seen.length, JSON.stringify(seen)).toBeLessThanOrEqual(3);
   });
 
@@ -207,11 +207,11 @@ test.describe('on a phone', { tag: '@browsers' }, () => {
     await wordsAlone(paired, app, 4000);
     const seen = await everyFrame(paired, () => document.querySelector<HTMLElement>('.caption span')!.innerText, () => paired.waitForTimeout(4000));
     expect(seen).toHaveLength(1);
-    expect(seen[0]).not.toMatch(/threatening exf3/);
+    expect(seen[0]).not.toMatch(/costs you a move/);
     // Opened again, the move says what the desktop has found.
     await paired.getByRole('button', { name: 'Previous move', exact: true }).click();
     for (let step = 0; step < 2; step++) await paired.getByRole('button', { name: 'Next move', exact: true }).click();
-    await expect(paired.locator('.caption span')).toHaveText(/threatening exf3/);
+    await expect(paired.locator('.caption span')).toHaveText(/costs you a move/);
   });
 
   test('each move of a Review has its words as soon as it is on the board', async ({ paired, app }) => {

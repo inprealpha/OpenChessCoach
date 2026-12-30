@@ -297,11 +297,14 @@
     }
   }
 
+  /** What the Coach is to write next. */
+  const wanted = $derived(paused || phase !== 'done' || cached || !review?.commentaryPending || api.state !== 'online' || !api.coachReady ? undefined
+    : partsToAsk(review, way, line.cursor, page === 'summary', opened));
   // A part stepped over on the way to another isn't asked for.
   const SETTLED = 400;
   $effect(() => {
-    if (paused || phase !== 'done' || cached || !review?.commentaryPending || api.state !== 'online' || !api.coachReady) return;
-    const { open, ahead } = partsToAsk(review, way, line.cursor, page === 'summary', opened);
+    if (!wanted) return;
+    const { open, ahead } = wanted;
     const asking = words;
     const parts = [open, asking.busy ? undefined : ahead].filter((p) => p !== undefined && !asking.state(p));
     if (!parts.length) return;
@@ -751,7 +754,7 @@
     movable={canPlayOn} {opened} {page} onpage={visit} onclose={() => visits.close()}
     {way} onall={() => (allMoments = true)} bind:bookmark bind:expanded={detailsOpen} bind:lineExpanded={branchOpen}
     talking={talk.shown ? coachsBoard : undefined} ontalked={() => talk.close()}
-    {coach} {questionStep} writing={(part) => words.state(part)} onwrite={askFor}
+    {coach} {questionStep} writing={(part) => words.state(part) ?? (wanted?.open === part ? 'writing' : undefined)} onwrite={askFor}
   >
     {#snippet diagram(onwarning, onplay)}
       <!-- Turning from a decision to its result is not a move: a fresh Board shows it at once. -->

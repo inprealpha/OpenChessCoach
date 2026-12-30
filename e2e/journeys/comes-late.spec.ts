@@ -1,26 +1,25 @@
 // What the desktop says a moment later moves nothing that is already under the Player's finger (everyFrame).
-import type { Locator, Page } from '@playwright/test';
+import type { Locator } from '@playwright/test';
 import { CoachClient } from '../../packages/backend/src/client.ts';
 import { boxOf, expect, play, test } from '../fixtures/app.ts';
 import { everyFrame } from '../fixtures/frames.ts';
+import { late } from '../fixtures/late.ts';
 import { lostReview, playedGames } from '../fixtures/played-games.ts';
 
-/** Holds back the desktop's answers to these questions, from the next load on. */
-async function late(page: Page, ms: number, ...types: string[]): Promise<void> {
-  await page.routeWebSocket(/\/ws\b/, (ws) => {
-    const desktop = ws.connectToServer();
-    const held = new Set<number>();
-    ws.onMessage((message) => {
-      const { id, type } = JSON.parse(String(message)) as { id: number; type: string };
-      if (types.includes(type)) held.add(id);
-      desktop.send(message);
-    });
-    desktop.onMessage((message) => {
-      const { id } = JSON.parse(String(message)) as { id?: number };
-      setTimeout(() => ws.send(message), id !== undefined && held.has(id) ? ms : 0);
-    });
+test('what stands under the words of a Review stays there while the Coach begins to write', async ({ paired: page, app }) => {
+  await late(page, 2000, 'review.explain');
+  await page.goto(`${app.url}/#/review/1?ply=21`);
+  await page.reload();
+  await page.getByRole('button', { name: 'Start the Review' }).click();
+  const writing = page.getByText('The Coach is writing about this move…');
+  const questions = () => { const at = document.querySelector('details.reflection')?.getBoundingClientRect().top; return at === undefined ? null : Math.round(at); };
+  const seen = await everyFrame(page, questions, async () => {
+    await expect(writing).toBeVisible({ timeout: 60_000 });
+    await page.waitForTimeout(1000);
+    await expect(writing).toBeVisible();
   });
-}
+  expect(seen.filter((at) => at !== null)).toHaveLength(1);
+});
 
 test.describe('on a phone', { tag: '@browsers' }, () => {
   test.use({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true });
@@ -241,7 +240,6 @@ test.describe('on a phone', { tag: '@browsers' }, () => {
     const coachs = page.getByRole('region', { name: 'The Coach’s board' });
     const another = coachs.getByRole('button', { name: 'Another one' });
     const position = (day: string) => app.coach.script({ kind: 'reply', show: { day, move: '3. Qg4', find: true }, reply: { text: 'What would you play here?' } });
-    const board = () => Math.round(document.querySelector('.talk-board .board')?.getBoundingClientRect().top ?? -1);
     const buttons = () => Math.round(document.querySelector('.talk-board .steps')!.getBoundingClientRect().top);
     position('28 August 2025');
     await page.getByRole('textbox', { name: 'Your question' }).fill('Teach me forks from my own games');
@@ -269,12 +267,18 @@ test.describe('on a phone', { tag: '@browsers' }, () => {
     expect(stepped).toHaveLength(1);
 
     position('26 August 2025');
-    const stood = await everyFrame(page, board, async () => {
+    // It says so for under a second, which only every frame is sure to see.
+    const waiting = () => {
+      const pressed = document.querySelector<HTMLButtonElement>('.talk-board .another button');
+      return { top: Math.round(document.querySelector('.talk-board .board')?.getBoundingClientRect().top ?? -1), moment: !!pressed?.disabled && pressed.innerText === 'One moment…' };
+    };
+    const seen = await everyFrame(page, waiting, async () => {
       await another.click();
-      await expect(coachs.getByRole('button', { name: 'One moment…' })).toBeDisabled();
       await expect(coachs.getByRole('heading')).toHaveText('Your game of 26 August 2025');
       await page.waitForTimeout(300);
     });
+    expect(seen.map(({ moment }) => moment)).toContain(true);
+    const stood = seen.map(({ top }) => top);
     expect(Math.max(...stood) - Math.min(...stood)).toBeLessThanOrEqual(1);
     // An answer without a position stands below, so the page goes there.
     app.coach.script({ kind: 'reply', reply: { text: 'There are no more of these.' } });

@@ -5,7 +5,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: stress
+  group: stress-2
   cancel-in-progress: true
 jobs:
   chromium:
@@ -29,7 +29,7 @@ jobs:
     name: Phone ${{ matrix.n }}
     strategy:
       fail-fast: false
-      matrix: { n: [1, 2, 3] }
+      matrix: { n: [1, 2, 3, 4] }
     runs-on: ubuntu-latest
     container:
       image: mcr.microsoft.com/playwright:v1.56.1-noble

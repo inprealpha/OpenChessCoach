@@ -20,7 +20,9 @@ export async function everyFrame<T>(page: Page, read: () => T, act: () => Promis
     Object.assign(window, { framesWatched: watch });
   }, read.toString());
   await act();
-  return page.evaluate(() => {
+  return page.evaluate(async () => {
+    // What `act` waited for is in the page, but may not have been drawn and read yet.
+    await new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn)));
     const { framesWatched: watch } = window as unknown as { framesWatched: { on: boolean; seen: string[] } };
     watch.on = false;
     return watch.seen.map((frame) => JSON.parse(frame) as never);

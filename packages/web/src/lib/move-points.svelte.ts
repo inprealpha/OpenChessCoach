@@ -37,9 +37,14 @@ class MovePointsStore {
   reading(review?: Review, ply?: number): void {
     const key = review && ply !== undefined ? keyOf(review, ply) : undefined;
     if (key === this.read) return;
+    this.opened();
+    this.read = key;
+  }
+
+  /** The Player opens the words they had the beginning of: they begin to read anew, with what has come. */
+  opened(): void {
     if (this.read !== undefined && this.late) this.found.set(this.read, this.late);
     this.late = undefined;
-    this.read = key;
   }
 
   /** For the move the Player looks at. False when the desktop didn't answer: opening the move asks again. */

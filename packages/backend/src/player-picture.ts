@@ -1,6 +1,7 @@
 // Who the Player is, counted from their own games on the desktop (shared/player-picture.ts). It is
 // worked out each time it is asked for and never kept, so new games change it and nothing here can go
 // stale. No Coach call, no upload.
+import { setImmediate } from 'node:timers/promises';
 import { INITIAL_FEN, legalMoves, moveLabel, otherSide, playLine, playUci, positionKey, turnOf, type Side } from '@chess-coach/shared/chess';
 import type { CoachAsk } from '@chess-coach/shared/coach/types';
 import { GRADE_THRESHOLDS, isBadGrade, standing } from '@chess-coach/shared/grader';
@@ -18,7 +19,7 @@ import { all, one, type Db } from './db.ts';
 import { gameRatings, ownersGame, pgnHeaders, speedOf } from './game-record.ts';
 import { getGame } from './games.ts';
 import type { AppContext } from './handlers/index.ts';
-import { openingName } from './openings.ts';
+import { openingByMoves, openingName } from './openings.ts';
 import { getProfile } from './profile.ts';
 import { ratingStories } from './rating.ts';
 import { chancesFirst, copiesOf, oneToTry, reachOf, save, toTry } from './second-chances.ts';
@@ -160,6 +161,8 @@ export function timesOf({ pgn }: Pick<Row, 'pgn'>): ReturnType<typeof gameTimes>
   return times.get(pgn);
 }
 
+const timesRead = ({ pgn }: Row): boolean => times.has(pgn);
+
 /** Whether one side lost because they had too little time, not by leaving the game while they still had plenty. */
 export function timeRanOut(g: Pick<Row, 'pgn' | 'result' | 'player_side'>): boolean {
   const score = scoreOf(g);
@@ -242,31 +245,44 @@ const lastSeen = (behind: readonly { game: { row: Row }; ply?: number }[]): Seen
   return { gameId: row.id, ply: moves.length, playedAt: row.played_at, move: ply ? labelOf(row.start_fen, moves) : `move ${Math.ceil(moves.length / 2)}` };
 });
 
+/** How many of the Player's games the Engine has looked through, and starts it on the others. The main menu asks only this: the whole picture kept its card waiting. */
+export async function howFar(app: AppContext): Promise<Pick<PlayerPicture, 'games' | 'looking'>> {
+  await readGames(app);
+  const rows = ownRows(app.db);
+  const looked = lookedGames(app.db, rows);
+  return farWith(app, rows, looked, () => returning(looked, checkedMoves(app.db)));
+}
+
+function farWith(app: AppContext, rows: readonly Row[], looked: readonly Looked[], again: () => Decision[]): Pick<PlayerPicture, 'games' | 'looking'> {
+  return { games: looked.length, looking: lookSoon(app, rows, again) ? { done: looked.length, total: Math.min(rows.length, LOOK_GAMES) } : null };
+}
+
 export function pictureOf(app: AppContext): PlayerPicture {
   const { db } = app;
   const rows = ownRows(db);
-  const looking = lookSoon(app, rows);
   const looked = lookedGames(db, rows);
-  const known = repeats(db, looked);
+  const checked = checkedMoves(db);
+  const again = returning(looked, checked);
+  const far = farWith(app, rows, looked, () => again);
+  const known = repeats(again, checked);
   const due = toTry(app, new Set(known.flatMap((r) => r.positions)));
   const turns = new Map(looked.map((g) => [g.row.id, g]));
   /** The newest position Second chances can ask where the Player went wrong in this way. */
-  const again = (about: (g: Looked, ply: number) => boolean) => due.find(({ gameId, ply }) => {
+  const askAgain = (about: (g: Looked, ply: number) => boolean) => due.find(({ gameId, ply }) => {
     const g = turns.get(gameId);
     return g && about(g, ply);
   })?.position ?? null;
-  const missed = (idea: string) => again((g, ply) => g.ideas.some((s) => s.ply === ply && s.idea === idea && s.did === 'missed'));
+  const missed = (idea: string) => askAgain((g, ply) => g.ideas.some((s) => s.ply === ply && s.idea === idea && s.did === 'missed'));
   const record = recordOf(db, rows, looked);
   const ideas = ideaRecords(record.looked.toReversed().flatMap((g) => g.ideas), record.rating);
   const forks = forksIn(ideas);
   const ideasAgain = Object.fromEntries(Object.keys(IDEA_PUZZLES).flatMap((idea) => { const position = missed(idea); return position ? [[idea, position]] : []; }));
   return {
-    games: looked.length,
+    ...far,
     agreed: keptIn(app)?.topic ?? null,
     clock: clockIn([...record.games.map((g) => g.row), ...rows.slice(0, LOOK_GAMES).filter((g) => speedOf(g) === 'bullet' && played(g))], looked),
     nextLevel: nextLevel(record),
     playingOn: playingOn(record.games.map((g) => ({ ...g, at: Date.parse(g.row.played_at) }))),
-    looking: looking ? { done: looked.length, total: Math.min(rows.length, LOOK_GAMES) } : null,
     traits: traitsOf(record, comparable(lookedGames(db, rows, RESULT_GAMES))).map((t) => ({ ...t, again: againFor(t), last: lastSeen(gamesBehind(t.topic, record, t.mostly)) })),
     repeats: known.map((r) => ({ ...r, tryIt: oneToTry(app, r.positions, due.map((d) => d.position)) })),
     ideas,
@@ -277,9 +293,22 @@ export function pictureOf(app: AppContext): PlayerPicture {
   function againFor({ topic, mostly }: Pick<Trait, 'topic' | 'mostly'>): string | null {
     if (topic === 'time' || topic === 'resigning') return null;
     if (topic === 'free' || topic === 'mates') return missed(CHANCES[topic]);
-    const wrong = (of: (t: Turn) => boolean) => again((g, ply) => g.turns.some((t) => t.ply === ply && wentWrong(topic, t) && of(t) && !(topic === 'taken' && missedToo(g, t))));
+    const wrong = (of: (t: Turn) => boolean) => askAgain((g, ply) => g.turns.some((t) => t.ply === ply && wentWrong(topic, t) && of(t) && !(topic === 'taken' && missedToo(g, t))));
     return (mostly ? wrong((t) => t.left === mostly) : null) ?? wrong(() => true);
   }
+}
+
+/** What is read of a game only once: after a start that is all of it, a second on end. The app answers others meanwhile. */
+export async function readGames({ db }: AppContext): Promise<void> {
+  for (const row of ownRows(db, LOOK_GAMES)) {
+    if (timesRead(row)) continue;
+    await setImmediate();
+    positionsIn(row);
+    timesOf(row);
+    gameRatings(row);
+  }
+  await setImmediate();
+  openingByMoves([]);
 }
 
 // ---------- For the Coach ----------
@@ -296,7 +325,8 @@ export function aboutMove({ db }: AppContext, ask: Pick<CoachAsk, 'fen' | 'move'
   const rows = ownRows(db);
   const looked = lookedGames(db, rows);
   const position = positionKey(ask.fen);
-  const here = repeats(db, looked).find((r) => r.positions.includes(position));
+  const checked = checkedMoves(db);
+  const here = repeats(returning(looked, checked), checked).find((r) => r.positions.includes(position));
   const [best, reply] = [ask.candidates[0], ask.replies?.[0]];
   const after = playUci(ask.fen, ask.move.uci)?.fenAfter;
   const ideas = [best && ideaOf(ask.fen, best.pv, best.score), after && reply && ideaOf(after, reply.pv, reply.score)];
@@ -387,9 +417,8 @@ function returning(looked: readonly Looked[], checked: Checked): Decision[] {
 }
 
 /** The decisions the Player keeps getting wrong and those they got over, those that cost the most in all first. Only what the full search has confirmed. */
-function repeats(db: Db, looked: readonly Looked[]): Omit<Repeat, 'tryIt'>[] {
-  const checked = checkedMoves(db);
-  return returning(looked, checked).flatMap((decision) => {
+function repeats(again: readonly Decision[], checked: Checked): Omit<Repeat, 'tryIt'>[] {
+  return again.flatMap((decision) => {
     // Those still to be looked at are left out, not the whole entry: it came and went while new games were looked through.
     const visits = decision.visits.filter((v) => checked.has(at(v.position, v.uci)));
     const state = repeatState(visits);
@@ -451,11 +480,11 @@ const running = new WeakMap<AppContext, Promise<void>>();
 const failed = new WeakMap<AppContext, Set<number>>();
 
 /** Whether the Engine is looking through games the picture still misses; starts it when it isn't. */
-function lookSoon(app: AppContext, rows: readonly Row[]): boolean {
+function lookSoon(app: AppContext, rows: readonly Row[], again: () => Decision[]): boolean {
   if (running.has(app)) return true;
-  const checked = checkedMoves(app.db);
-  const unchecked = !failed.get(app)?.has(CHECKING) && returning(lookedGames(app.db, rows), checked).some((d) => d.unchecked.length);
-  if ((nextToLook(app, rows) === undefined && !unchecked) || app.stopping.aborted) return false;
+  if (app.stopping.aborted) return false;
+  const unchecked = () => !failed.get(app)?.has(CHECKING) && again().some((d) => d.unchecked.length);
+  if (nextToLook(app, rows) === undefined && !unchecked()) return false;
   running.set(app, look(app).finally(() => {
     running.delete(app);
     if (!app.stopping.aborted) app.broadcast({ kind: 'player-picture' });

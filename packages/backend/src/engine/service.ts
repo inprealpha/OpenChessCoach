@@ -134,7 +134,9 @@ export class EngineService {
     // The search may be another request's, and stop when that one is cancelled: this one still wants it.
     // It can also be far back in the queue.
     if (hit) {
-      void this.engine?.then((e) => e.hurry?.(fen, multiPv, waiting), () => undefined);
+      // Asked for a moment ago, it stands in the queue only once `get` has answered it: any sooner, and a
+      // Review opened while its game was graded ahead stayed behind that, a minute instead of 17 seconds.
+      void this.get().then((e) => e.hurry?.(fen, multiPv, waiting), () => undefined);
       return hit.catch((err: unknown) => {
         if (signal?.aborted || !(err instanceof EngineCancelled)) throw err;
         return this.analyse(fen, multiPv, signal, waiting);

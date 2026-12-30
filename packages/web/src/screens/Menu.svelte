@@ -412,10 +412,7 @@
             <p class="muted">
               {#if !keptWork.now || offline}&nbsp;
               {:else if !day}You are working on this. After your next games it says here how it went.
-              {:else if !day.lost}Looking through {day.day}’s {day.games === 1 ? 'game' : `${day.games} games`}…
-              {:else if !day.lost.piece}In {day.day}’s {day.games === 1 ? 'game' : `${day.games} games`} they took nothing you left hanging.
-              {:else}In {day.games === 1 ? '' : `${day.lost.in} of `}{day.day}’s {day.games === 1 ? 'game' : `${day.games} games`} you lost a piece you left hanging{day.lost.in === 1 ? ':' : ', among them'} <a href={gameAt(day.lost.piece)}>{day.lost.piece.lost}</a> against {day.lost.piece.opponent}.{/if}
-              {#if !offline && day?.usual}{day.usual}{/if}
+              {:else}{day.says} {#if day.at}<a href={gameAt(day.at)}>{day.at.text}</a>{day.at.after}{/if} {day.usual ?? ''}{/if}
             </p>
           {/if}
         </div>

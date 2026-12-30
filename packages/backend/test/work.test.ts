@@ -263,6 +263,27 @@ describe('in the Review of a game', () => {
     expect(day()).toMatchObject({ says: 'In today’s 6 games they took nothing you left hanging while the game was still open.' });
   });
 
+  it('says what came of the move that cost the most, where something did', async () => {
+    const { app, game, keep } = await played();
+    const says = () => { const { says, at } = workSoFar(app.app.context)!.day!; return `${says} ${at!.text}${at!.after}`.replace(/^In today’s (\d+ )?games? /, ''); };
+    await keep(TAKEN);
+    let cost = 0.4;
+    const worse = (moves: string, opponent: string, next: [number, number, number, number, string, string][] = []) => game(moves, [[3, 0, cost += 0.05, 0, 'b1c3', 'e5d4'], ...next], opponent, '0-1');
+    const nothing = 'they took nothing you left hanging while the game was still open. What cost you most was';
+    worse('e2e4 e7e5 d1h5 b8c6 a2a3 g8f6 h5e5 c6e5 b1c3 a7a6', 'Ann');
+    expect(says()).toBe('what cost you most was 2. Qh5 against Ann: you lost a queen for a pawn.');
+    // It may have come of the next mistake instead.
+    worse('e2e4 e7e5 d1h5 b8c6 a2a3 g8f6 h5e5 c6e5 b1c3 a7a6', 'Cy', [[7, 0, 0.3, 0, 'h5e2', 'c6e5']]);
+    expect(says()).toBe(`${nothing} something else: 2. Qh5 against Cy.`);
+    // The game ended before they could take back, and with nothing to take back.
+    worse('e2e4 d7d5 b1c3 d5e4', 'Dee');
+    expect(says()).toBe(`${nothing} something else: 2. Nc3 against Dee.`);
+    worse('e2e4 e7e5 d1h5 b8c6 a2a3 g8f6 h5e5 c6e5', 'Ed');
+    expect(says()).toBe('what cost you most was 2. Qh5 against Ed: you lost a queen for a pawn.');
+    game('f2f3 e7e5 g2g4 d8h4', [[3, 0, 0.9, 0, 'e2e4', 'd8h4']], 'Flo', '0-1');
+    expect(says()).toBe(`${nothing} 2. g4 against Flo: they mated you.`);
+  });
+
   it('says beside it in how many of the hundred games before that day a piece went', async () => {
     const { app, clock, queen, nothing, keep } = await played();
     const { db, context } = app.app;

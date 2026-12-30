@@ -272,8 +272,8 @@ function newestLoss(app: AppContext, arrived: readonly Arrived[]): NewGames['los
     const { chance, scan, today } = nextChance(app, { gameId: id });
     if (today.tried) return null;
     const resigned = resignedUnbeaten(app, id);
-    if (resigned) return { opponent, chance: null, resigned };
-    if (chance || scan.running) return { opponent, chance: knowsCostliest(app, id) ? chance : null };
+    if (resigned) return { id, opponent, chance: null, resigned };
+    if (chance || scan.running) return { id, opponent, chance: knowsCostliest(app, id) ? chance : null };
   }
   return null;
 }

@@ -127,7 +127,7 @@ Any board once the answer is out. Journey: `explore`.
 Regions of `#/profile`. Journeys: `rating`, `player-picture`.
 
 - The recorded sites have too few games for either. The journeys bring their own.
-- "Your best moves" needs Maia-3 and comes after all games were looked through.
+- "Your best moves" needs Maia-3 and comes last.
 - Only the question box in How you play asks the Coach. Opening the screen starts the Engine on the newest 300 games, and the region follows along.
 
 ## The piece of work

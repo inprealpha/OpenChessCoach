@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { KnownMistake } from '../src/chance-answer.ts';
-import { chooseToday, freshFor, hasAnswerToFind, NEW_PER_DAY, practiceDay, schedule, settle, worth, type Try } from '../src/second-chance.ts';
+import { chooseToday, freshFor, hasAnswerToFind, PER_DAY, practiceDay, schedule, settle, worth, type Try } from '../src/second-chance.ts';
 
 /** Noon on a day of January 2026, on this computer's clock. */
 const noon = (day: number) => new Date(2026, 0, 1 + day, 12).getTime();
@@ -103,17 +103,21 @@ describe('the new positions of a day', () => {
     expect(chooseToday(tried, now + day).next!.position).toBe('1/31');
   });
 
-  it('take turns with what came back, and start', () => {
+  it('take turns with what came back, and start, five together in a day', () => {
     const back = Array.from({ length: 8 }, (_, i) => ({ ...at(20 + i, 12, 0.5), tries: [{ at: now - 2 * day + i * 60_000, first: true, sound: false }] as Try[] }));
     let known = [...many, ...back];
-    const sitting = (count: number, from: number) => Array.from({ length: count }, (_, i) => {
-      const { next } = chooseToday(known, from + i * 60_000);
+    const sitting = (count: number, from: number, more = false) => Array.from({ length: count }, (_, i) => {
+      const { next } = chooseToday(known, from + i * 60_000, { more });
       known = known.map((e) => (e === next ? { ...e, tries: [...e.tries, { at: from + i * 60_000, first: true, sound: true }] } : e));
       return next?.position;
     });
     expect(sitting(4, now)).toEqual(['1/33', '20/12', '2/40', '21/12']);
-    // Later the same day it goes on from there; with the day's five new ones done, the rest came back.
-    expect(sitting(10, now + 3 * 3_600_000)).toEqual(['3/12', '22/12', '4/12', '23/12', '5/12', '24/12', '25/12', '26/12', '27/12', undefined]);
+    expect(chooseToday(known, now)).toMatchObject({ left: 1, due: 6 });
+    // Later the same day there is one left; then it ends, however many have come back.
+    expect(sitting(2, now + 3 * 3_600_000)).toEqual(['3/12', undefined]);
+    expect(chooseToday(known, now + 4 * 3_600_000)).toMatchObject({ left: 0, due: 6 });
+    // Whoever keeps going goes on in turns.
+    expect(sitting(4, now + 5 * 3_600_000, true)).toEqual(['22/12', '4/12', '23/12', '5/12']);
   });
 
   it('are planned ahead as each day would choose them', () => {
@@ -206,7 +210,7 @@ describe('positions the Player held', () => {
   const known = [...Array.from({ length: 6 }, (_, i) => at(`wrong ${i}`, false)), ...Array.from({ length: 6 }, (_, i) => at(`held ${i}`, true))];
 
   it('come up at most once a day, never first, and in every other place equally often', () => {
-    const days = Array.from({ length: 25 }, (_, d) => chooseToday(known, now + d * day).fresh.slice(0, NEW_PER_DAY).map((e) => !!e.held));
+    const days = Array.from({ length: 25 }, (_, d) => chooseToday(known, now + d * day).fresh.slice(0, PER_DAY).map((e) => !!e.held));
     for (const share of days) expect(share.filter(Boolean).length).toBeLessThanOrEqual(1);
     // On five days of 25 none does, so four mistakes in a row don't say what the fifth is.
     expect([0, 1, 2, 3, 4].map((place) => days.filter((share) => share[place]).length)).toEqual([0, 5, 5, 5, 5]);

@@ -14,7 +14,7 @@
   import { decisionsMade, suggestNext } from '@chess-coach/shared/content/course';
   import { opponentName } from '@chess-coach/shared/opponent';
   import type { GameSummary, NewGames, SecondChance, SecondChances } from '@chess-coach/shared/protocol';
-  import { NEW_PER_DAY } from '@chess-coach/shared/second-chance';
+  import { PER_DAY } from '@chess-coach/shared/second-chance';
   import LossNotice from '../components/LossNotice.svelte';
   import PlayOnPhone from '../components/PlayOnPhone.svelte';
   import NewerVersion from '../components/NewerVersion.svelte';
@@ -157,8 +157,6 @@
   const offered = $derived(loss ? loss.chance : won || wantsGame ? null : chance);
   /** The Engine Game the card offers: one the Player is in the middle of, or an older one when no position is due. */
   const playing = $derived(inProgress && (!inProgress.old || (looked && !offered && !resigned && !won)) ? inProgress : null);
-  /** The new games below the card, without the one it leads to already. */
-  const others = $derived(playing || !won ? fresh.games : fresh.games.filter((g) => g.id !== won.id));
   /** The site the Player's games come from by themselves. */
   const site = $derived(profile.profile?.ratingSource && (profile.profile.ratingSource.site === 'lichess' ? 'Lichess' : 'chess.com'));
   /** Their first games are on the way: asking them to import some would be asking for the same thing. */
@@ -212,6 +210,10 @@
     const scan = chances?.scan;
     return coming || stale || Boolean(scan && scan.done < Math.min(scan.total, 10));
   });
+  /** The game the card is about. A resigned one it plays on, which is no way to its Review. */
+  const shownGame = $derived(playing || resigned ? undefined : (won ?? loss ?? (searching ? lost : null))?.id ?? offered?.gameId);
+  /** The new games below the card, without that one. */
+  const others = $derived(fresh.games.filter((g) => g.id !== shownGame));
   const playNext = $derived(wantsGame && !playing && !undecided && !searching);
   // Somebody who comes back from another app has nothing under their finger: the card is chosen anew.
   $effect(() => {
@@ -224,12 +226,10 @@
     else if (playNext) card = 'game';
     else if (playing || (nextLesson && games !== null)) card = 'other';
   });
-  /** The positions to try today: those that came back, and what is left of the day's new ones. */
-  const today = $derived(chances ? chances.due + Math.min(chances.fresh, Math.max(0, NEW_PER_DAY - chances.newToday)) : 0);
+  /** The positions left to try today. */
+  const today = $derived(chances?.left ?? 0);
   /** The first few games are still being looked through, so the day's number isn't known yet. */
-  const counting = $derived(Boolean(chances?.scan.running && chances.newToday + chances.fresh < NEW_PER_DAY));
-  /** More than this isn't a day's work, and someone who practises ten minutes a day would watch the number grow. */
-  const PLENTY = 2 * NEW_PER_DAY;
+  const counting = $derived(Boolean(chances?.scan.running && chances.today.tried + today < PER_DAY));
   let opponent = $state<number>();
   $effect(() => {
     if (playNext) void opponentToOffer().then((o) => (opponent = o));
@@ -237,12 +237,12 @@
   const waiting = $derived.by(() => {
     const empty = 'Your mistakes come back here.';
     if (!chances || (!chances.scan.total && !today)) return empty;
-    if (playNext && today) return `${today > PLENTY ? 'Plenty' : today} more, if you like.`;
-    if (today > PLENTY) return 'Plenty to try today.';
-    if (today && !counting) return `${today} of your mistakes to try today.`;
+    // It names its own end: who sees no end to them feels behind.
+    if (today && !counting) return `${offered && !playing ? `This one${today > 1 ? ` and ${today - 1} more` : ''}` : `${today} from your games`}, then done for today.`;
     if (counting) return empty;
-    if (playNext) return 'New ones come from the games you play.';
-    return chances.fresh ? 'Done for today.' : 'Nothing left for today.';
+    if (offered && !playing) return 'Done for today. This one is extra.';
+    if (chances.fresh || chances.due) return playNext ? 'There are more, if you like.' : 'Done for today.';
+    return playNext ? 'New ones come from the games you play.' : 'Nothing left for today.';
   });
 
   let trying = $state(false);
@@ -285,7 +285,7 @@
       rememberChoice('menu-got-away', gotAway ? 'yes' : 'no');
     }, () => undefined);
   });
-  /** Everything there is to do, under the names the header uses. What the card above shows already isn't said again: a second chance there, the search for one, or a new game leaves its row out. */
+  /** Everything there is to do, under the names the header uses. Second chances always has its row, which says how many there are and where they end: a row that came and went would move the rest. */
   const choices = $derived(([
     { href: '#/second-chances', title: 'Second chances', role: 'queen', text: waiting, works: Boolean(offline && (chances?.scan.total || today)) },
     { href: '#/profile?ask=1', title: 'Ask about your play', role: 'pawn', text: 'What costs you most? Your games can tell.', works: false },
@@ -296,7 +296,7 @@
       text: inProgress && !playing && !undecided ? `Your game waits at move ${inProgress.moveNumber}.` : gotAway ? 'Or win one that got away.' : 'At your level, or like somebody you know.' },
     { href: '#/games', title: 'Your games', role: 'bishop', works: false,
       text: games === 'own' ? `${total.toLocaleString()} ${total === 1 ? 'game' : 'games'} so far.` : 'From Lichess, chess.com or a PGN.' },
-  ] as const).filter((c) => (c.href !== '#/second-chances' || playing || !(offered || searching || undecided)) && (c.href !== '#/engine-game' || !playNext) && (c.href !== '#/profile?ask=1' || (asksKnown ? asks : askedLast))));
+  ] as const).filter((c) => (c.href !== '#/engine-game' || !playNext) && (c.href !== '#/profile?ask=1' || (asksKnown ? asks : askedLast))));
   let decision = $state.raw<Decision>();
 
   // Show the actual position they're about to reach, oriented for that part of the Lesson.
@@ -358,7 +358,7 @@
       <section class="next" aria-labelledby="continue-heading">
         <h2 id="continue-heading">{playing || (resume && !resigned && !won && !offered && !playNext) ? 'Continue' : won ? 'Your newest game' : resigned ? { winning: 'You were winning', better: 'You stood better', level: 'It was level' }[resigned.stood] : offered ? 'Second chance' : playNext ? 'Your next game' : 'Your next Lesson'}</h2>
         {#if !playing && offered}
-          <span class="measure">{SIDE_NAMES[side]} to play{loss ? ` · move ${Math.ceil(offered.ply / 2)}` : today > 1 && today <= PLENTY && !counting ? ` · ${today} to try today` : ''}</span>
+          <span class="measure">{SIDE_NAMES[side]} to play{loss ? ` · move ${Math.ceil(offered.ply / 2)}` : ''}</span>
         {:else if playNext}
           <span class="measure">{opponent ? opponentName(opponent)?.replace(/^a/, 'A') : ''}</span>
         {:else if !playing && !resigned && !won && lesson}
@@ -405,7 +405,8 @@
       <ul>
         {#each choices as c (c.href)}
           <li>
-            <a class="main" href={c.href}>
+            <!-- The row counts the position on the card, so it begins with it. -->
+            <a class="main" href={c.href === '#/second-chances' && offered && !playing ? chanceLink(offered.position) : c.href}>
               <span class="piece"><Piece role={c.role} /></span>
               <div>
                 <h2>{c.title}</h2>
@@ -561,6 +562,7 @@
   }
   @media (max-width: 760px) and (max-height: 670px) {
     .next, .import { padding-block: 12px; }
-    .main { min-height: 64px; padding-block: 7px; }
+    /* All five in sight, also below what the Player works on. */
+    .main { min-height: 54px; padding-block: 3px; }
   }
 </style>

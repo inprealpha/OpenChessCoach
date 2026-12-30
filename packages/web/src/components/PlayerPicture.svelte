@@ -13,7 +13,7 @@
   // stands out. What is like other players or not settled only the Coach is told: strangers stopped at a list of it. The desktop
   // counts it afresh on every visit; nothing here is kept.
   import { tick, untrack } from 'svelte';
-  import { LAST_OF, LAST_ONES, LOOKED_GAMES, TRAITS } from '@chess-coach/shared/traits';
+  import { LAST_ONES, LOOKED_GAMES, TRAITS } from '@chess-coach/shared/traits';
   import { keeps, repeatSays, SETTLED, standsOut, workOn, type RepeatState, type Seen, type Trait } from '@chess-coach/shared/player-picture';
   import { ANOTHER, type Start } from '@chess-coach/shared/coach/types';
   import { ALONE } from '@chess-coach/shared/content/idea-puzzles';
@@ -165,9 +165,9 @@
 
 {#snippet lines(t: Trait)}
   {#if t.change}<p class="muted">{t.change.says}</p>{/if}
-  <!-- Of what they work on, their own pieces say why, not numbers: 24 of 24 readers had to read "49% of all that your mistakes cost you" twice, and beside what players 200 points higher do most asked why to work on it, then. The Coach has them all. Counted since they agreed, their own number stands above. -->
+  <!-- Of what they work on, their own pieces say why, not numbers: 24 of 24 readers had to read "49% of all that your mistakes cost you" twice, and beside what players 200 points higher do most asked why to work on it, then. The Coach has them all. -->
   {#if lostLately && t === work?.trait}<p class="muted"><LostPieces lost={lostLately} /></p>
-  {:else}{#each t === work?.trait && t.costs ? [[t.costs, agreed?.counted ? undefined : t.goal?.own].filter(Boolean).join(' ')] : t.because as line (line)}<p class="muted">{line}</p>{/each}{/if}
+  {:else}{#each t === work?.trait && t.costs ? [t.costs] : t.because as line (line)}<p class="muted">{line}</p>{/each}{/if}
 {/snippet}
 
 <!-- The same words and place as the button under the Coach's answer. -->
@@ -177,7 +177,7 @@
 {/snippet}
 
 {#snippet ways(t: Trait)}
-  {#if !(lostLately && t === work?.trait)}{@render lastOnes(t.mostly ? LAST_OF[t.mostly] : LAST_ONES[t.topic] ?? 'The last times', t.last)}{/if}
+  {#if !(lostLately && t === work?.trait)}{@render lastOnes(LAST_ONES[t.topic] ?? 'The last times', t.last)}{/if}
   {#if t.again}<a href={chanceLink(t.again)}>Try one like these again</a>{/if}
   {@const practise = PRACTISE[t.topic]}
   {#if practise}{@render opens(practise)}{/if}

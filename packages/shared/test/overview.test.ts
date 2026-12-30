@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { GradedMove } from '../src/analysis.ts';
 import { playUci } from '../src/chess.ts';
 import { pickKeyMoments } from '../src/key-moments.ts';
-import { gameFacts, namedMoves, overviewSegments, whatWonIt } from '../src/overview.ts';
+import { gameFacts, lostTwice, namedMoves, overviewSegments, whatWonIt } from '../src/overview.ts';
 import type { OverviewMove } from '../src/protocol.ts';
 import { game } from './golden.ts';
 
@@ -124,6 +124,23 @@ describe('the overview’s facts', () => {
     // Nothing big: the lead came bit by bit. And a chance that wasn't taken well isn't praised.
     expect(whatWonIt({ pgn: '' }, { moves: withScores([0, 0, 0, 400, 20, 420, 430], { 6: 'Inaccuracy' }), playerSide: 'white', result: '1-0' })).toBeUndefined();
     expect(whatWonIt({ pgn: '' }, { moves: withScores([0, 0, 0, 400, 20, 420, 330], { 6: 'Blunder', 7: 'Inaccuracy' }), playerSide: 'white', result: '1-0' })).toBeUndefined();
+  });
+
+  it('names how a game was lost twice: the move that lost it, the one that gave it back, and the one that lost it again', () => {
+    const lost = (scores: number[], grades: Parameters<typeof withScores>[1], result: '0-1' | '1-0' = '0-1') => {
+      const it = lostTwice({ moves: withScores(scores, grades), playerSide: 'white', result });
+      return it && [it.lost.ply, it.back.ply, it.again.ply];
+    };
+    const twice = [0, 0, -400, 0, -420, -400, -410];
+    const bad = { 3: 'Blunder', 4: 'Blunder', 5: 'Mistake' } as const;
+    expect(lost(twice, bad)).toEqual([3, 4, 5]);
+    // The last time, where it went to and fro.
+    expect(lost([0, 0, -400, 0, -420, 0, -400, -400], { ...bad, 6: 'Blunder', 7: 'Blunder' })).toEqual([5, 6, 7]);
+    // Won after all; still losing when it was handed back; and lost again bit by bit.
+    expect(lost(twice, bad, '1-0')).toBeUndefined();
+    expect(lost([0, 0, -400, -200, -420, -400], bad)).toBeUndefined();
+    expect(lost(twice, { ...bad, 5: 'Inaccuracy' })).toBeUndefined();
+    expect(lost([0, 0, -400, -410, -420], { 3: 'Blunder' })).toBeUndefined();
   });
 
   it('says how the Player stood when the game stopped, and leaves mate to the result', () => {

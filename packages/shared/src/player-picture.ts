@@ -265,7 +265,7 @@ function ratingLine(s: RatingStory): string {
 }
 
 /** What a trait costs, its numbers and what to get to. */
-const reasons = (t: Trait) => [t.costs, ...t.because, t.goal?.own, t.goal?.above].filter(Boolean).join(' ');
+const reasons = (t: Trait) => [t.costs, ...t.because].filter(Boolean).join(' ');
 /** A trait with its verdict and its numbers; undefined where too few games say anything. */
 export const traitSays = (t: Trait): string | undefined => (t.verdict === 'few' ? undefined : `${TRAITS[t.topic]}: ${VERDICT[t.verdict]}. ${reasons(t)}`);
 

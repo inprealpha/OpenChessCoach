@@ -164,7 +164,7 @@ test('a finished Puzzleâ€™s board takes moves as a variation, and its solutionâ€
   // A Hint first, then the same button shows the solution.
   await paired.getByRole('button', { name: 'Hint', exact: true }).click();
   await paired.getByRole('button', { name: 'Show the solution' }).click();
-  await expect(paired.getByText(/^The solution for (White|Black) is on the board\.$/)).toBeVisible();
+  await expect(paired.getByText('The solution is on the board.')).toBeVisible();
   await paired.getByRole('button', { name: 'First position' }).click();
   const set = line[0]!.fenAfter;
   await expect(board).toHaveAttribute('data-fen', set);

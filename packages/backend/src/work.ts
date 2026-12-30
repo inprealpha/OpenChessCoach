@@ -8,7 +8,7 @@ import type { PlayTopic, Turn } from '@chess-coach/shared/traits';
 import { PRACTISE, WORK, type LeftPiece, type LostPieces, type WorkIn, type WorkSoFar } from '@chess-coach/shared/work';
 import { all, getMeta, one, setMeta } from './db.ts';
 import { practiceDay } from '@chess-coach/shared/second-chance';
-import { isBadGrade, type MoveGrade } from '@chess-coach/shared/grader';
+import { isBadGrade, standing, type MoveGrade } from '@chess-coach/shared/grader';
 import { AppError } from './errors.ts';
 import type { AppContext } from './handlers/index.ts';
 import { dayOf } from './lately.ts';
@@ -79,15 +79,18 @@ export function workIn(app: AppContext, gameId: number): WorkIn | null {
     topic,
     ...(since ? { went: WENT[topic][wrong ? 'wrong' : 'right'] } : {}),
     moves: worst.map(({ ply, here }) => here ?? { ply, move: played(row, ply).label }),
-    before: since || topic !== 'taken' ? null : lostLately(rows.flatMap((g) => (looks.has(g.id) ? [{ row: g, turns: looks.get(g.id)!.seen }] : [])), gameId),
+    before: since || topic !== 'taken' ? null : lostLately(rows.flatMap((g) => (looks.has(g.id) ? [{ row: g, turns: looks.get(g.id)!.seen }] : [])), gameId)?.biggest[0] ?? null,
     costs: costs ?? because[0]!,
   };
 }
 
-/** `games`: those looked through, the newest first. `except`: the game that it stands beside. */
-export function lostLately(games: readonly { row: OwnGame; turns: readonly LeftTurn[] }[], except?: number): LostPieces | null {
+/**
+ * `games`: those looked through, the newest first. `except`: the game that it stands beside. Not what went in a game that was
+ * lost already: of 51 pieces named to 20 Players 9 had, a queen given up twelve pawns down among them.
+ */
+export function lostLately(games: readonly { row: OwnGame; turns: readonly (LeftTurn & Pick<Turn, 'before'>)[] }[], except?: number): LostPieces | null {
   const newest = games.slice(0, NEWEST);
-  const lost = newest.filter(({ row }) => row.id !== except).map(({ row, turns }) => leftIn(row, turns).flatMap(({ lost, ...l }) => (lost ? [{ ...l, lost, gameId: row.id, opponent: row.player_side === 'white' ? row.black : row.white }] : [])));
+  const lost = newest.filter(({ row }) => row.id !== except).map(({ row, turns }) => leftIn(row, turns.filter((t) => standing(t.before) !== 'losing')).flatMap(({ lost, ...l }) => (lost ? [{ ...l, lost, gameId: row.id, opponent: row.player_side === 'white' ? row.black : row.white }] : [])));
   const dearest = <T extends LeftPiece>(of: readonly T[]) => [...of].sort((a, b) => VALUE[b.role] - VALUE[a.role]);
   // One of each game: twice against the same person reads like one story.
   const biggest = dearest(lost.flatMap((of) => dearest(of).slice(0, 1))).slice(0, NAMED).map(({ role: _role, ...l }) => l);
@@ -134,7 +137,7 @@ export function workSoFar(app: AppContext): WorkSoFar | null {
   const { topic, at } = kept;
   const since = sinceThen(app, at);
   const clearly = changeIn(topic, since);
-  return { topic, since: `${sinceSays(topic, since)}${newOnesSay(app, topic)}`, ...(inTenGames(topic, since) ? { counted: true } : {}), ...(clearly ? { changed: CLEARLY[clearly] } : since.looked >= NO_CHANGE ? { stuck: true } : {}) };
+  return { topic, since: `${sinceSays(topic, since)}${newOnesSay(app, topic)}`, ...(clearly ? { changed: CLEARLY[clearly] } : since.looked >= NO_CHANGE ? { stuck: true } : {}) };
 }
 
 /** How far back a mistake counts as one that came back. */

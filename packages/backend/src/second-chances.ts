@@ -16,7 +16,7 @@ import { gameTimes } from '@chess-coach/shared/move-times';
 import { inLanes } from '@chess-coach/shared/lanes';
 import { RATING_FOR_LEVEL } from '@chess-coach/shared/opponent';
 import type { AnsweredMove, GameDetail, GameSummary, KeptChances, LoggedTry, Look, PlayerProfile, RequestMap, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
-import { asksReply, CHANCE_RULES, chooseToday, COMPARES_BELOW, DANGER, freshFor, isFirst, isSameTry, judgedTry, judgedWrong, losesSomething, MIN_REACH, misjudgedBefore, NEW_PER_DAY, practiceDay, planOf, schedule, settle, readingCounts, suspects, worth, type Waiting } from '@chess-coach/shared/second-chance';
+import { asksReply, CHANCE_RULES, chooseToday, COMPARES_BELOW, DANGER, freshFor, isFirst, isSameTry, judgedTry, judgedWrong, losesSomething, MIN_REACH, misjudgedBefore, PER_DAY, practiceDay, planOf, schedule, settle, readingCounts, suspects, worth, type Waiting } from '@chess-coach/shared/second-chance';
 import { iso } from './clock.ts';
 import { all, getMeta, one, setMeta, transaction, type Db } from './db.ts';
 import { AppError } from './errors.ts';
@@ -301,7 +301,7 @@ function fromGame(db: Db, gameId: number, sure = true): Entry[] {
   const [decided] = costliest(all);
   const last = sure && decided && !decided.inReach ? [{ ...decided, inReach: true }] : [];
   const of = all.filter((e) => e.inReach);
-  return [...costliest([...of.filter(onlySeen), ...of.filter((e) => !onlySeen(e)).slice(0, NEW_PER_DAY - last.length)]), ...last];
+  return [...costliest([...of.filter(onlySeen), ...of.filter((e) => !onlySeen(e)).slice(0, PER_DAY - last.length)]), ...last];
 }
 
 /** How many of a game's moves the Player is asked for before its Review: what `nextChance` offers one after another. */

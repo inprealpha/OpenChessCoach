@@ -4,7 +4,7 @@
   import type { Snippet } from 'svelte';
   import { WORK } from '@chess-coach/shared/work';
   import KeepWork from '../components/KeepWork.svelte';
-  import LostPieces from '../components/LostPieces.svelte';
+  import { gameAt } from '../lib/game-words.ts';
   import { keptWork, workInGame } from '../lib/work.svelte.ts';
 
   let { link, part }: { link: Snippet<[ply: number, name: string, text: string]>; part: Snippet<[name: string]> } = $props();
@@ -26,7 +26,7 @@
       {@render part('Not only in this game')}
       <p>
         {#if work.topic === 'taken' && moves.length}{@render named()} left {moves.length === 1 && moves[0]!.role ? `your ${moves[0]!.role}` : 'something'} to be taken.{/if}
-        {#if work.before}<LostPieces lost={work.before} also />{:else}{work.costs}{/if}
+        {#if work.before}You also left and lost {work.before.lost} with <a href={gameAt(work.before)}>{work.before.move}</a> against {work.before.opponent}.{:else}{work.costs}{/if}
       </p>
       <p class="ask"><strong>{WORK[work.topic]}</strong></p>
       <KeepWork topic={work.topic} quiet />
@@ -39,4 +39,6 @@
   section:has(p) { margin-top: 18px; }
   p { margin: 6px 0 14px; line-height: 1.45; text-wrap: pretty; }
   .ask { margin-bottom: 0; }
+  /* A finger gets a little more than the line. */
+  a { padding: 6px 0; color: var(--accent); text-underline-offset: .15em; }
 </style>

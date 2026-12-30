@@ -219,10 +219,9 @@ test('each thing to do opens in one step; the Board opens from the header', asyn
   await expect(paired.getByRole('heading', { name: 'Engine Game', exact: true })).toBeVisible();
 
   await paired.getByRole('link', { name: 'OpenChessCoach' }).click();
-  // A position that is due stands on the card with the day's count, so its row is left out: one place, once.
+  // The card has the position, and the row says how many more there are today.
   const card = menu(paired).getByRole('region', { name: 'Second chance' });
-  await expect(card).toContainText('2 to try today', { timeout: 30_000 });
-  await expect(choice(paired, 'Second chances')).toHaveCount(0);
+  await expect(choice(paired, 'Second chances')).toContainText('This one and 1 more, then done for today.', { timeout: 30_000 });
   await card.getByRole('link', { name: 'Choose your move' }).click();
   await expect(paired.getByRole('heading', { name: 'Second chances', exact: true, level: 1 })).toBeVisible();
   await paired.goBack();

@@ -1,23 +1,29 @@
 // The Player's games that were as good as won and weren't: where the win was last there, to win it from there after all.
 // Read from the saved games each time it is asked for. A game against the computer that began in such a position says
 // whether they have taken it back since, so nothing is kept for it.
-import { moveLabel, otherSide, playLine, positionKey, type Side } from '@chess-coach/shared/chess';
+import { moveLabel, otherSide, playLine, positionKey, type PlayedMove, type Side } from '@chess-coach/shared/chess';
 import { standing, winningChances } from '@chess-coach/shared/grader';
+import { behind } from '@chess-coach/shared/material-down';
+import { outOfTime } from '@chess-coach/shared/overview';
 import type { LetGoGames } from '@chess-coach/shared/protocol';
 import { WON, type Turn } from '@chess-coach/shared/traits';
 import { all, type Db } from './db.ts';
 import { LOOK_GAMES, lostOnTime, ownRows, scoreOf, type OwnGame } from './player-picture.ts';
 import { keptTurns } from './turns.ts';
 
-/** Further ahead than this nothing is left to win: about a queen and a rook, or a mate in sight. */
-const TOO_EASY = 0.97;
+/** By how many pawns' worth the Player is ahead on the board there. With less, the win was mostly one move that they never saw, and "you were winning" is news to them. */
+const AHEAD = 2;
 
-/** The Player's last move that was made with the game as good as won. */
-function lastWon(g: OwnGame, turns: readonly Turn[], ended: number | undefined): Turn | undefined {
+/** The game up to the Player's last move that they made with the win in hand, and that move. */
+function lastWon(g: OwnGame, turns: readonly Turn[], ended: number | undefined): PlayedMove[] | undefined {
   const score = scoreOf(g);
+  const stillWon = ended !== undefined && standing(winningChances({ cp: ended })) === 'winning';
   // On time, or by leaving or resigning a game that still stood won: no move let it go.
-  if (score === 1 || lostOnTime(g) || (score === 0 && ended !== undefined && standing(winningChances({ cp: ended })) === 'winning')) return undefined;
-  return turns.findLast((t) => t.before >= WON && t.before < TOO_EASY);
+  if (score === 1 || lostOnTime(g) || (stillWon && (score === 0 || outOfTime(g.pgn)))) return undefined;
+  const won = turns.filter((t) => t.before >= WON);
+  const played = won.length ? playLine(g.start_fen, g.moves.split(' ')) : [];
+  const last = won.findLast((t) => behind(g.player_side, played[t.ply - 1]!.fenBefore) <= -AHEAD);
+  return last && played.slice(0, last.ply);
 }
 
 /** `gameId`: only this game. */
@@ -32,12 +38,10 @@ export function letGo(db: Db, gameId?: number): LetGoGames {
   }
   const found = looked.flatMap((g) => {
     const { turns, ended } = kept.get(g.id)!;
-    const turn = lastWon(g, turns, ended);
-    if (!turn) return [];
-    const moves = g.moves.split(' ').slice(0, turn.ply - 1);
-    const played = playLine(g.start_fen, g.moves.split(' ').slice(0, turn.ply));
+    const played = lastWon(g, turns, ended);
+    if (!played) return [];
     const { fenBefore, san } = played.at(-1)!;
-    return [{ since: since.get(positionKey(fenBefore)), game: { gameId: g.id, opponent: g[otherSide(g.player_side)], at: g.played_at, side: g.player_side, ply: turn.ply, move: moveLabel(fenBefore, san), startFen: g.start_fen, moves } }];
+    return [{ since: since.get(positionKey(fenBefore)), game: { gameId: g.id, opponent: g[otherSide(g.player_side)], at: g.played_at, side: g.player_side, ply: played.length, move: moveLabel(fenBefore, san), startFen: g.start_fen, moves: played.slice(0, -1).map((m) => m.uci) } }];
   });
   const left = found.filter((f) => !f.since);
   return {

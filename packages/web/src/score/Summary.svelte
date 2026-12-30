@@ -11,8 +11,9 @@
   // phone all the moves. It opens at the start of the game and over any move. A move picked here
   // takes the board to it.
   import { flushSync, untrack } from 'svelte';
+  import type { GradedMove } from '@chess-coach/shared/analysis';
   import { moveLabel, SIDE_NAMES } from '@chess-coach/shared/chess';
-  import { overviewSegments, whatWonIt, wonButNotWon } from '@chess-coach/shared/overview';
+  import { lostTwice, overviewSegments, whatWonIt, wonButNotWon } from '@chess-coach/shared/overview';
   import { endingMove } from '@chess-coach/shared/how-it-ended';
   import { resignedEarly } from '@chess-coach/shared/resigning';
   import { noMoments } from '@chess-coach/shared/key-moments';
@@ -37,7 +38,6 @@
     onpick: (ply: number) => void;
     /** The Player won with no key moment: try the winning move again. */
     onwin?: () => void;
-    /** The hardest move the Player got right. */
     /** Whether the Coach is writing the overview, and asks for it again. */
     writing?: 'writing' | 'failed'; onwrite: () => void;
   } = $props();
@@ -76,9 +76,14 @@
     return it && !review.overview?.moves.some((m) => m.ply === it.slip.ply) ? it : undefined;
   });
 
+  /** The story of a lost game that the Coach's overview tells, where no Coach writes one. */
+  const twice = $derived(!review.overview && !writing && !awaited ? lostTwice(review) : undefined);
+
   /** What a Review with no key moments says, unless the Coach's overview is there to say it. */
   const none = $derived(noMoments(review.moves, game.playerSide, game.result === (game.playerSide === 'white' ? '1-0' : '0-1'), game.takenBack));
 </script>
+
+{#snippet named(m: GradedMove)}{@const name = moveLabel(m.fenBefore, m.san)}{@render link(m.ply, name, name)}{/snippet}
 
 {#snippet link(ply: number, name: string, text: string)}<button type="button" class="link" aria-current={current === ply ? 'step' : undefined}
   aria-label={`Go to move ${name}`} onclick={() => onpick(ply)}>{text}</button>{/snippet}
@@ -92,14 +97,16 @@
     <p>{#if ending}{@render link(ending.ply, ending.label, ending.label)} {[ending.did, resigned].filter(Boolean).join(' ')}{:else}{resigned}{/if}</p>
   {/if}
   {#if won}
-    {@const answer = moveLabel(won.answer.fenBefore, won.answer.san)}
-    {@const slip = moveLabel(won.slip.fenBefore, won.slip.san)}
-    <p>What won it: {@render link(won.answer.ply, answer, answer)} after {@render link(won.slip.ply, slip, slip)}.</p>
+    <p>What won it: {@render named(won.answer)} after {@render named(won.slip)}.</p>
+  {/if}
+  {#if twice}
+    <p>{@render named(twice.lost)} lost it, {@render named(twice.back)} let you back in, and {@render named(twice.again)} lost it again.</p>
   {/if}
   {#if resignedEarly(game, review)}
     <div class="play-on"><a class="button secondary" href={playOnLink(game, game.playerSide, 'resigned')}>Play on from where you resigned</a></div>
   {:else if letGo}
-    <p>Before {@render link(letGo.ply, letGo.move, letGo.move)} you were still winning.</p>
+    <!-- A draw has said it already. -->
+    {#if !stopped}<p>Before {@render link(letGo.ply, letGo.move, letGo.move)} you were winning.</p>{/if}
     <div class="play-on"><a class="button secondary" href={winItLink(letGo)}>Win it this time</a></div>
   {/if}
   <div class:awaited>

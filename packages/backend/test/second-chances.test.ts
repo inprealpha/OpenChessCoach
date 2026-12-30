@@ -4,7 +4,7 @@ import { INITIAL_FEN, legalMoves, playLine, playUci, positionKey } from '@chess-
 import type { Engine } from '@chess-coach/shared/engine';
 import type { SecondChance } from '@chess-coach/shared/protocol';
 import { wonButNotWon } from '@chess-coach/shared/overview';
-import { asksReply, CHANCE_RULES, chooseToday, NEW_PER_DAY } from '@chess-coach/shared/second-chance';
+import { asksReply, CHANCE_RULES, chooseToday, PER_DAY } from '@chess-coach/shared/second-chance';
 import { isSoundGrade } from '@chess-coach/shared/grader';
 import { MIGRATIONS, openDb } from '../src/db.ts';
 import { createNodeEngine } from '../src/engine/node-engine.ts';
@@ -238,12 +238,12 @@ it('counts a missed chance to win something double, and a quiet better move once
 it('stops at the day\'s share of new positions unless the Player asks for more, and starts again the next day', async () => {
   const { app, c, db } = await scannedApart();
   const add = db.prepare('INSERT INTO second_chances SELECT ?, ?, ?, win_loss, reach, data FROM second_chances WHERE ply = 21');
-  for (let i = 0; i < NEW_PER_DAY; i++) add.run(copyGame(db), 100 + i, `made up ${i}`);
-  for (let i = 0; i < NEW_PER_DAY; i++) await c.request('chances.answer', { position: `made up ${i}`, uci: null });
-  expect(await c.request('chances.next', {})).toMatchObject({ chance: null, newToday: NEW_PER_DAY, fresh: 2, due: 0 });
+  for (let i = 0; i < PER_DAY; i++) add.run(copyGame(db), 100 + i, `made up ${i}`);
+  for (let i = 0; i < PER_DAY; i++) await c.request('chances.answer', { position: `made up ${i}`, uci: null });
+  expect(await c.request('chances.next', {})).toMatchObject({ chance: null, newToday: PER_DAY, fresh: 2, due: 0 });
   expect((await c.request('chances.next', { more: true })).chance).not.toBeNull();
   app.clock.advance(DAY);
-  expect(await c.request('chances.next', {})).toMatchObject({ newToday: 0, due: NEW_PER_DAY, chance: { tried: 0 } });
+  expect(await c.request('chances.next', {})).toMatchObject({ newToday: 0, due: PER_DAY, chance: { tried: 0 } });
 });
 
 it('leaves out the sample game and other people\'s games', async () => {
@@ -510,10 +510,10 @@ it('asks for a game’s other mistakes when the Player was told the better moves
   const mistake = JSON.parse(told) as { candidates: object[] };
   const other = (uci: string) => JSON.stringify({ ...mistake, candidates: [{ ...mistake.candidates[0], uci, pv: [uci] }] });
   db.prepare('DELETE FROM second_chances').run();
-  for (let i = 1; i <= NEW_PER_DAY + 2; i++) {
+  for (let i = 1; i <= PER_DAY + 2; i++) {
     const position = `told-${i}`;
-    db.prepare('INSERT INTO second_chances (game_id, ply, position, win_loss, reach, data) VALUES (1, ?, ?, ?, 1, ?)').run(100 + i, position, 1 - i / 10, i <= NEW_PER_DAY ? told : other(i % 2 ? 'h2h3' : 'g2g3'));
-    if (i <= NEW_PER_DAY) db.prepare('INSERT INTO chance_tries (position, at, uci, grade, first, repeated) VALUES (?, ?, NULL, NULL, 0, 0)').run(position, app.app.context.clock.now().toISOString());
+    db.prepare('INSERT INTO second_chances (game_id, ply, position, win_loss, reach, data) VALUES (1, ?, ?, ?, 1, ?)').run(100 + i, position, 1 - i / 10, i <= PER_DAY ? told : other(i % 2 ? 'h2h3' : 'g2g3'));
+    if (i <= PER_DAY) db.prepare('INSERT INTO chance_tries (position, at, uci, grade, first, repeated) VALUES (?, ?, NULL, NULL, 0, 0)').run(position, app.app.context.clock.now().toISOString());
   }
   expect(await c.request('chances.next', { gameId: 1 })).toMatchObject({ backIn: 1, today: { tried: 0 }, fresh: 2 });
   // Shown while trying the game, each keeps its place: no more are asked than the Player was promised.
@@ -652,7 +652,7 @@ it('keeps a week of new positions and everything started on, and not what is don
   const { app, c, db } = await scannedApart();
   const add = db.prepare('INSERT INTO second_chances SELECT ?, ?, ?, win_loss, reach, data FROM second_chances WHERE ply = 21');
   for (let i = 0; i < 40; i++) add.run(copyGame(db), 100 + i, `made up ${i}`);
-  expect((await c.request('chances.keep', {})).positions).toHaveLength(7 * NEW_PER_DAY);
+  expect((await c.request('chances.keep', {})).positions).toHaveLength(7 * PER_DAY);
   await c.request('chances.answer', { position: 'made up 39', uci: null });
   const { chance } = await c.request('chances.next', {});
   const best = JSON.parse(rows<{ data: string }>(app, 'SELECT data FROM second_chances WHERE position = ?', chance!.position)[0]!.data).candidates[0].uci as string;

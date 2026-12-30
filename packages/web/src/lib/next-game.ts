@@ -1,18 +1,18 @@
 // After the day's second chances the main menu offers a game, unless the Player has played today:
 // their games are where new second chances come from.
 import type { GameSummary, SecondChances } from '@chess-coach/shared/protocol';
-import { ENOUGH, NEW_PER_DAY, practiceDay } from '@chess-coach/shared/second-chance';
+import { practiceDay } from '@chess-coach/shared/second-chance';
 import { dayPlayed } from './day-played.ts';
 import type { Saved } from './game-slot.ts';
 
-/** Whether the Player has done the day's positions, or about ten minutes of them, and played no game: neither their newest one nor the last Engine Game on this device. */
+/** Whether the Player has done the day's positions and played no game: neither their newest one nor the last Engine Game on this device. */
 export function offersGame(
-  { chance, newToday, today: { tried } }: Pick<SecondChances, 'chance' | 'newToday' | 'today'>,
+  { chance, today: { tried } }: Pick<SecondChances, 'chance' | 'today'>,
   newest: Pick<GameSummary, 'date' | 'source'> | undefined,
   here: Pick<Saved, 'moves' | 'startedAt' | 'playedAt'> | undefined,
   now = Date.now(),
 ): boolean {
-  if (!tried || (chance && newToday < NEW_PER_DAY && tried < ENOUGH)) return false;
+  if (!tried || chance) return false;
   const start = practiceDay(now);
   const since = (at: string | null | undefined) => {
     if (!at) return false;

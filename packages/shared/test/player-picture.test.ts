@@ -90,8 +90,8 @@ it('tells the Coach only what is known, and that it is open where it is', () => 
   expect(pictureLines({ ...picture, traits: [{ topic: 'taken', verdict: 'no', because: ['Like others.'], again: null, last: [], change: { better: true, says: 'Then and now.' } }] }).slice(1))
     .toEqual(["Counted in the Player's last 120 games.", 'Keeping your pieces safe: better than before. Then and now.', 'Keeping your pieces safe: like other players.']);
   // The reasons stand with what to work on: with those of something else first, the Coach advised that instead.
-  expect(pictureLines({ ...picture, traits: [{ topic: 'taken', verdict: 'no', because: ['Numbers.'], costs: 'Half of it.', goal: { own: 'You: 11.', above: 'Others: 9.' }, again: null, last: [], change: null }] })[0])
-    .toBe('What to work on: Before each move: what can they take? Half of it. Numbers. You: 11. Others: 9.');
+  expect(pictureLines({ ...picture, traits: [{ topic: 'taken', verdict: 'no', because: ['Numbers.'], costs: 'Half of it.', again: null, last: [], change: null }] })[0])
+    .toBe('What to work on: Before each move: what can they take? Half of it. Numbers.');
   const lost = { of: 20, times: 2, biggest: [{ gameId: 1, ply: 5, move: '3. Qg4', lost: 'a queen for a pawn', opponent: 'Ann' }] };
   expect(pictureLines({ ...picture, lost, traits: [{ topic: 'taken', verdict: 'no', because: ['Numbers.'], again: null, last: [], change: null }] })[0])
     .toBe('What to work on: Before each move: what can they take? Numbers. Pieces lost this way in the newest 20 games: 2, the biggest: a queen for a pawn with 3. Qg4 against Ann.');

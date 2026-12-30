@@ -160,11 +160,11 @@ describe('suggestNext, by what is known of the Player', () => {
     expect(next(known, basics)).toEqual(['opening-principles', 'next']);
   });
 
-  it('puts a mate their last such game lacked before all that, also for a new Player, until its Lesson is done', () => {
+  it('puts a mate that a game of theirs lacked before all that, also for a new Player, until its Lesson is done', () => {
     const known = { rating: 700, openings: [french], mates: [{ lessonId: 'queen-mate', trouble: 'You had a queen against a lone king, and it ended in stalemate, a draw.' }] };
     expect(next(known)).toEqual(['queen-mate', 'yours']);
     expect(next(known, [done('queen-mate')])).toEqual(['attack-and-defend', 'next']);
-    expect(yoursSays({ id: 'queen-mate', side: 'white' }, known)).toBe('From your last game that came to this: you had a queen against a lone king, and it ended in stalemate, a draw.');
+    expect(yoursSays({ id: 'queen-mate', side: 'white' }, known)).toBe('From one of your games: you had a queen against a lone king, and it ended in stalemate, a draw.');
   });
 
   it('starts somebody past the first Lessons at a habit, with too few games to know their openings', () => {

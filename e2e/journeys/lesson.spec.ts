@@ -9,7 +9,7 @@
 // or Good). Goals and key ideas are read from the data, never written here.
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
-import { INITIAL_FEN, legalMoves, moveLabel, piecesOf, playUci, sanLine } from '../../packages/shared/src/chess.ts';
+import { INITIAL_FEN, legalMoves, moveLabel, piecesOf, playUci, sanLine, turnOf } from '../../packages/shared/src/chess.ts';
 import type { Brief } from '../../packages/shared/src/coach/brief.ts';
 import { canSkip, HABITS, LEVEL_NAMES, suggestNext, TRACK_NAMES, type CatalogueItem } from '../../packages/shared/src/content/course.ts';
 import { BANDS, decisions, TRACKS, type Decision, type LessonData } from '../../packages/shared/src/content/lessons.ts';
@@ -303,12 +303,40 @@ test('an endgame Lesson ends with a position to play out against the Engine', as
   }
   await expect(paired.getByRole('region', { name: 'Play it out' })).toContainText('Checkmate the black king.');
   await expect(paired.getByRole('meter', { name: /^Winning Chances bar/ })).toHaveCount(0);
+  await expect(paired.getByRole('region', { name: 'Play it out' }).getByRole('listitem')).toHaveText(lesson.parts.map((p) => p.keyIdea));
   // Any move of the Player's: the position comes from the data.
   await play(paired, legalMoves(playOut.fen)[0]!, boardName);
   // The Engine answers for Black; the count is the Player's own moves.
   await expect(paired.getByText('1 move played')).toBeVisible();
   await paired.getByRole('button', { name: 'Start again' }).click();
   await expect(paired.getByRole('group', { name: boardName })).toHaveAttribute('data-fen', playOut.fen);
+});
+
+test('a mate Lesson goes on after another move that keeps the win, but not past a mate that is there', async ({ paired, app }) => {
+  const lesson = readLesson('queen-mate');
+  const steps = decisions(lesson);
+  const boardName = `${lesson.name} Lesson board`;
+  const choice = paired.getByRole('region', { name: 'Your choice' });
+  await paired.goto(`${app.url}/#/lesson/queen-mate`);
+  await paired.getByRole('button', { name: 'Start the Lesson' }).click();
+  await play(paired, 'g1g2', boardName);
+  await expect(choice).toContainText(`too. The Lesson plays ${steps[0]!.node.mainSan}.`);
+  await coachIdle(paired);
+  await paired.getByRole('button', { name: 'Continue', exact: true }).click();
+  await paired.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect.poll(() => fenOf(paired, boardName)).toBe(steps[1]!.node.fen);
+
+  const last = steps.length - 1;
+  saveProgress(app, lesson.id, last, false);
+  await paired.goto(`${app.url}/#/`);
+  await paired.goto(`${app.url}/#/lesson/queen-mate`);
+  await paired.getByRole('button', { name: 'Resume the Lesson' }).click();
+  await play(paired, 'e7f7', boardName);
+  await expect(choice).toContainText('so the game is a draw. Before a move that isn’t check');
+  await paired.getByRole('button', { name: 'Try another move' }).click();
+  await play(paired, 'e7e5', boardName);
+  await expect(choice).toContainText('you can give checkmate at once.');
+  await expect(paired.getByRole('button', { name: 'Try another move' })).toBeVisible();
 });
 
 test('on a short phone, Play it out keeps the position while reaching its actions', async ({ paired, app }) => {
@@ -328,7 +356,7 @@ test('a play-out that loses the pawn says the pawn is gone, not that the game is
   // The Engine moves first; then walk the white king away from its pawn until the Engine takes it.
   for (let played = 0; played < 12; played++) {
     await expect(paired.getByText(`${played} ${played === 1 ? 'move' : 'moves'} played`)).toBeVisible();
-    if ((await status.innerText()).includes('Try again')) break;
+    if ((await status.innerText()).includes('gone')) break;
     const fen = await fenOf(paired, boardName);
     const king = piecesOf(fen).find((p) => p.role === 'king' && p.color === 'white')?.square ?? '';
     const pawn = piecesOf(fen).find((p) => p.role === 'pawn')?.square ?? 'e3';
@@ -337,7 +365,12 @@ test('a play-out that loses the pawn says the pawn is gone, not that the game is
       .sort((a, b) => distance(b.slice(2, 4), pawn) - distance(a.slice(2, 4), pawn))[0];
     await play(paired, away as string, boardName);
   }
-  await expect(status).toHaveText('Your pawn is gone, so it can no longer promote. Try again.');
+  await expect(status).toHaveText('Your pawn is gone, so it can no longer promote.');
+  const lost = await fenOf(paired, boardName);
+  await paired.getByRole('button', { name: 'Take the move back' }).click();
+  await expect(status).toHaveText('Promote your pawn.');
+  const back = await fenOf(paired, boardName);
+  expect([turnOf(back), piecesOf(back).filter((p) => p.role === 'pawn').length, piecesOf(lost).filter((p) => p.role === 'pawn').length]).toEqual(['white', 1, 0]);
 });
 
 test('on a phone, a Theme Lesson keeps the Move Grade and Continue under the board, with one box to type in', { tag: '@browsers' }, async ({ paired, app }) => {

@@ -254,11 +254,11 @@
 
   /**
    * Whether a move is right at this decision: the one the Lesson teaches, a checkmate, which is as good,
-   * or any sound move where the Lesson takes them all. An answer for the opponent that is about as good
+   * or any sound move where the Lesson takes them all, unless there is mate at once to find. An answer for the opponent that is about as good
    * as the best one is always right.
    */
   function accepts(move: GradedMove): boolean {
-    return move.uci === node?.main || (!answers && givesMate(move)) || ((!!answers || !!lesson?.anySound) && isSoundGrade(move.grade));
+    return move.uci === node?.main || (!answers && givesMate(move)) || ((!!answers || (!!lesson?.anySound && !node?.mainSan.endsWith('#'))) && isSoundGrade(move.grade));
   }
 
   function givesMate(move: Pick<GradedMove, 'fenAfter'>): boolean {
@@ -830,7 +830,7 @@
                   <p>{them} has a better answer.</p>
                 {/if}
               {:else if alsoRight}
-                <p>That is safe too. The Lesson plays <strong>{node.mainSan}</strong>.</p>
+                <p>{(result.playedScore.mate ?? 0) > 0 ? 'That forces checkmate too.' : 'That is safe too.'} The Lesson plays <strong>{node.mainSan}</strong>.</p>
               {:else if lessonMove}
                 <!-- What the app knows itself comes first and at once: the Coach only adds to it. -->
                 {#if result.uci === node.main && node.notes?.text}<p>{node.notes.text}</p>{@render others()}{/if}

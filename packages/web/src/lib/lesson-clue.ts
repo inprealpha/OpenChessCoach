@@ -22,7 +22,7 @@ export function afterOtherMove(move: GradedMove, replies: readonly string[], fur
   if (isSoundGrade(move.grade)) {
     const facts = describeFacts(moveFacts(move.fenBefore, move.uci, replies).filter((f) => PLAIN.includes(f.kind))).slice(0, 2);
     const does = facts.join(' and ') || openingControl(move.fenBefore, move.uci);
-    return `${does ? `${move.san} ${does}.`.replaceAll('\'', '’') + ' It' : move.san} ${(move.playedScore.mate ?? 0) > 0 ? 'forces checkmate. This Lesson shows another way.' : 'is a sound move. This Lesson is after another one here.'}`;
+    return `${does ? `${move.san} ${does}.`.replaceAll('\'', '’') + ' It' : move.san} ${move.candidates[0]?.score.mate === 1 ? 'is a sound move, but you can give checkmate at once.' : (move.playedScore.mate ?? 0) > 0 ? 'forces checkmate. This Lesson shows another way.' : 'is a sound move. This Lesson is after another one here.'}`;
   }
   // At the depth of a game the Engine often doesn't see the slower mate that is still there.
   if ((move.candidates[0]?.score.mate ?? 0) > 0 && standing(winningChances(move.playedScore)) === 'winning') return `${move.san} is still winning, but there was a quicker way to checkmate.`;

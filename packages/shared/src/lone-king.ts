@@ -15,11 +15,11 @@ const SPARE = 3;
 /** Pawns' worth ahead from which a stalemate gave a won game away. */
 const FAR_AHEAD = 5;
 
-/** What a game of the Player's shows of one of these ends. */
-export interface HowItWasBroughtHome {
+/** One of these ends that went wrong in a game of the Player's, or took long. */
+export interface HardToBringHome {
   lessonId: string;
-  /** What to say of it, when it went wrong or took long. Undefined when they knew how. */
-  trouble?: string;
+  /** What to say of it. */
+  trouble: string;
 }
 
 export interface FinishedGame {
@@ -41,7 +41,7 @@ function matesWith(fen: string, side: Side): Mate | undefined {
 
 const stalemate = (fen: string, by: Side): boolean => turnOf(fen) !== by && outcomeOf(fen)?.reason === 'stalemate';
 
-export function broughtHome({ startFen, moves, playerSide: side, result, retracted = [] }: FinishedGame): HowItWasBroughtHome | undefined {
+export function hardToBringHome({ startFen, moves, playerSide: side, result, retracted = [] }: FinishedGame): HardToBringHome | undefined {
   const pos = positionFromFen(startFen);
   let own = 0;
   let using: Mate | undefined;
@@ -66,5 +66,5 @@ export function broughtHome({ startFen, moves, playerSide: side, result, retract
   const had = `You had ${pieces} against a lone king`;
   // A draw that came early and by no rule on the board is mostly the Player's own clock.
   if (result === '1/2-1/2') return long || outcomeOf(last) ? { lessonId, trouble: `${had}, and it ended in a draw.` } : undefined;
-  return { lessonId, ...(long && outcomeOf(last)?.reason === 'checkmate' ? { trouble: `${had}, and mate took you ${own} moves. It never needs more than ${most}.` } : {}) };
+  return long && outcomeOf(last)?.reason === 'checkmate' ? { lessonId, trouble: `${had}, and mate took you ${own} moves. It never needs more than ${most}.` } : undefined;
 }

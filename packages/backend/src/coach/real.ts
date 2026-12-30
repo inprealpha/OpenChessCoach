@@ -43,7 +43,8 @@ function appServer(tools: readonly CoachTool[]): McpServerConfig {
     tools: tools.map(({ name, description, args, run }) => tool(name, description, args, async (given) => {
       const { text, refused } = await run(given);
       return { content: [{ type: 'text', text }], ...(refused ? { isError: true } : {}) };
-    }, { alwaysLoad: true })),
+    // Without the hint Claude Code runs what one turn asks for one after another: a position and a question about it then took two searches' time.
+    }, { alwaysLoad: true, annotations: { readOnlyHint: true } })),
     alwaysLoad: true,
   });
 }

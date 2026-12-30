@@ -40,7 +40,7 @@
   import { desktopBack, droppedConnection, runningReview, startReview, type ReviewRun } from '../lib/review-runs.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
   import { ANOTHER } from '@chess-coach/shared/coach/types';
-  import { TalkBoard } from '../lib/talk-board.svelte.ts';
+  import { TalkBoard, type PutBoard } from '../lib/talk-board.svelte.ts';
   import { threatSetting, ThreatView } from '../lib/threat.svelte.ts';
   import { stepLine, stepShowing, Variation, type Step } from '../lib/variation.svelte.ts';
   import { Visit } from '../lib/visit.svelte.ts';
@@ -589,7 +589,7 @@
     wasUnder = now;
   });
 
-  const show = ({ position, arrows }: NonNullable<Entry['board']>): void => talk.put(position, arrows);
+  const show = ({ position, arrows }: NonNullable<Entry['board']>): void => void talk.put(position, arrows);
 
   /** A move of this game that an answer names, with how the game went on. */
   function showOwn(ply: number): void {
@@ -603,11 +603,13 @@
   async function askOfGame(question: string): Promise<void> {
     const { onScreen, line: { fen } } = talk;
     const since = left;
-    const reply = await coach.ask({ job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question, gameId, ...(onScreen ? { board: onScreen } : {}) }, question);
-    if (!reply || since !== left || disposed) return;
+    let early: PutBoard | undefined;
+    const gone = () => since !== left || disposed;
+    const reply = await coach.ask({ job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question, gameId, ...(onScreen ? { board: onScreen } : {}) }, question, (board) => { if (!gone()) early = talk.put(board); });
+    if (!reply || gone()) return;
     // They belong to the Coach's board, and would stay on the Review's after it.
     coach.clearAnnotations();
-    if (reply.board) show({ position: reply.board, arrows: reply.arrows });
+    if (reply.board) talk.complete(reply.board, reply.arrows, early);
     else talk.draw(reply.arrows, fen);
   }
 

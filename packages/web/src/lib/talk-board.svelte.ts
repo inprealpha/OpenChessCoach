@@ -22,6 +22,12 @@ async function saysOf(g: GradedMove): Promise<string> {
   return withoutLines(whatItAllows(g, pv, further) ?? '') || whatIsLeft(g, pv, further);
 }
 
+/** A board as it was put there: `run` tells whether anything was done on it since. */
+export interface PutBoard {
+  board: ShownBoard;
+  run: number;
+}
+
 export class TalkBoard {
   shown = $state.raw<ShownBoard>();
   readonly line = new Line();
@@ -51,7 +57,8 @@ export class TalkBoard {
     return this.atBase ? this.drawn : [];
   }
 
-  put(board: ShownBoard, arrows: Arrow[]): void {
+  /** Gives what `complete` asks for. */
+  put(board: ShownBoard, arrows: Arrow[] = []): PutBoard {
     this.run++;
     this.shown = board;
     this.line.reset(board.startFen, [...board.moves, ...(board.line ?? [])]);
@@ -61,6 +68,23 @@ export class TalkBoard {
     this.says = '';
     this.busy = false;
     this.tried = undefined;
+    return { board, run: this.run };
+  }
+
+  /**
+   * The Coach's whole answer, whose position may be up already, from before its words (`early`). Then its arrows and line
+   * are added in place, unless the Player has begun to play there or closed it: that stays as they have it.
+   * Gives whether the board is another one than before.
+   */
+  complete(board: ShownBoard, arrows: Arrow[], early?: PutBoard): boolean {
+    const { line: _, ...position } = board;
+    if (!early || JSON.stringify(early.board) !== JSON.stringify(position)) {
+      this.put(board, arrows);
+      return true;
+    }
+    if (early.run === this.run && this.atBase && this.line.moves.length === this.base) this.put(board, arrows);
+    else if (arrows.length && this.shown === early.board) this.drawn = arrows;
+    return false;
   }
 
   close(): void {

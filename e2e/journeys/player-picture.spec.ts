@@ -525,3 +525,54 @@ for (const [width, height] of [[1280, 800], [390, 664]] as const) {
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/somebody-${width}.png` });
   });
 }
+
+test.describe('with a Coach that takes a moment', () => {
+  test.use({ appOptions: { chunkDelayMs: 700 } });
+  for (const width of [1280, 390]) {
+    test(`at ${width}px, the board is there before the Coach’s words, and nothing the Player does on it is undone by them`, { tag: width === 390 ? '@browsers' : [] }, async ({ paired: page, app }) => {
+      await page.setViewportSize({ width, height: width === 1280 ? 800 : 664 });
+      await playedGames(app);
+      await page.goto(`${app.url}/#/profile`);
+      const region = section(page);
+      const coachs = page.getByRole('region', { name: 'The Coach’s board' });
+      await expect(region.getByText('You had this position 6 times and went wrong every time, with 3. Qg4.')).toBeVisible({ timeout: 60_000 });
+      const show = { day: '11 January 2026', move: '3. Qg4' };
+      const reply = { text: 'Your queen could be taken there. The bishop on c8 sees it all the way. Look along the lines first.', line: ['Qg4', 'Bxg4'] };
+      const answering = region.getByText('Answering…');
+      const place = () => coachs.evaluate((e) => Math.round(e.getBoundingClientRect().top));
+
+      // The words come in under a board that stays where it is, a sentence at a time, and then its line.
+      app.coach.script({ kind: 'reply', show, reply });
+      await askCoach(region, 'Show me where I lose my queen');
+      await expect(coachs.locator('.says')).toHaveText('You can try moves here.');
+      await expect(region.getByText('Your queen')).toHaveCount(0);
+      const top = await place();
+      await expect(region.locator('.entry.from-coach').last()).toHaveText('Your queen could be taken there.');
+      await expect(answering).toBeVisible();
+      await expect(coachs.locator('.says')).toHaveText(/^Step through the 2 moves/);
+      expect(await place()).toBe(top);
+      await expect(region.getByText(reply.text)).toBeVisible();
+
+      // A move tried while it writes stays, and the answer's line is a press away.
+      app.coach.script({ kind: 'reply', show, reply });
+      await askCoach(region, 'And again?');
+      await expect(coachs.locator('.says')).toHaveText('You can try moves here.');
+      await play(page, 'b1c3');
+      const tried = await fenOf(page);
+      await expect(answering).toBeVisible();
+      await expect(answering).toHaveCount(0);
+      expect(await fenOf(page)).toBe(tried);
+      await region.getByRole('button', { name: 'Show it on the board' }).last().click();
+      await expect(coachs.locator('.says')).toHaveText(/^Step through the 2 moves/);
+
+      // Closed while it writes, it stays closed.
+      app.coach.script({ kind: 'reply', show, reply });
+      await askCoach(region, 'Once more');
+      await expect(coachs.locator('.says')).toHaveText('You can try moves here.');
+      await coachs.getByRole('button', { name: 'Close the board' }).click();
+      await expect(answering).toBeVisible();
+      await expect(answering).toHaveCount(0);
+      await expect(coachs).toHaveCount(0);
+    });
+  }
+});

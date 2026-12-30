@@ -1,4 +1,5 @@
 import type { CheckedLine } from '@chess-coach/shared/coach/engine-tool';
+import type { ShownBoard } from '@chess-coach/shared/coach/types';
 import type { RequestBody, RequestType, ResponseBody, ServerEvent } from '@chess-coach/shared/protocol';
 import type { AtLogin } from '../at-login.ts';
 import type { Clock } from '../clock.ts';
@@ -69,7 +70,7 @@ export interface RequestContext {
    */
   connected: () => boolean;
   /** Streams a chunk of Coach text for this request, or with `status` what the Coach is doing meanwhile. */
-  delta: (text: string, status?: string, checked?: CheckedLine[]) => void;
+  delta: (text: string, status?: string, checked?: CheckedLine[], board?: ShownBoard) => void;
   /** Reports how far the desktop has got with this request; a total of 0 means it isn't known yet. */
   progress: (done: number, total: number) => void;
   /** Replaces this connection's token, after a pairing reset. */

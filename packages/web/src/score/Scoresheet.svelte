@@ -683,7 +683,7 @@
           {@render whose(played)}
         </div>
       {/if}
-      {#if thin && (looking || coachSays)}<p class="coachs" class:muted={looking} aria-live="polite">{#if looking}{LOOKING}{:else}{@render marked(coachSays!)}{/if}</p>
+      {#if looking || coachSays}<p class="coachs" class:muted={looking} aria-live="polite">{#if looking}{LOOKING}{:else}{@render marked(coachSays!)}{/if}</p>
       {:else if words}<p>{@render marked(words)}</p>{/if}
       {#if moment}
         <div class="coach-words" aria-live="polite">
@@ -698,7 +698,8 @@
           <small>{comparable ? 'Also good' : 'Best'}</small>
           {@render whose(best.chances)}
         </div>
-        {#if explained?.works && !moment?.explanation}<p>{@render marked(toYou(explained.works, side))}</p>{/if}
+        <!-- The Coach names the better move itself: under "You missed Nxe5, which takes a pawn" stood "Nxe5 takes Black’s pawn". -->
+        {#if explained?.works && !moment?.explanation && !looking && !coachSays}<p>{@render marked(toYou(explained.works, side))}</p>{/if}
         {#if free}<p>{@render marked(toYou(free, side))}</p>{/if}
       {/if}
       {#if more}<p class="more">{more}</p>{/if}

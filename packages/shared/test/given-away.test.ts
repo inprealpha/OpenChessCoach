@@ -2,7 +2,7 @@
 // and what is true and gives nothing away goes through. Most sentences are real Coach answers
 // (docs/research/kept-back-words.md).
 import { describe, expect, it } from 'vitest';
-import { INITIAL_FEN, otherSide, playUci, turnOf, uciToSan } from '../src/chess.ts';
+import { INITIAL_FEN, playUci, turnOf, uciToSan } from '../src/chess.ts';
 import { buildBrief, keptBack } from '../src/coach/brief.ts';
 import { guardReply } from '../src/coach/guard.ts';
 import type { CoachAsk } from '../src/coach/types.ts';
@@ -107,8 +107,7 @@ describe('what goes through', () => {
     const found = { ...start, job: 'lesson-turn' as const };
     expect(keptBack(found)).toEqual([]);
     expect(keptBack({ ...start, job: 'why' })).toEqual([]);
-    // A mistake of the opponent's, in a Review: nobody looks for the better move.
-    expect(keptBack({ ...start, playerSide: otherSide(turnOf(start.fen)) })).toEqual([]);
+    expect(keptBack({ ...start, job: 'review-move' })).toEqual([]);
     expect(said(found, 'e4 is the Lesson’s move.').text).toBe('e4 is the Lesson’s move.');
   });
 });

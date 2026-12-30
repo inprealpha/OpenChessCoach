@@ -398,6 +398,8 @@ export class CoachService {
       return text ? { text: `${opening} ${text}`, model: 'local', arrows: [], highlights: [], stripped: 0, engineQuestions: tool!.questions, checked: tool!.checked } : undefined;
     };
     onSoFar(() => soFar());
+    // Its own words come back to it as what it told the Player, so a move of no game would be believed again tomorrow.
+    const madeUp = (text: string) => ask.job === 'about-player' ? movesFromNowhere(text, [ask.question, brief.summary, ...(brief.corrections ?? []), brief.thisGame, ...[brief.player, brief.lately, brief.told, options.games?.said, options.board?.said].flatMap((of) => of ?? [])].join('\n')) : [];
     const startedAtVersion = this.version;
     let raw;
     try {
@@ -424,10 +426,12 @@ export class CoachService {
         },
         // Another provider's deltas can contain the input or tool chatter, and a Lesson's answer is
         // checked as a whole. Those are shown once they are complete and checked, below.
-        why && provider === 'claude' ? (delta) => {
+        (why || ask.job === 'about-player') && provider === 'claude' ? (delta) => {
+          if (!written) options.board?.putUp();
           written += delta;
           const whole = containsInternalText(written) ? '' : wholeSentences(written);
-          if (whole.length <= shown.length) return;
+          // Words that may give away the move to find are held back as a whole, below.
+          if (whole.length <= shown.length || options.board?.hidden || madeUp(whole).length) return;
           onText(whole.slice(shown.length));
           shown = whole;
         } : () => {},
@@ -467,11 +471,10 @@ export class CoachService {
       this.log(coachName, ask, model, brief, raw, [], tool?.calls);
       throw new AppError('coach-error', 'The Coach couldn’t answer: its reply was empty. Try asking again.');
     }
-    // Its own words come back to it as what it told the Player, so a move of no game would be believed again tomorrow.
-    const madeUp = ask.job === 'about-player' ? movesFromNowhere(raw.text, [ask.question, brief.summary, ...(brief.corrections ?? []), brief.thisGame, ...[brief.player, brief.lately, brief.told, options.games?.said, options.board?.said].flatMap((of) => of ?? [])].join('\n')) : [];
-    if (madeUp.length) {
-      this.log(coachName, ask, model, brief, null, madeUp.map(({ text }) => `text names ${text}, which is in no game it was told of`));
-      throw new AppError('coach-error', `The Coach named ${madeUp[0]!.text}, a move it saw in none of your games, so its answer isn’t shown. Try asking again.`);
+    const [nowhere, ...more] = madeUp(raw.text);
+    if (nowhere) {
+      this.log(coachName, ask, model, brief, null, [nowhere, ...more].map(({ text }) => `text names ${text}, which is in no game it was told of`));
+      throw new AppError('coach-error', `The Coach named ${nowhere.text}, a move it saw in none of your games, so ${shown ? 'the rest of its answer' : 'its answer'} isn’t shown. Try asking again.`);
     }
     // Moves the Engine's answers gave the Coach count as Engine output; a move it made up is still stripped.
     const { board } = options;

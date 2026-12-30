@@ -1,5 +1,6 @@
 // The connection to the desktop: pairing over HTTP, then the one protocol over a WebSocket.
 import type { CheckedLine } from '@chess-coach/shared/coach/engine-tool';
+import type { ShownBoard } from '@chess-coach/shared/coach/types';
 import {
   CLOSE_UNAUTHORISED,
   PROTOCOL_VERSION,
@@ -39,7 +40,7 @@ export class ApiError extends Error {
 interface Pending {
   resolve: (data: unknown) => void;
   reject: (err: ApiError) => void;
-  onDelta?: (text: string, status?: string, checked?: CheckedLine[]) => void;
+  onDelta?: (text: string, status?: string, checked?: CheckedLine[], board?: ShownBoard) => void;
   onProgress?: (done: number, total: number) => void;
   /** Asks it again over the next connection, where asking twice does no harm. */
   again?: () => void;
@@ -444,7 +445,7 @@ class Api {
     if (msg.type === 'coach.delta') {
       // A second answer isn't put behind the beginning of the first.
       if (msg.text) p.again = undefined;
-      p.onDelta?.(msg.text, msg.status, msg.checked);
+      p.onDelta?.(msg.text, msg.status, msg.checked, msg.board);
       return;
     }
     if (msg.type === 'progress') {
@@ -459,7 +460,7 @@ class Api {
   request<K extends RequestType>(
     type: K,
     body: RequestBody<K>,
-    onDelta?: (text: string, status?: string, checked?: CheckedLine[]) => void,
+    onDelta?: (text: string, status?: string, checked?: CheckedLine[], board?: ShownBoard) => void,
     onProgress?: (done: number, total: number) => void,
     signal?: AbortSignal,
   ): Promise<ResponseBody<K>> {

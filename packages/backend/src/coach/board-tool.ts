@@ -19,6 +19,8 @@ const MAX_MOVES = 40;
 /** Each is a search of the Engine's, and a turn the Player waits for. */
 const MAX_BOARDS = 3;
 const MAX_QUESTIONS = 3;
+/** Whoever looks at two positions asks for the second within half a second of the first. */
+const ALONE_MS = 600;
 /** So many games of one day are told apart, and so many moves before the one it named. */
 const MAX_TOLD_APART = 12;
 const MOVES_BEFORE = 4;
@@ -54,6 +56,8 @@ export interface BoardSources {
   /** The Player's games, newest first. */
   games: () => BoardGame[];
   opening: (moves: readonly string[]) => string | undefined;
+  /** Hears the board before the words: the Player looks at it while the Engine searches and the Coach writes. */
+  onShown?: (board: ShownBoard) => void;
   /** The Engine for one position, which the moves lead to. */
   engine: (fen: string, startFen: string, moves: readonly string[]) => EngineTool;
 }
@@ -82,6 +86,7 @@ export class BoardTool {
   private readonly all: Placed[] = [];
   /** Whether the Coach itself put it there: otherwise it is on the Player's screen already. */
   private isNew = false;
+  private up: ShownBoard | undefined;
   /** What it has answered, for checking the moves an answer names. */
   readonly said: string[] = [];
   private readonly sources: BoardSources;
@@ -105,7 +110,21 @@ export class BoardTool {
     this.isNew = true;
     this.placed = { board: { ...board, ...(find ? { find: true as const, ...(then[0] ? { played: then[0] } : {}) } : {}) }, fen, then, engine: this.sources.engine(fen, board.startFen, board.moves) };
     this.all.push(this.placed);
+    if (this.boards === 1) setTimeout(() => this.boards === 1 && this.putUp(), ALONE_MS).unref();
+    // `keptBack` needs it once the words are there: searched only then, a finished answer waited for it.
+    if (find) void this.placed.engine.ask({});
     return { text: await this.describe(), refused: false };
+  }
+
+  /**
+   * Puts the board before the Player: a single one almost at once, and otherwise the last one when the words about it
+   * begin. 3 answers in 10 look at two positions first, and the board changed under the Player's eyes.
+   */
+  putUp(): void {
+    const board = this.isNew ? this.placed?.board : undefined;
+    if (!board || JSON.stringify(board) === JSON.stringify(this.up)) return;
+    this.up = board;
+    this.sources.onShown?.(board);
   }
 
   /** The board the Player has before them while they ask, for the Coach to read. '' when it isn't one. */
@@ -139,7 +158,7 @@ export class BoardTool {
   }
 
   /** Whether the Coach has just set a move to find: then it is told nothing, and may not tell. */
-  private get hidden(): boolean {
+  get hidden(): boolean {
     return this.isNew && this.placed?.board.find === true;
   }
 

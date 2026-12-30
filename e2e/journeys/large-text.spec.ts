@@ -98,6 +98,7 @@ test.describe('on a small phone with large text', { tag: '@browsers' }, () => {
   });
 
   test('a resigned game’s result comes into view at once, not by way of the top of the page', async ({ paired: page, app }) => {
+    await late(page, 1000, 'games.saveEngineGame');
     await page.goto(`${app.url}/#/engine-game`);
     await page.reload();
     await page.getByRole('button', { name: 'Start the Engine Game' }).click();
@@ -107,15 +108,14 @@ test.describe('on a small phone with large text', { tag: '@browsers' }, () => {
     await page.getByRole('menuitem', { name: 'Resign' }).click();
     const yes = page.getByRole('button', { name: 'Yes, resign' });
     await yes.scrollIntoViewIfNeeded();
-    const at = () => (document.querySelector('.game-status.ended') ? Math.round(document.querySelector('.game-status')!.getBoundingClientRect().top) : null);
-    const seen = await everyFrame(page, at, async () => {
+    const scrolled = () => (document.querySelector('.game-status.ended') ? Math.round(scrollY) : null);
+    const seen = await everyFrame(page, scrolled, async () => {
       await yes.click();
       await expect(page.getByRole('link', { name: 'Review this game' })).toBeVisible();
     });
-    const [first, ...rest] = seen.filter((top) => top !== null);
-    expect(first).toBeDefined();
-    // It can only come up further, for the buttons that follow.
-    for (const top of rest) expect(top).toBeLessThanOrEqual(first!);
+    const once = seen.filter((y) => y !== null);
+    expect(once.length).toBeGreaterThan(0);
+    for (const y of once) expect(y).toBeGreaterThan(50);
     await inSight(page, '.game-status .live');
   });
 

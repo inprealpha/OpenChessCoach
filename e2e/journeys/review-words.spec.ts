@@ -216,13 +216,13 @@ for (const width of [1280, 390]) {
       return { text: 'Your knight looks at nothing from the edge.', arrows: [], highlights: [] };
     };
     await page.setViewportSize({ width, height: 844 });
-    await page.goto(`${app.url}/#/review/${game.id}?ply=5`);
+    await page.goto(`${app.url}/#/review/${game.id}?ply=4`);
     await reviewMade(page);
     await settled(page);
     const words = width < 820 ? page.locator('.caption') : comparison(page);
     // Stepping over 3. h4 to 4. Na3, both Inaccuracies without a reason, asks about the one they stay on.
-    // The first step shows 3. h4 itself on the board.
-    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
+    // It opens on a move of Black's, where nobody is asked however long it takes. The first step shows that move on the board.
+    for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight');
     await expect(words).toContainText('Looking at why…');
     await expect.poll(() => tried).toEqual(['Na3']);
     // What it writes about a key moment comes in between, and asks for nothing twice.

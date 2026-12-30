@@ -1,0 +1,68 @@
+Application [0 0 375 667] Safari
+Other [0 0 375 667] SafariWindow?View=Narrow&BarsKeptMinimized=false&UUID=C3E2863B-0A15-4CF1-83D9-EBD1F5CA7DEF&UsingLoweredBar=true&IsSecure=false&IsTabBarAvailable=false
+Other [0 0 375 667] TabDocument?IsLoadedUsingDesktopUserAgent=false&InReaderMode=false&UUID=E6E95736-3975-44B4-986A-8D1EF04EE8A0&IsPrivate=false&IsPageLoaded=true&WebViewProcessID=5486
+WebView [0 0 375 667] WebView
+Other [0 20 375 681] OpenChessCoach
+Other [0 20 375 48] banner
+Link [49 31 161 24] OpenChessCoach
+StaticText [49 31 161 24] OpenChessCoach
+Other [269 34 14 19] Connection, application status
+StaticText [283 34 117 18] Desktop connected
+Link [283 21 44 45] How you play: Player Profile
+Link [327 21 44 45] Settings
+Other [0 68 375 633] main
+Other [15 68 345 633] Main menu, navigation
+Other [15 68 345 208] SECOND CHANCE, region
+Other [181 80 179 17] SECOND CHANCE = 2
+StaticText [181 80 101 17] SECOND CHANCE
+StaticText [181 160 86 18] White to play
+StaticText [181 101 134 55] Your game against Kim
+Link [191 229 132 20] Choose your move
+StaticText [191 229 132 20] Choose your move
+Other [15 275 2 3] Main menu = 1
+StaticText [15 262 102 26] Main menu = 1
+Link [15 275 345 70] Second chances This one and 3 more, then done for today.
+Link [65 277 153 26] Second chances = 2
+StaticText [65 277 153 26] Second chances
+StaticText [65 305 227 37] This one and 3 more, then done for today.
+Link [15 345 345 55] Lessons Next: Spot the threat.
+Link [65 348 78 26] Lessons = 2
+StaticText [65 348 78 26] Lessons
+StaticText [65 376 137 19] Next: Spot the threat.
+Link [15 400 345 55] Puzzles Find the move in a real game.
+Link [65 403 73 26] Puzzles = 2
+StaticText [65 403 73 26] Puzzles
+StaticText [65 431 189 19] Find the move in a real game.
+Link [15 455 345 55] Play a game Or win one that got away.
+Link [65 458 110 26] Play a game = 2
+StaticText [65 458 110 26] Play a game
+StaticText [65 486 165 19] Or win one that got away.
+Link [15 510 250 55] Your games 3 games so far.
+Link [62 513 109 26] Your games = 2
+StaticText [62 513 109 26] Your games
+StaticText [62 541 101 19] 3 games so far.
+Link [279 527 81 19] Import more
+StaticText [279 527 81 19] Import more
+Other [15 584 345 26] Latest game = 2
+StaticText [15 584 113 26] Latest game
+Link [15 616 345 65] Kim Lost with White · Italian Game Review
+Link [15 623 32 21] Kim
+StaticText [15 623 32 21] Kim
+StaticText [15 648 205 20] Lost with White · Italian Game
+StaticText [281 635 55 21] Review
+Other [15 275 345 10] application status
+Other [15 700 2 2] application status
+Image [-120 525 615 284] AdditionalDimmingOverlay
+Other [342 20 30 647] Vertical scroll bar, 2 pages = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [342 20 30 647] Vertical scroll bar, 2 pages = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 0 375 667] CapsuleViewController
+Button [34 585 48 48] Back
+Other [90 585 195 48] CapsuleNavigationBar?isSelected=true&isDistractionControlOverlayUp=false
+Button [94 589 40 40] Page Menu
+TextField [136 599 105 21] Address = ‎192.168.64.14
+Button [254 598 18 22] refresh
+Button [293 585 48 48] More

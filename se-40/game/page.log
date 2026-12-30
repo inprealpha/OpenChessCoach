@@ -1,0 +1,113 @@
+1798627741654 >>> FILM start
+1798627745431 >>> rolling
+1798627746567 popstate #/engine-game ua=false
+1798627746569 hashchange #/engine-game
+1798627746573 hold 
+1798627746626 frame {"at":"#/engine-game","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":409}
+1798627746918 hold-over 
+1798627746919 gap 293ms
+1798627746919 frame {"at":"#/engine-game","h1":"Engine Game","top":58,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":386}
+1798627749807 >>> tap /^Start the Engine Game/
+1798627750984 pointerdown BUTTON|Start the Engine Game @188,519
+1798627751036 pointerup BUTTON|Start the Engine Game @188,519
+1798627751040 click BUTTON|Start the Engine Game @188,519
+1798627751137 gap 141ms
+1798627751218 frame {"at":"#/engine-game","h1":"You play White","top":3,"y":0,"board":"29,44 317","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":591}
+1798627753748 >>> e4
+1798627754140 gap 255ms
+1798627755447 gap 196ms
+1798627755886 pointerdown BUTTON|e2, white pawn @207,302
+1798627755966 pointerup BUTTON|e2, white pawn @207,302
+1798627755968 click BUTTON|e2, white pawn @207,302
+1798627755980 frame {"at":"#/engine-game","h1":"You play White","top":3,"y":0,"board":"29,44 317","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":640}
+1798627756440 gap 180ms
+1798627757753 gap 162ms
+1798627758203 pointerdown BUTTON|e4, empty @207,222
+1798627758266 pointerup BUTTON|e4, empty @207,222
+1798627758269 click BUTTON|e4, empty @207,222
+1798627758307 frame {"at":"#/engine-game","h1":"You play White","top":3,"y":0,"board":"29,44 317","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":553}
+1798627758551 frame {"at":"#/engine-game","h1":"You play White","top":3,"y":0,"board":"29,44 317","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":557}
+1798627758666 frame {"at":"#/engine-game","h1":"You play White","top":3,"y":0,"board":"29,44 317","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":533}
+1798627764087 >>> END start
+1798627764087 >>> FILM blunder
+1798627766605 >>> rolling
+1798627766605 >>> Ba6
+1798627766869 gap 134ms
+1798627768020 gap 148ms
+1798627768472 pointerdown BUTTON|f1, white bishop @247,341
+1798627768535 pointerup BUTTON|f1, white bishop @247,341
+1798627768536 click BUTTON|f1, white bishop @247,341
+1798627768549 frame {"at":"#/engine-game","h1":"You play White","top":3,"y":0,"board":"29,44 317","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":578}
+1798627768960 gap 124ms
+1798627770257 gap 148ms
+1798627770703 pointerdown BUTTON|a6, empty @49,143
+1798627770767 pointerup BUTTON|a6, empty @49,143
+1798627770770 click BUTTON|a6, empty @49,143
+1798627770786 frame {"at":"#/engine-game","h1":"You play White","top":3,"y":0,"board":"29,44 317","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":567}
+1798627771114 frame {"at":"#/engine-game","h1":"You play White","top":3,"y":0,"board":"29,44 317","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":537}
+1798627778698 >>> END blunder
+1798627781157 gap 125ms
+1798627782301 >>> FILM reply
+1798627783116 >>> rolling
+1798627783116 >>> tap Black’s reply
+1798627783385 gap 161ms
+1798627784392 gap 125ms
+1798627784840 pointerdown BUTTON|Black’s reply @58,522
+1798627784903 pointerup BUTTON|Black’s reply @58,522
+1798627784908 click BUTTON|Black’s reply @58,522
+1798627784943 frame {"at":"#/engine-game","h1":"You play White","top":3,"y":0,"board":"49,44 276","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":492}
+1798627784996 frame {"at":"#/engine-game","h1":"You play White","top":3,"y":0,"board":"49,44 276","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":565}
+1798627787606 >>> tap Take the move back
+1798627787857 gap 140ms
+1798627788812 gap 130ms
+1798627789257 pointerdown BUTTON|Take the move back @279,522
+1798627789320 pointerup BUTTON|Take the move back @279,522
+1798627789325 click BUTTON|Take the move back @279,522
+1798627789366 frame {"at":"#/engine-game","h1":"You play White","top":3,"y":0,"board":"29,44 317","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":503}
+1798627793967 >>> END reply
+1798627793967 >>> FILM resign
+1798627796485 >>> rolling
+1798627796486 >>> tap Game options
+1798627796800 gap 196ms
+1798627797790 gap 171ms
+1798627798256 pointerdown path|Game options @353,22
+1798627798334 pointerup path|Game options @353,22
+1798627798337 click path|Game options @353,22
+1798627798344 frame {"at":"#/engine-game","h1":"You play White","top":3,"y":0,"board":"29,44 317","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":623}
+1798627800046 >>> tap Resign
+1798627800395 gap 194ms
+1798627801593 gap 188ms
+1798627802087 pointerdown BUTTON|Resign @271,124
+1798627802151 pointerup BUTTON|Resign @271,124
+1798627802152 click BUTTON|Resign @271,124
+1798627802169 frame {"at":"#/engine-game","h1":"You play White","top":3,"y":0,"board":"29,44 317","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":539}
+1798627803878 >>> tap Yes, resign
+1798627804176 gap 175ms
+1798627805455 gap 216ms
+1798627805986 pointerdown BUTTON|Yes, resign @187,450
+1798627806066 pointerup BUTTON|Yes, resign @187,450
+1798627806075 click BUTTON|Yes, resign @187,450
+1798627806104 frame {"at":"#/engine-game","h1":"You play White","top":3,"y":0,"board":"60,59 255","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":519}
+1798627806166 frame {"at":"#/engine-game","h1":"You play White","top":3,"y":0,"board":"60,59 255","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":541}
+1798627806295 frame {"at":"#/engine-game","h1":"You play White","top":3,"y":0,"board":"60,59 255","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":536}
+1798627811210 >>> END resign
+1798627814286 gap 168ms
+1798627815400 >>> FILM review
+1798627816259 >>> rolling
+1798627816259 >>> tap Review this game
+1798627816573 gap 199ms
+1798627817789 gap 196ms
+1798627818257 pointerdown A|Review this game @85,406
+1798627818318 pointerup A|Review this game @85,406
+1798627818360 click A|Review this game @85,406
+1798627818382 popstate #/review/2?view=score&start=1 ua=false
+1798627818384 hashchange #/review/2?view=score&start=1
+1798627818385 hold 
+1798627818388 frame {"at":"#/review/2?view=score&start=1","h1":"You play White","top":3,"y":0,"board":"60,59 255","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":536}
+1798627818604 hold-over 
+1798627818607 gap 220ms
+1798627818607 frame {"at":"#/review/2?view=score&start=1","h1":"You · Engine (about 1200)","top":4,"y":0,"board":"55,44 266","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":475}
+1798627818711 frame {"at":"#/review/2?view=score&start=1","h1":"You · Engine (about 1200)","top":4,"y":0,"board":"33,44 310","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":535}
+1798627819283 frame {"at":"#/review/2?view=score&start=1","h1":"You · Engine (about 1200)","top":4,"y":0,"board":"33,44 310","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":548}
+1798627828311 >>> END review
+1798627830208 gap 176ms

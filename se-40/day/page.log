@@ -1,0 +1,137 @@
+1798627337954 popstate #/games ua=false
+1798627337956 hashchange #/games
+1798627337958 hold 
+1798627337978 frame {"at":"#/games","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":361}
+1798627338686 hold-over 
+1798627338687 gap 709ms
+1798627338687 frame {"at":"#/games","h1":"Your games","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":11}
+1798627339745 gap 979ms
+1798627339745 frame {"at":"#/games","h1":"Your games","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":470}
+1798627339881 popstate #/ ua=false
+1798627339881 hashchange #/
+1798627339882 hold 
+1798627339893 frame {"at":"#/","h1":"Your games","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":470}
+1798627340071 hold-over 
+1798627340072 gap 179ms
+1798627340073 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":408}
+1798627347344 >>> FILM choose
+1798627347847 >>> rolling
+1798627347848 >>> tap /^Choose your move/
+1798627349146 pointerdown A|Choose your move @257,219
+1798627349183 pointerup A|Choose your move @257,219
+1798627349225 click A|Choose your move @257,219
+1798627349240 popstate #/second-chances?position=r1bq2k1%2Fppp2rpp%2F2n5%2F8%2F1b1Pp3%2FP4N2%2F1P3PPP%2FR1BQ1RK1%20w%20-%20- ua=false
+1798627349241 hashchange #/second-chances?position=r1bq2k1%2Fppp2rpp%2F2n5%2F8%2F1b1Pp3%2FP4N2%2F1P3PPP%2FR1BQ1RK1%20w%20-%20-
+1798627349242 hold 
+1798627349246 frame {"at":"#/second-chances?position=r1bq2k1%2Fppp2","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":408}
+1798627349491 hold-over 
+1798627349496 gap 251ms
+1798627349497 frame {"at":"#/second-chances?position=r1bq2k1%2Fppp2","h1":"Second chances","top":3,"y":0,"board":"51,44 273","pieces":25,"ghost":0,"vv":"375x549+0","conn":"conn online","text":591}
+1798627353910 >>> END choose
+1798627354284 gap 197ms
+1798627354940 >>> FILM wrong
+1798627355711 >>> rolling
+1798627355712 >>> c1g5
+1798627356075 gap 193ms
+1798627357140 gap 139ms
+1798627357610 pointerdown BUTTON|c1, white bishop @137,300
+1798627357685 pointerup BUTTON|c1, white bishop @137,300
+1798627357691 click BUTTON|c1, white bishop @137,300
+1798627357706 frame {"at":"#/second-chances?position=r1bq2k1%2Fppp2","h1":"Second chances","top":3,"y":0,"board":"51,44 273","pieces":25,"ghost":0,"vv":"375x549+0","conn":"conn online","text":654}
+1798627358160 gap 177ms
+1798627359480 gap 181ms
+1798627359969 pointerdown BUTTON|g5, empty @273,164
+1798627360033 pointerup BUTTON|g5, empty @273,164
+1798627360040 click BUTTON|g5, empty @273,164
+1798627360089 frame {"at":"#/second-chances?position=r1bq2k1%2Fppp2","h1":"Second chances","top":3,"y":0,"board":"51,44 273","pieces":25,"ghost":0,"vv":"375x549+0","conn":"conn online","text":600}
+1798627360374 frame {"at":"#/second-chances?position=r1bq2k1%2Fppp2","h1":"Second chances","top":3,"y":0,"board":"51,44 273","pieces":25,"ghost":0,"vv":"375x549+0","conn":"conn online","text":463}
+1798627365922 >>> END wrong
+1798627367777 gap 161ms
+1798627368787 >>> FILM answer
+1798627369293 >>> rolling
+1798627369295 >>> b4e1
+1798627369627 gap 187ms
+1798627371310 pointerdown BUTTON|b4, black bishop @103,198
+1798627371369 pointerup BUTTON|b4, black bishop @103,198
+1798627371373 click BUTTON|b4, black bishop @103,198
+1798627371385 frame {"at":"#/second-chances?position=r1bq2k1%2Fppp2","h1":"Second chances","top":3,"y":0,"board":"51,44 273","pieces":25,"ghost":0,"vv":"375x549+0","conn":"conn online","text":522}
+1798627371911 gap 245ms
+1798627373587 pointerdown BUTTON|e1, empty @205,300
+1798627373650 pointerup BUTTON|e1, empty @205,300
+1798627373653 click BUTTON|e1, empty @205,300
+1798627373695 frame {"at":"#/second-chances?position=r1bq2k1%2Fppp2","h1":"Second chances","top":3,"y":0,"board":"51,44 273","pieces":25,"ghost":0,"vv":"375x549+0","conn":"conn online","text":461}
+1798627374126 frame {"at":"#/second-chances?position=r1bq2k1%2Fppp2","h1":"Second chances","top":3,"y":0,"board":"51,44 273","pieces":25,"ghost":0,"vv":"375x549+0","conn":"conn online","text":566}
+1798627374352 frame {"at":"#/second-chances?position=r1bq2k1%2Fppp2","h1":"Second chances","top":3,"y":0,"board":"51,44 273","pieces":25,"ghost":0,"vv":"375x549+0","conn":"conn online","text":647}
+1798627379542 >>> END answer
+1798627383640 gap 284ms
+1798627384563 >>> FILM again
+1798627387032 >>> rolling
+1798627387033 >>> tap Try again
+1798627387443 gap 150ms
+1798627389212 gap 210ms
+1798627389895 pointerdown BUTTON|Try again @262,519
+1798627389942 pointerup BUTTON|Try again @262,519
+1798627389947 click BUTTON|Try again @262,519
+1798627390076 gap 176ms
+1798627390077 frame {"at":"#/second-chances?position=r1bq2k1%2Fppp2","h1":"Second chances","top":3,"y":0,"board":"51,44 273","pieces":25,"ghost":0,"vv":"375x549+0","conn":"conn online","text":590}
+1798627392142 >>> f3g5
+1798627392416 gap 145ms
+1798627393608 gap 159ms
+1798627394036 pointerdown BUTTON|f3, white knight @239,232
+1798627394101 pointerup BUTTON|f3, white knight @239,232
+1798627394104 click BUTTON|f3, white knight @239,232
+1798627394113 frame {"at":"#/second-chances?position=r1bq2k1%2Fppp2","h1":"Second chances","top":3,"y":0,"board":"51,44 273","pieces":25,"ghost":0,"vv":"375x549+0","conn":"conn online","text":611}
+1798627394541 gap 159ms
+1798627395512 gap 130ms
+1798627395936 pointerdown BUTTON|g5, empty @273,164
+1798627396002 pointerup BUTTON|g5, empty @273,164
+1798627396005 click BUTTON|g5, empty @273,164
+1798627396026 frame {"at":"#/second-chances?position=r1bq2k1%2Fppp2","h1":"Second chances","top":3,"y":0,"board":"51,44 273","pieces":25,"ghost":0,"vv":"375x549+0","conn":"conn online","text":557}
+1798627396725 gap 144ms
+1798627396726 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"51,44 273","pieces":25,"ghost":0,"vv":"375x549+0","conn":"conn online","text":789}
+1798627396815 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"51,44 273","pieces":25,"ghost":0,"vv":"375x549+0","conn":"conn online","text":828}
+1798627402046 >>> END again
+1798627404003 gap 287ms
+1798627404998 >>> FILM next
+1798627405560 >>> rolling
+1798627405565 >>> tap /^(Next position|Next|Finish)$/
+1798627406020 gap 195ms
+1798627407330 gap 171ms
+1798627408047 pointerdown BUTTON|Next position @298,519
+1798627408088 pointerup BUTTON|Next position @298,519
+1798627408100 click BUTTON|Next position @298,519
+1798627408126 hold 
+1798627408360 hold-over 
+1798627408373 gap 164ms
+1798627408374 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"51,44 273","pieces":27,"ghost":0,"vv":"375x549+0","conn":"conn online","text":600}
+1798627413414 >>> END next
+1798627413417 >>> FILM show
+1798627414906 >>> rolling
+1798627416450 gap 1347ms
+1798627418527 gap 235ms
+1798627419873 gap 255ms
+1798627420540 pointerdown BUTTON|a3, white pawn @68,232
+1798627420590 pointerup BUTTON|a3, white pawn @68,232
+1798627420608 click BUTTON|a3, white pawn @68,232
+1798627420639 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"51,44 273","pieces":27,"ghost":0,"vv":"375x549+0","conn":"conn online","text":649}
+1798627421075 gap 151ms
+1798627422387 gap 188ms
+1798627423002 pointerdown BUTTON|b4, black bishop @103,198
+1798627423072 pointerup BUTTON|b4, black bishop @103,198
+1798627423086 click BUTTON|b4, black bishop @103,198
+1798627423151 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"51,44 273","pieces":26,"ghost":0,"vv":"375x549+0","conn":"conn online","text":616}
+1798627423980 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"51,44 273","pieces":26,"ghost":0,"vv":"375x549+0","conn":"conn online","text":792}
+1798627427507 >>> tap /^(Next position|Next|Finish)$/
+1798627427947 gap 191ms
+1798627429469 gap 235ms
+1798627430384 pointerdown BUTTON|Next position @298,519
+1798627430397 pointerup BUTTON|Next position @298,519
+1798627430415 click BUTTON|Next position @298,519
+1798627430438 hold 
+1798627430651 hold-over 
+1798627430653 gap 201ms
+1798627430653 frame {"at":"#/second-chances","h1":"Second chances","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":292}
+1798627435388 >>> END show
+1798627438507 >>> FILM menu
+1798627439073 >>> rolling
+1798627439075 >>> tap Main menu

@@ -1,0 +1,129 @@
+Application [0 0 375 667] Safari
+Other [0 0 375 667] SafariWindow?View=Narrow&BarsKeptMinimized=false&UUID=C3E2863B-0A15-4CF1-83D9-EBD1F5CA7DEF&UsingLoweredBar=true&IsSecure=false&IsTabBarAvailable=false
+Other [0 0 375 667] TabDocument?IsLoadedUsingDesktopUserAgent=false&InReaderMode=false&UUID=6DBD343C-A684-4158-8CE6-29EC0F76C7DB&IsPrivate=false&IsPageLoaded=true&WebViewProcessID=17237
+WebView [0 0 375 667] WebView
+Other [0 20 375 549] Second chances · OpenChessCoach
+Other [0 20 375 10] banner
+Other [361 26 8 18] Connection, application status
+StaticText [369 26 117 17] Desktop connected
+Other [0 20 375 549] main
+Other [0 20 375 44] section header
+Link [28 32 40 20] Main menu
+StaticText [28 32 40 20] Main menu = Menu
+Other [129 23 123 23] Second chances = 1
+StaticText [129 23 123 21] Second chances
+StaticText [142 43 97 16] ikatsca · move 12
+Other [331 20 44 44] More
+StaticText [50 63 1407 18] White: king g1, queen d1, rooks a1 and f1, bishop g5, knight f3, pawns a3, b2, d4, f2, g2 and h2. Black: king g8, queen d8, rooks a8 and f7, bishops b4 and c8, knight c6, pawns a7, b7, c7, e4, g7 and h7. It’s Black’s turn.
+Other [51 64 273 273] Second chance board
+Other [51 64 273 273] White at the bottom
+Other [51 64 273 34] Rank 8
+Switch [51 64 34 34] a8, black rook = 0
+Switch [85 64 35 34] b8, empty = 0
+Switch [119 64 35 34] c8, black bishop = 0
+Switch [153 64 35 34] d8, black queen = 0
+Switch [187 64 35 34] e8, empty = 0
+Switch [221 64 35 34] f8, empty = 0
+Switch [255 64 35 34] g8, black king = 0
+Switch [289 64 35 34] h8, empty = 0
+Other [51 98 273 35] Rank 7
+Switch [51 98 34 35] a7, black pawn = 0
+Switch [85 98 35 35] b7, black pawn = 0
+Switch [119 98 35 35] c7, black pawn = 0
+Switch [153 98 35 35] d7, empty = 0
+Switch [187 98 35 35] e7, empty = 0
+Switch [221 98 35 35] f7, black rook = 0
+Switch [255 98 35 35] g7, black pawn = 0
+Switch [289 98 35 35] h7, black pawn = 0
+Other [51 132 273 35] Rank 6
+Switch [51 132 34 35] a6, empty = 0
+Switch [85 132 35 35] b6, empty = 0
+Switch [119 132 35 35] c6, black knight = 0
+Switch [153 132 35 35] d6, empty = 0
+Switch [187 132 35 35] e6, empty = 0
+Switch [221 132 35 35] f6, empty = 0
+Switch [255 132 35 35] g6, empty = 0
+Switch [289 132 35 35] h6, empty = 0
+Other [51 166 273 35] Rank 5
+Switch [51 166 34 35] a5, empty = 0
+Switch [85 166 35 35] b5, empty = 0
+Switch [119 166 35 35] c5, empty = 0
+Switch [153 166 35 35] d5, empty = 0
+Switch [187 166 35 35] e5, empty = 0
+Switch [221 166 35 35] f5, empty = 0
+Switch [255 166 35 35] g5, white bishop = 0
+Switch [289 166 35 35] h5, empty = 0
+Other [51 200 273 35] Rank 4
+Switch [51 200 34 35] a4, empty = 0
+Switch [85 200 35 35] b4, black bishop = 0
+Switch [119 200 35 35] c4, empty = 0
+Switch [153 200 35 35] d4, white pawn = 0
+Switch [187 200 35 35] e4, black pawn = 0
+Switch [221 200 35 35] f4, empty = 0
+Switch [255 200 35 35] g4, empty = 0
+Switch [289 200 35 35] h4, empty = 0
+Other [51 234 273 35] Rank 3
+Switch [51 234 34 35] a3, white pawn = 0
+Switch [85 234 35 35] b3, empty = 0
+Switch [119 234 35 35] c3, empty = 0
+Switch [153 234 35 35] d3, empty = 0
+Switch [187 234 35 35] e3, empty = 0
+Switch [221 234 35 35] f3, white knight = 0
+Switch [255 234 35 35] g3, empty = 0
+Switch [289 234 35 35] h3, empty = 0
+Other [51 268 273 35] Rank 2
+Switch [51 268 34 35] a2, empty = 0
+Switch [85 268 35 35] b2, white pawn = 0
+Switch [119 268 35 35] c2, empty = 0
+Switch [153 268 35 35] d2, empty = 0
+Switch [187 268 35 35] e2, empty = 0
+Switch [221 268 35 35] f2, white pawn = 0
+Switch [255 268 35 35] g2, white pawn = 0
+Switch [289 268 35 35] h2, white pawn = 0
+Other [51 302 273 35] Rank 1
+Switch [51 302 34 35] a1, white rook = 0
+Switch [85 302 35 35] b1, empty = 0
+Switch [119 302 35 35] c1, empty = 0
+Switch [153 302 35 35] d1, white queen = 0
+Switch [187 302 35 35] e1, empty = 0
+Switch [221 302 35 35] f1, white rook = 0
+Switch [255 302 35 35] g1, white king = 0
+Switch [289 302 35 35] h1, empty = 0
+Other [51 64 273 273] Coach annotations
+Image [165 87 11 86] Arrow d8 to d5 (reply)
+Image [272 166 18 18] Mistake on g5
+Other [187 337 1 1] Arrow colours
+StaticText [209 336 26 14] reply
+Other [51 64 273 10] application status
+StaticText [186 336 199 18] Last move: White bishop to g5.
+Other [0 340 375 173] Second chance, region
+Other [12 340 351 118] application status
+StaticText [12 346 72 28] 12. Bg5
+StaticText [109 350 43 18] Mistake
+StaticText [12 375 222 20] Black has better than Be1: Qd5. = Black has better than Be1: Qd5. 
+StaticText [12 375 304 60] Black plays Qd5, which costs you a move to save the knight on f3. You went from worse to losing.
+StaticText [12 435 220 20] You played this in the game too.
+Other [77 468 287 45] What happens next
+Button [83 468 69 45] Move 12. Bg5
+Button [151 468 46 45] Move 12… Qd5
+Button [196 468 69 45] Move 13. Ne5
+Button [264 468 53 45] Move 13… Nxe5
+Button [316 468 76 45] Move 14. dxe5
+Button [391 468 54 45] Move 14… Qxe5
+Button [444 468 75 45] Move 15. axb4
+Button [518 468 55 45] Move 15… Qxg5
+Button [8 517 140 44] Show me
+Button [155 517 213 44] Try again
+Other [342 20 30 647] Vertical scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [342 20 30 647] Vertical scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 0 375 667] CapsuleViewController
+Button [34 585 48 48] Back
+Other [90 585 195 48] CapsuleNavigationBar?isSelected=true&isDistractionControlOverlayUp=false
+Button [94 589 40 40] Page Menu
+TextField [136 599 105 21] Address = ‎192.168.64.14
+Button [254 598 18 22] refresh
+Button [293 585 48 48] More

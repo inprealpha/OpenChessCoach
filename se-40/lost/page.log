@@ -1,0 +1,161 @@
+1798626938293 >>> FILM summary
+1798626948151 gap 1416ms
+1798626948266 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":360}
+1798626950908 >>> rolling
+1798626953123 popstate #/review/2?view=score&start=1&ply=0 ua=false
+1798626953124 hashchange #/review/2?view=score&start=1&ply=0
+1798626953130 hold 
+1798626953213 gap 127ms
+1798626953214 frame {"at":"#/review/2?view=score&start=1&ply=0","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":360}
+1798626953630 hold-over 
+1798626953631 gap 418ms
+1798626953631 frame {"at":"#/review/2?view=score&start=1&ply=0","h1":"Review","top":60,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":26}
+1798626953921 gap 173ms
+1798626953921 frame {"at":"#/review/2?view=score&start=1&ply=0","h1":"Alex · Sam","top":4,"y":0,"board":"55,44 266","pieces":29,"ghost":0,"vv":"375x549+0","conn":"conn online","text":434}
+1798626955496 gap 164ms
+1798626955496 frame {"at":"#/review/2?view=score&start=1&ply=0","h1":"Game summary","top":11,"y":0,"board":"55,44 266","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":677}
+1798626955619 gap 123ms
+1798626956446 frame {"at":"#/review/2?view=score&start=1&ply=0","h1":"Game summary","top":11,"y":0,"board":"55,44 266","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":732}
+1798626970129 >>> END summary
+1798627063034 gap 93101ms
+1798627067190 gap 4148ms
+1798627068140 gap 959ms
+1798627068947 gap 230ms
+1798627069698 >>> FILM win-it
+1798627076280 >>> rolling
+1798627076286 >>> tap Win it this time
+1798627076707 gap 191ms
+1798627077916 gap 179ms
+1798627078613 pointerdown A|Win it this time @82,444
+1798627078655 pointerup A|Win it this time @82,444
+1798627078674 gap 273ms
+1798627078741 click A|Win it this time @82,444
+1798627078813 popstate #/engine-game?side=white&moves=e2e4+e7e5+d1h5+d8g5+h5g5+b8c6&game=2&against=Sam ua=false
+1798627078818 hashchange #/engine-game?side=white&moves=e2e4+e7e5+d1h5+d8g5+h5g5+b8c6&game=2&against=Sam
+1798627078850 hold 
+1798627078886 gap 212ms
+1798627078886 frame {"at":"#/engine-game?side=white&moves=e2e4+e7e5","h1":"Game summary","top":11,"y":0,"board":"55,44 266","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":732}
+1798627079127 hold-over 
+1798627079163 gap 278ms
+1798627079163 frame {"at":"#/engine-game?side=white&moves=e2e4+e7e5","h1":"Engine Game","top":58,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":407}
+1798627081386 >>> tap Play on
+1798627082641 pointerdown BUTTON|Play on @188,515
+1798627082684 pointerup BUTTON|Play on @188,515
+1798627082686 click BUTTON|Play on @188,515
+1798627082803 gap 147ms
+1798627082876 popstate #/engine-game ua=false
+1798627082876 hashchange #/engine-game
+1798627082891 frame {"at":"#/engine-game","h1":"Engine Game","top":58,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":22}
+1798627082979 frame {"at":"#/engine-game","h1":"You play White","top":3,"y":0,"board":"29,44 317","pieces":31,"ghost":0,"vv":"375x549+0","conn":"conn online","text":583}
+1798627086671 >>> Qg3
+1798627086927 gap 162ms
+1798627087740 gap 151ms
+1798627088125 pointerdown BUTTON|g5, white queen @287,183
+1798627088190 pointerup BUTTON|g5, white queen @287,183
+1798627088196 click BUTTON|g5, white queen @287,183
+1798627088209 frame {"at":"#/engine-game","h1":"You play White","top":3,"y":0,"board":"29,44 317","pieces":31,"ghost":0,"vv":"375x549+0","conn":"conn online","text":681}
+1798627088614 gap 145ms
+1798627089736 gap 187ms
+1798627090120 pointerdown BUTTON|g3, empty @287,262
+1798627090202 pointerup BUTTON|g3, empty @287,262
+1798627090203 click BUTTON|g3, empty @287,262
+1798627090245 frame {"at":"#/engine-game","h1":"You play White","top":3,"y":0,"board":"29,44 317","pieces":31,"ghost":0,"vv":"375x549+0","conn":"conn online","text":547}
+1798627090410 frame {"at":"#/engine-game","h1":"You play White","top":3,"y":0,"board":"29,44 317","pieces":31,"ghost":0,"vv":"375x549+0","conn":"conn online","text":553}
+1798627090466 frame {"at":"#/engine-game","h1":"You play White","top":3,"y":0,"board":"29,44 317","pieces":31,"ghost":0,"vv":"375x549+0","conn":"conn online","text":529}
+1798627096116 >>> END win-it
+1798627099366 >>> FILM resign
+1798627099809 >>> rolling
+1798627099809 >>> tap Game options
+1798627100113 gap 207ms
+1798627100950 gap 128ms
+1798627101428 pointerdown path|Game options @353,22
+1798627103196 >>> tap Resign
+1798627101490 pointerup path|Game options @353,22
+1798627101498 click path|Game options @353,22
+1798627101528 frame {"at":"#/engine-game","h1":"You play White","top":3,"y":0,"board":"29,44 317","pieces":31,"ghost":0,"vv":"375x549+0","conn":"conn online","text":649}
+1798627104275 gap 2748ms
+1798627104531 gap 208ms
+1798627105436 gap 126ms
+1798627105885 pointerdown BUTTON|Resign @271,124
+1798627105951 pointerup BUTTON|Resign @271,124
+1798627105952 click BUTTON|Resign @271,124
+1798627105969 frame {"at":"#/engine-game","h1":"You play White","top":3,"y":0,"board":"29,44 317","pieces":31,"ghost":0,"vv":"375x549+0","conn":"conn online","text":522}
+1798627107652 >>> tap Yes, resign
+1798627107900 gap 134ms
+1798627108785 gap 213ms
+1798627109340 pointerdown BUTTON|Yes, resign @187,450
+1798627109404 pointerup BUTTON|Yes, resign @187,450
+1798627109408 click BUTTON|Yes, resign @187,450
+1798627109472 frame {"at":"#/engine-game","h1":"You play White","top":3,"y":0,"board":"60,59 255","pieces":31,"ghost":0,"vv":"375x549+0","conn":"conn online","text":503}
+1798627109542 frame {"at":"#/engine-game","h1":"You play White","top":3,"y":0,"board":"60,59 255","pieces":31,"ghost":0,"vv":"375x549+0","conn":"conn online","text":525}
+1798627109608 frame {"at":"#/engine-game","h1":"You play White","top":3,"y":0,"board":"60,59 255","pieces":31,"ghost":0,"vv":"375x549+0","conn":"conn online","text":520}
+1798627117377 >>> END resign
+1798627123687 gap 122ms
+1798627124459 >>> FILM again
+1798627125183 >>> rolling
+1798627125184 >>> tap Try to win it again
+1798627126015 gap 121ms
+1798627126361 pointerdown A|Try to win it again @231,406
+1798627126419 pointerup A|Try to win it again @231,406
+1798627126454 click A|Try to win it again @231,406
+1798627126464 popstate #/engine-game?side=white&moves=e2e4+e7e5+d1h5+d8g5+h5g5+b8c6&game=2&against=Sam ua=false
+1798627126464 hashchange #/engine-game?side=white&moves=e2e4+e7e5+d1h5+d8g5+h5g5+b8c6&game=2&against=Sam
+1798627130043 gap 3592ms
+1798627130047 frame {"at":"#/engine-game?side=white&moves=e2e4+e7e5","h1":"Engine Game","top":58,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":407}
+1798627131102 >>> END again
+1798627131102 >>> FILM mate
+1798627131628 >>> rolling
+1798627145474 frame {"at":"#/engine-game?side=white&moves=e2e4+e7e5","h1":"Engine Game","top":58,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":381}
+1798627146855 popstate #/engine-game?side=white&moves=e2e4+e7e5+d1h5+b8c6+f1c4+g8f6&against=Sam&game=2 ua=false
+1798627146856 hashchange #/engine-game?side=white&moves=e2e4+e7e5+d1h5+b8c6+f1c4+g8f6&against=Sam&game=2
+1798627147078 gap 296ms
+1798627147079 frame {"at":"#/engine-game?side=white&moves=e2e4+e7e5","h1":"Engine Game","top":58,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":382}
+1798627163677 gap 581ms
+1798627163680 frame {"at":"#/engine-game?side=white&moves=e2e4+e7e5","y":0,"ghost":0,"vv":"375x549+0"}
+1798627163918 pageshow #/engine-game?side=white&moves=e2e4+e7e5+d1h5+b8c6+f1c4+g8f6&against=Sam&game=2
+1798627164939 >>> tap Play on
+1798627164005 gap 327ms
+1798627164005 frame {"at":"#/engine-game?side=white&moves=e2e4+e7e5","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn starting","text":28}
+1798627164178 gap 173ms
+1798627165679 frame {"at":"#/engine-game?side=white&moves=e2e4+e7e5","h1":"Engine Game","top":58,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":22}
+1798627165759 frame {"at":"#/engine-game?side=white&moves=e2e4+e7e5","h1":"Engine Game","top":58,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":408}
+1798627168250 pointerdown BUTTON|Play on @188,515
+1798627168301 pointerup BUTTON|Play on @188,515
+1798627168307 click BUTTON|Play on @188,515
+1798627168447 popstate #/engine-game ua=false
+1798627168448 hashchange #/engine-game
+1798627168478 frame {"at":"#/engine-game","h1":"Engine Game","top":58,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":22}
+1798627168608 frame {"at":"#/engine-game","h1":"You play White","top":3,"y":0,"board":"29,44 317","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":593}
+1798627171670 >>> Qxf7
+1798627172190 gap 323ms
+1798627174629 gap 367ms
+1798627175415 pointerdown BUTTON|h5, white queen @326,183
+1798627175473 pointerup BUTTON|h5, white queen @326,183
+1798627175488 click BUTTON|h5, white queen @326,183
+1798627175526 frame {"at":"#/engine-game","h1":"You play White","top":3,"y":0,"board":"29,44 317","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":687}
+1798627176009 gap 191ms
+1798627177602 gap 176ms
+1798627178139 pointerdown BUTTON|f7, black pawn @247,104
+1798627178201 pointerup BUTTON|f7, black pawn @247,104
+1798627178204 click BUTTON|f7, black pawn @247,104
+1798627178268 frame {"at":"#/engine-game","h1":"You play White","top":3,"y":0,"board":"29,44 317","pieces":31,"ghost":0,"vv":"375x549+0","conn":"conn online","text":570}
+1798627181850 gap 3582ms
+1798627181852 frame {"at":"#/engine-game","h1":"You play White","top":3,"y":0,"board":"60,59 255","pieces":31,"ghost":0,"vv":"375x549+0","conn":"conn online","text":552}
+1798627182117 gap 267ms
+1798627186036 >>> END mate
+1798627195146 gap 287ms
+1798627196663 >>> FILM another
+1798627198560 >>> rolling
+1798627198562 >>> tap Win another that got away
+1798627200737 gap 156ms
+1798627201930 gap 155ms
+1798627202415 pointerdown A|Win another that got away @259,406
+1798627202472 pointerup A|Win another that got away @259,406
+1798627202507 click A|Win another that got away @259,406
+1798627202567 popstate #/engine-game?side=white&moves=e2e4+e7e5+g1f3+b8c6+f1c4+d8g5+f3g5+d7d6&game=3&against=Kim ua=false
+1798627202571 hashchange #/engine-game?side=white&moves=e2e4+e7e5+g1f3+b8c6+f1c4+d8g5+f3g5+d7d6&game=3&against=Kim
+1798627202632 gap 143ms
+1798627202632 frame {"at":"#/engine-game?side=white&moves=e2e4+e7e5","h1":"Engine Game","top":58,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":22}
+1798627202747 frame {"at":"#/engine-game?side=white&moves=e2e4+e7e5","h1":"Engine Game","top":58,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":407}
+1798627207796 >>> END another
+1798627213071 gap 155ms

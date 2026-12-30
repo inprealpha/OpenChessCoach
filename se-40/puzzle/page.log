@@ -1,0 +1,63 @@
+1798627492544 >>> FILM open
+1798627495989 >>> rolling
+1798627498570 popstate #/puzzles ua=false
+1798627498572 hashchange #/puzzles
+1798627498576 hold 
+1798627498677 gap 138ms
+1798627498677 frame {"at":"#/puzzles","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":361}
+1798627499100 hold-over 
+1798627499101 gap 424ms
+1798627499101 frame {"at":"#/puzzles","h1":"Puzzles","top":13,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":32}
+1798627500123 frame {"at":"#/puzzles","h1":"Puzzles","top":13,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":76}
+1798627500154 frame {"at":"#/puzzles","h1":"Puzzles","top":5,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":87}
+1798627500221 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"49,88 277","pieces":23,"ghost":0,"vv":"375x549+0","conn":"conn online","text":450}
+1798627500742 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"49,88 277","pieces":22,"ghost":0,"vv":"375x549+0","conn":"conn online","text":477}
+1798627506821 >>> END open
+1798627506827 >>> FILM hint
+1798627506956 gap 3071ms
+1798627510906 >>> rolling
+1798627510938 >>> tap Hint
+1798627511402 gap 153ms
+1798627512796 gap 179ms
+1798627513437 pointerdown BUTTON|Hint @188,519
+1798627513452 pointerup BUTTON|Hint @188,519
+1798627513462 click BUTTON|Hint @188,519
+1798627513550 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"49,88 277","pieces":22,"ghost":0,"vv":"375x549+0","conn":"conn online","text":543}
+1798627515687 >>> tap Show the solution
+1798627516034 gap 185ms
+1798627517450 gap 184ms
+1798627517976 pointerdown BUTTON|Show the solution @188,519
+1798627518040 pointerup BUTTON|Show the solution @188,519
+1798627518071 click BUTTON|Show the solution @188,519
+1798627518147 gap 129ms
+1798627518147 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"49,88 277","pieces":21,"ghost":0,"vv":"375x549+0","conn":"conn online","text":531}
+1798627518542 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"49,88 277","pieces":20,"ghost":0,"vv":"375x549+0","conn":"conn online","text":516}
+1798627518937 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"49,88 277","pieces":19,"ghost":0,"vv":"375x549+0","conn":"conn online","text":520}
+1798627519348 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"49,88 277","pieces":19,"ghost":0,"vv":"375x549+0","conn":"conn online","text":501}
+1798627519738 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"49,88 277","pieces":18,"ghost":0,"vv":"375x549+0","conn":"conn online","text":520}
+1798627520158 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"49,88 277","pieces":18,"ghost":0,"vv":"375x549+0","conn":"conn online","text":526}
+1798627520188 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"49,88 277","pieces":18,"ghost":0,"vv":"375x549+0","conn":"conn online","text":545}
+1798627525762 >>> END hint
+1798627527367 gap 124ms
+1798627528454 >>> FILM next
+1798627529057 >>> rolling
+1798627529059 >>> tap /^Next/
+1798627529567 gap 338ms
+1798627530924 gap 208ms
+1798627531415 pointerdown path|Next move @196,519
+1798627531474 pointerup path|Next move @196,519
+1798627531485 click path|Next move @196,519
+1798627534661 >>> tap Hint
+1798627535044 gap 212ms
+1798627536543 gap 243ms
+1798627538019 gap 182ms
+1798627539457 gap 138ms
+1798627541466 gap 199ms
+1798627543129 gap 147ms
+1798627544670 gap 136ms
+1798627546196 gap 155ms
+1798627547758 gap 174ms
+1798627549514 gap 194ms
+1798627551400 gap 218ms
+1798627553249 gap 184ms
+1798627555217 gap 168ms

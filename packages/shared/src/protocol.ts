@@ -84,7 +84,7 @@ export interface NewGames {
   /** The newest few. `moments`: how many positions are worth another try, null until the desktop has looked through the game. */
   games: (GameSummary & { moments: number | null })[];
   /** The newest of them that the Player lost and hasn't tried again yet, unless `won` is there. No `chance`: the desktop is still looking for their first mistake in it. */
-  lost: { opponent: string; chance: SecondChance | null; resigned?: Resigned } | null;
+  lost: { id: number; opponent: string; chance: SecondChance | null; resigned?: Resigned } | null;
   /** The newest of them, when the Player won it, with its last position, until its Review is made. */
   won?: Pick<GameSummary, 'id' | 'opponent' | 'playerSide'> & { fen: string };
 }
@@ -234,7 +234,9 @@ export interface SecondChances {
   /** Positions ready to come back now, and new ones not yet tried. */
   due: number;
   fresh: number;
-  /** New positions tried today; past the day's share only `more` offers another. */
+  /** How many of those are for today; then only `more` offers another. */
+  left: number;
+  /** New positions tried today. */
   newToday: number;
   /** Today's first tries, and which of them were at positions the Player had tried on an earlier day: those may be remembered. */
   today: Tally & { again: Tally };

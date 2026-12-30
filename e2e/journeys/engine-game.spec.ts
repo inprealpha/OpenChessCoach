@@ -1523,8 +1523,8 @@ test.describe('Live Coaching', () => {
     await paired.setViewportSize({ width: 320, height: 568 });
     await paired.getByRole('button', { name: 'Carry on' }).click();
     await paired.getByRole('button', { name: 'Read all' }).click();
-    await paired.getByRole('button', { name: 'Close' }).click();
-    await expect(paired.getByRole('button', { name: 'Close' })).toHaveCount(0);
+    await paired.getByRole('button', { name: 'Done' }).click();
+    await expect(paired.getByRole('button', { name: 'Done' })).toHaveCount(0);
   });
 
   test('a Blunder that only misses a chance lets the game go on; one that leaves a piece hanging again stops it', async ({ paired, app }) => {

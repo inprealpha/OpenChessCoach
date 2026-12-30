@@ -46,7 +46,7 @@
 
   // The desktop owns which models each choice sets; this screen only names them and what they use.
   const QUALITY_TEXT: Record<CoachQuality, { name: string; usage: string; description: string }> = {
-    thrifty: { name: 'Thrifty', usage: 'Low usage', description: 'Haiku for everything. Shorter, simpler explanations, and fewer in Lessons.' },
+    thrifty: { name: 'Thrifty', usage: 'Low usage', description: 'Sonnet answers your questions. Haiku writes the rest: shorter, less in Lessons, and it misses the real reason more often.' },
     balanced: { name: 'Balanced', usage: 'Medium', description: 'Sonnet for Reviews, Why Questions and Lessons.' },
     best: { name: 'Best (recommended)', usage: 'Highest', description: 'Opus for Reviews, Why Questions and Lessons. Sonnet checks its Reviews.' },
   };

@@ -266,16 +266,17 @@ describe('the Coach port', () => {
   it('runs each job on the model of the Coach quality chosen in Settings', async () => {
     const app = await instance();
     const c = await client(app);
-    await c.request('settings.update', { quality: 'balanced' });
     const ask = whyAsk();
     await c.request('coach.ask', ask);
     await c.request('settings.update', { quality: 'thrifty' });
     await c.request('coach.ask', ask);
+    await c.request('coach.ask', { ...ask, job: 'try' });
     expect(rows<{ job: string; model: string }>(app, 'SELECT job, model FROM coach_calls ORDER BY id')).toEqual([
+      { job: 'why', model: 'opus' },
       { job: 'why', model: 'sonnet' },
-      { job: 'why', model: 'haiku' },
+      { job: 'try', model: 'haiku' },
     ]);
-    expect(app.coach.models).toEqual(['sonnet', 'haiku']);
+    expect(app.coach.models).toEqual(['opus', 'sonnet', 'haiku']);
   });
 
   it('reports a usage limit and an unavailable Coach in plain language', async () => {

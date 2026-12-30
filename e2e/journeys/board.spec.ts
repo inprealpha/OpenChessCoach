@@ -1331,8 +1331,8 @@ test('a line the Player asks about is checked first, and a tap plays it out on t
   await coachIdle(paired);
   const [asked] = await app.rows<{ question: string }>('coach_questions');
   expect(JSON.parse(asked?.question ?? '{}')).toEqual({ line: ['Nf3', 'Nc6'], move: 'Bb5' });
-  // The line starts where the question was asked, before Qh5, and ends with the Engine's reply.
-  await paired.getByRole('button', { name: /^2\. Nf3 Nc6 3\. Bb5 \S+$/ }).click();
+  // The line starts where the question was asked, before Qh5, and ends where the answer does, which names no reply.
+  await paired.getByRole('button', { name: '2. Nf3 Nc6 3. Bb5', exact: true }).click();
   await expect(square(paired, 'b5')).toHaveAccessibleName(/white bishop/);
   await expect(square(paired, 'c6')).toHaveAccessibleName(/black/);
   await expect(square(paired, 'h5')).toHaveAccessibleName(/empty/);

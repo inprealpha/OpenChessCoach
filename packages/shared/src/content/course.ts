@@ -2,7 +2,7 @@
 // Lesson the app suggests next. Nothing is locked; the suggestion only orders what to do first.
 import { SIDE_NAMES, type Side } from '../chess.ts';
 import type { LessonProgress, PlayerLevel } from '../protocol.ts';
-import type { HowItWasBroughtHome } from '../lone-king.ts';
+import type { HardToBringHome } from '../lone-king.ts';
 import type { CourseLevel, LessonKind, Track } from './lessons.ts';
 
 /** One Lesson in `data/lessons/index.json`, which lists them in the course's suggested order. */
@@ -37,8 +37,8 @@ export interface PlayedOpening {
 export interface KnownPlayer {
   rating?: number;
   openings?: readonly PlayedOpening[];
-  /** Lessons on mating a lone king and on stalemate, where the Player's last game that came to it shows they need it, the newest first. */
-  mates?: readonly Required<HowItWasBroughtHome>[];
+  /** Lessons on mating a lone king and on stalemate that one of the Player's last games shows they need, the newest first. */
+  mates?: readonly HardToBringHome[];
 }
 
 /**
@@ -152,7 +152,7 @@ export function suggestNext(
 /** Why a Lesson that their own games ask for comes next. An opening's move is still theirs to find. */
 export function yoursSays({ id, side }: Pick<CatalogueItem, 'id' | 'side'>, { openings, mates }: KnownPlayer): string | undefined {
   const mate = mates?.find((m) => m.lessonId === id);
-  if (mate) return `From your last game that came to this: ${mate.trouble[0]!.toLowerCase()}${mate.trouble.slice(1)}`;
+  if (mate) return `From one of your games: ${mate.trouble[0]!.toLowerCase()}${mate.trouble.slice(1)}`;
   const opening = openings?.find((o) => o.lessonId === id);
   return opening && playedSays(opening, side);
 }

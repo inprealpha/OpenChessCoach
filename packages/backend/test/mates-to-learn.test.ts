@@ -15,10 +15,11 @@ async function matesOf(...games: (readonly [moves: string, result: string])[]) {
   return (await (await client(app)).request('lessons.progress', {})).mates;
 }
 
-it('asks for the Lesson after a stalemate, until a later game brings the mate home', async () => {
+it('asks for the Lesson after a stalemate, also when a later game went well', async () => {
   const wanted = [{ lessonId: 'queen-mate', trouble: 'You had a queen against a lone king, and it ended in stalemate, a draw.' }];
   expect(await matesOf(STALEMATE)).toEqual(wanted);
   expect(await matesOf(MATE, STALEMATE)).toEqual(wanted);
-  expect(await matesOf(STALEMATE, MATE)).toEqual([]);
+  expect(await matesOf(STALEMATE, MATE)).toEqual(wanted);
+  expect(await matesOf(MATE)).toEqual([]);
   expect(await matesOf()).toEqual([]);
 });

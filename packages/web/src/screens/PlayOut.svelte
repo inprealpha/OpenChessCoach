@@ -7,6 +7,7 @@
   import Board from '../components/Board.svelte';
   import BoardBar from '../components/BoardBar.svelte';
   import { loadLesson } from '../lib/content.ts';
+  import { leaveAMove } from '../lib/ending.ts';
   import { loadContent } from '../lib/load-content.svelte.ts';
   import { analyse, bestMove, engineStatus } from '../lib/engine/engine.svelte.ts';
   import { Line } from '../lib/game.svelte.ts';
@@ -24,6 +25,7 @@
   let message = $state('');
   let thinking = $state(false);
   let flipped = $state(false);
+  let panel = $state<HTMLElement>();
   let hintArrow = $state<{ from: string; to: string; brush: 'green' } | null>(null);
   const line = new Line();
 
@@ -53,7 +55,7 @@
     if (!playOut) return;
     line.reset(playOut.fen);
     status = 'playing';
-    message = playOut.goal === 'mate' ? `Checkmate the ${otherSide(playOut.side)} king.` : 'Promote your pawn.';
+    message = task(playOut);
     hintArrow = null;
     if (turnOf(playOut.fen) !== playOut.side) await engineMove();
   }
@@ -67,19 +69,31 @@
     if (playOut.goal === 'promote' && last && last.uci.length === 5 && turnOf(last.fenBefore) === playOut.side) return finish('won', `${last.san}: your pawn has promoted. Well played!`);
     // Before the draw: taking the last pawn also leaves too little to mate, and the pawn is the reason.
     const pawns = piecesOf(line.fen).filter((p) => p.role === 'pawn' && p.color === playOut.side);
-    if (playOut.goal === 'promote' && pawns.length === 0) return finish('lost', 'Your pawn is gone, so it can no longer promote. Try again.');
+    if (playOut.goal === 'promote' && pawns.length === 0) return finish('lost', 'Your pawn is gone, so it can no longer promote.');
     const drawn: Record<string, string> = {
-      stalemate: 'Stalemate: the game is drawn. Try again.',
-      insufficient: 'Neither side has enough pieces left to give checkmate, so the game is drawn. Try again.',
-      repetition: 'The same position came up three times: the game is drawn. Try again.',
+      stalemate: `Stalemate: the game is drawn. ${leaveAMove(otherSide(playOut.side))}`,
+      insufficient: 'Neither side has enough pieces left to give checkmate, so the game is drawn.',
+      repetition: 'The same position came up three times: the game is drawn.',
     };
-    if (outcome) return finish('lost', drawn[outcome.reason] ?? 'The game is drawn. Try again.');
+    if (outcome) return finish('lost', drawn[outcome.reason] ?? 'The game is drawn.');
     return false;
   }
+
+  /** The Player's last move, and the Engine's answer to it: a slip near the end doesn't cost the whole way there. */
+  function takeBack(): void {
+    if (!playOut) return;
+    line.takeBack(turnOf(line.fen) === playOut.side ? 2 : 1);
+    status = 'playing';
+    message = task(playOut);
+  }
+
+  const task = ({ goal, side }: PlayOut): string => (goal === 'mate' ? `Checkmate the ${otherSide(side)} king.` : 'Promote your pawn.');
 
   function finish(result: 'won' | 'lost', text: string): true {
     status = result;
     message = text;
+    // Read further down on a phone, the ideas hid it, and only the button changed.
+    panel?.scrollTo({ top: 0 });
     return true;
   }
 
@@ -137,10 +151,12 @@
         />
       </div>
       <section class="side panel" aria-label="Play it out">
-        <div class="panel-body">
+        <div class="panel-body" bind:this={panel}>
           <h2>{playOut.title}</h2>
-          <p>You play {SIDE_NAMES[playOut.side]} against the Engine at full strength.</p>
           <p role="status" class:won={status === 'won'}>{message}</p>
+          <!-- "Try it now" under a finished game leads here past the Lesson. Without its ideas a simulated beginner went round in circles as in the game. -->
+          <ul aria-label="How it’s done">{#each lesson.parts as part, i (i)}<li>{part.keyIdea}</li>{/each}</ul>
+          <p class="muted">You play {SIDE_NAMES[playOut.side]} against the Engine at full strength.</p>
           <p class="muted" aria-live="polite">{!thinking ? `${playerMoves} ${playerMoves === 1 ? 'move' : 'moves'} played` : engineStatus.error ? 'Engine unavailable' : engineStatus.ready ? 'The Engine is thinking…' : 'Loading the Engine…'}</p>
           <p><a href={`#/lesson/${lesson.id}`}>Back to the Lesson</a></p>
         </div>
@@ -148,8 +164,10 @@
           {#if status === 'playing'}
             <!-- The Engine's choice for the Player's own side, not its reply. -->
             <button type="button" onclick={hint} disabled={!playerToMove}>Show the best move</button>
+          {:else if status === 'lost'}
+            <button type="button" class="primary" onclick={takeBack}>Take the move back</button>
           {/if}
-          <button type="button" class={status === 'playing' ? '' : 'primary'} onclick={restart} disabled={thinking}>Start again</button>
+          <button type="button" class={status === 'won' ? 'primary' : ''} onclick={restart} disabled={thinking}>Start again</button>
         </div>
       </section>
     </div>
@@ -159,6 +177,7 @@
 <style>
   h2 { margin: 0; font-size: var(--type-lead); font-weight: var(--weight-heavy); letter-spacing: var(--space-tightest); line-height: 1.12; }
   p { margin: 0; line-height: 1.36; }
+  ul { display: grid; gap: 8px; margin: 0; padding-left: 1.1em; line-height: 1.36; }
   a { display: inline-flex; align-items: center; min-height: var(--tap); }
   .won { font-weight: var(--weight-bold); }
   .action-bar { border-top: 1px solid var(--line); }

@@ -17,6 +17,8 @@ it('says what a sound move does, and that the Lesson is after another', () => {
   expect(afterOtherMove(mistake('8/4k3/8/3Q4/4K3/8/8/8 w - - 11 65', 'e4e5', 0), [], {})).toBe('Ke5 is a sound move. This Lesson is after another one here.');
   // The Lesson plays Rd6; this one mates as fast.
   expect(afterOtherMove({ ...mistake('4k3/8/5K2/3R4/8/8/8/8 w - - 11 90', 'd5d1', 0), playedScore: { mate: 2 } }, [], {})).toBe('Rd1 forces checkmate. This Lesson shows another way.');
+  const mate = { uci: 'b5b7', san: 'Qb7#', score: { mate: 1 }, pv: ['b5b7'] };
+  expect(afterOtherMove({ ...mistake('k7/8/2K5/1Q6/8/8/8/8 w - - 31 76', 'b5a5', 0), playedScore: { mate: 2 }, candidates: [mate] }, [], {})).toContain('It is a sound move, but you can give checkmate at once.');
 });
 
 it('says what a poor move allows, and never names the move that was better', () => {
@@ -34,7 +36,7 @@ it('says what a poor move allows, and never names the move that was better', () 
   const king = { ...mistake('8/8/8/8/8/6kp/P7/6K1 w - - 1 58', 'g1h1', -900), winLoss: 0.5 };
   expect(afterOtherMove(king, ['g3f2', 'a2a4', 'h3h2'], {})).toBe('Black’s best reply is 58… Kf2. White went from worse to losing.');
   // A stalemate has no reply.
-  expect(afterOtherMove({ ...mistake('k7/8/1K6/8/8/8/2Q5/8 w - - 0 1', 'c2c7', 0), grade: 'Blunder', winLoss: 0.5, playedScore: { cp: 0 } }, [], {})).toBe('Qc7 is stalemate: Black has no legal move, so the game is a draw. White went from winning to level.');
+  expect(afterOtherMove({ ...mistake('k7/8/1K6/8/8/8/2Q5/8 w - - 0 1', 'c2c7', 0), grade: 'Blunder', winLoss: 0.5, playedScore: { cp: 0 } }, [], {})).toBe('Qc7 is stalemate: Black has no legal move, so the game is a draw. Before a move that isn’t check, make sure Black still has a move. White went from winning to level.');
 });
 
 it('sends a Player who names the Lesson’s move in their own words back to play it', () => {

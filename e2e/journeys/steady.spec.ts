@@ -114,6 +114,21 @@ test.describe('on a phone', { tag: '@browsers' }, () => {
     }
   });
 
+  test('the form for a game from a position stays in sight until its board is there', async ({ paired, app }) => {
+    await paired.goto(`${app.url}/#/engine-game?${new URLSearchParams({ side: 'white', moves: 'e2e4 e7e5 d1h5 b8c6' }).toString()}`);
+    const start = paired.getByRole('button', { name: 'Play on' });
+    await expect(start).toBeVisible();
+    // The browser holds its picture of the old screen while the body is busy (lib/in-one.ts).
+    await paired.evaluate(() => {
+      const waited: string[] = [];
+      Object.assign(window, { waited });
+      new MutationObserver(() => { if (!document.body.ariaBusy && document.querySelector('main')!.textContent.includes('Loading…')) waited.push('Loading…'); }).observe(document.querySelector('main')!, { subtree: true, childList: true });
+    });
+    await start.tap();
+    await expect(paired.getByRole('group', { name: 'Engine Game board' })).toBeVisible();
+    expect(await paired.evaluate(() => (window as unknown as { waited: string[] }).waited)).toEqual([]);
+  });
+
   test('a new board has its pieces from its first frame', async ({ paired, app }) => {
     await paired.goto(`${app.url}/#/lessons`);
     await expect(paired.getByRole('heading', { level: 1, name: 'Lessons' })).toBeVisible();

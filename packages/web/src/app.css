@@ -153,6 +153,9 @@ button:disabled, button[aria-disabled='true'] { opacity: 0.5; cursor: not-allowe
 .soon:has(+ .late) { animation: appear 0s 0.5s reverse both; }
 button:has(> .soon) { position: relative; }
 button > .soon + .late { position: absolute; }
+/* A button in a sentence and the comma after it (lib/with-stop.ts). */
+.with-stop { white-space: nowrap; }
+.with-stop > button { white-space: normal; }
 /* What opens in place says so with one sign everywhere: a small arrow after its words, turned over while open. */
 summary { list-style: none; cursor: pointer; }
 summary::-webkit-details-marker { display: none; }
@@ -381,7 +384,8 @@ html.page-scrolls .board-screen:has(> .board-layout) > .board-layout { container
 html.page-scrolls .board-screen .board-col { --board-max: min(var(--board-cap), calc(var(--usable-height) - 1rem)); }
 html.page-scrolls .board-screen .board-layout > .side.panel { overflow: visible; }
 html.page-scrolls .board-screen .side.panel > .panel-body { flex: none; overflow-y: visible; mask-image: none; }
-html.page-scrolls .board-screen .action-bar { position: sticky; bottom: 0; z-index: 4; }
+/* The dock itself (AskDock.svelte), as nothing sticks beyond the box it is in. */
+html.page-scrolls .board-screen :is(.action-bar, .dock:not(.open)) { position: sticky; bottom: 0; z-index: 4; }
 /* The action bar at the foot of a board screen, where a thumb rests: at most one filled button, on the
    right, and the others beside it, as in the Review. */
 .action-bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px var(--panel-pad, 0.75rem) 8px; background: var(--bg); }

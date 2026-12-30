@@ -12,6 +12,8 @@ class KeptWork {
   /** What stood here last, for the menu until the desktop says: a line that comes later moves the rows below it from under the finger. */
   private last = choiceOf<PlayTopic | ''>('work', TOPICS, '');
   readonly shown = $derived(this.now ?? (this.now === undefined && this.last ? { topic: this.last, changed: undefined } : null));
+  /** How often the Player has said yes or no. What was asked before that comes too late to say what they work on. */
+  private said = 0;
   /** Second chances asks once while the app is open: somebody who doesn't answer isn't asked at every position. */
   asked = false;
 
@@ -20,13 +22,17 @@ class KeptWork {
     $effect(() => {
       void api.changes;
       void api.playerPicture;
-      if (api.state === 'online') void api.request('play.work', {}).then((w) => this.set(w), () => (this.now ??= null));
+      if (api.state !== 'online') return;
+      const { said } = this;
+      void api.request('play.work', {}).then((w) => { if (said === this.said) this.set(w); }, () => (this.now ??= null));
     });
   }
 
   /** In place of the one before it; null drops it. */
   async keep(topic: PlayTopic | null): Promise<void> {
-    this.set(await api.request('play.keepWork', { topic }));
+    const said = ++this.said;
+    const work = await api.request('play.keepWork', { topic });
+    if (said === this.said) this.set(work);
   }
 
   private set(work: WorkSoFar | null): void {

@@ -20,3 +20,17 @@ export function lostReview(app: AppFixture): string {
   const { id } = app.app.db.prepare("SELECT id FROM games WHERE player_side = 'white' AND white = 'Us' ORDER BY played_at DESC, id DESC").get() as { id: number };
   return `${app.url}/#/review/${id}?view=score&start=1&ply=0`;
 }
+
+/** Imports lost games in which White was winning, against Sam and then Kim, and waits until the app offers to win them after all. Gives their numbers. */
+export async function gotAway(app: AppFixture, count: 1 | 2 = 1): Promise<number[]> {
+  const desktop = await CoachClient.connect(app.url, app.token);
+  const ids: number[] = [];
+  for (const [black, moves] of [['Sam', '1. e4 e5 2. Qh5 Qg5 3. Qxg5 Nc6 4. Qxg7 Bxg7'], ['Kim', '1. e4 e5 2. Nf3 Nc6 3. Bc4 Qg5 4. Nxg5 d6 5. Qg4 Bxg4']].slice(0, count)) {
+    const { game } = await desktop.request('games.importPgn', { pgn: `[White "Alex"]\n[Black "${black}"]\n\n${moves} 0-1`, playerSide: 'white' });
+    await desktop.request('chances.next', { gameId: game.id });
+    ids.push(game.id);
+  }
+  await expect.poll(async () => (await desktop.request('play.letGo', {})).all, { timeout: 30_000 }).toBe(count);
+  await desktop.close();
+  return ids;
+}

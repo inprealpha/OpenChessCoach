@@ -86,7 +86,7 @@
   let { from, asked }: { from?: PlayOnFrom | undefined; /** The Player's own opening that the form begins with. */ asked?: { name: string; side: Side } | undefined } = $props();
   /** They came here to play somebody they know. */
   const askWho = untrack(() => router.route.query.somebody === '1');
-  /** They pressed "Win a game that got away" somewhere else: it takes them to that game, not to a page with the same words on it. */
+  /** They pressed "Win a game that got away" somewhere else: it takes them to that game, not to a page with the same words on it. Nor does that page show while the desktop is asked. */
   const winNext = untrack(() => router.route.query['got-away'] === '1');
 
   const slot = currentSlot();
@@ -179,7 +179,7 @@
       if (l) gotAway = l;
       if (o) openings = o;
       if (w) winners = w;
-      filled = Boolean(o && w) || api.state === 'offline';
+      filled = Boolean(o && w && l && !winNext) || api.state === 'offline';
     }, () => undefined);
   });
   $effect(() => {
@@ -657,6 +657,8 @@
     coach.fold();
     awaitingChoice = true;
     if (wasAway) void statusInView();
+    // The question alone, so that the board it is answered on stays in view with it.
+    else void showWords(() => status()?.querySelector<HTMLElement>('.turn') ?? undefined);
     askedAt = performance.now();
     const offer = game.offer;
     coming = coachs;
@@ -1197,7 +1199,7 @@
       {/snippet}
     </Mast>
   {/if}
-  {#if !loaded}
+  {#if !loaded || (winNext && !from && !filled)}
     <p class="muted">Loading…</p>
   {:else if !game}
     <form class="setup" class:goes-on={Boolean(from)} onsubmit={startGame} aria-label="New Engine Game" bind:this={setupForm}>
@@ -1371,6 +1373,9 @@
                   <p>This game differs from the one on your desktop.</p>
                 {:else if saved}
                   <a class="button" class:secondary={worstToTry !== null} href={`#/review/${saved.id}?view=score&start=1`}>Review this game</a>
+                {:else}
+                  <!-- Its room, or the other button would move, and the moves below once the two take two lines. -->
+                  <button type="button" class="room" disabled aria-hidden="true">Review this game</button>
                 {/if}
                 <!-- Played on from a game of their own, the way on is what that game teaches. A new game starts from the main menu. -->
                 {#if game.from?.letGo && toWin}
@@ -1566,6 +1571,7 @@
      so the card is no taller than when it is saved. */
   .end-actions:has(.queued) { flex-wrap: nowrap; }
   .end-actions > :is(button, .button) { flex: none; white-space: nowrap; padding-inline: 1.1rem; }
+  .room { visibility: hidden; }
   .queued { flex: 1 1 auto; min-width: 0; font-size: var(--type-14); line-height: 1.3; }
   /* The bar at the panel's top while the board is away from the game's latest position. */
   .away-bar {
@@ -1614,6 +1620,8 @@
     .engine-game .ended ~ :global(.strip) { flex: none; }
     .game-status.ended, .game-status.ended > .live { gap: 0.35rem; }
     .game-status.ended .end-actions { margin-top: 0.2rem; }
+    /* “Review this game” and “Win another that got away” side by side on the smallest iPhone: on two lines, the card scrolls. */
+    .end-actions > :is(button, .button) { padding-inline: 0.75rem; }
   }
   @media (min-height: 740px) and (max-width: 820px) and (max-aspect-ratio: 1/2) {
     .engine-game .board-layout > .side.opening { --panel-pad: 1.25rem; }

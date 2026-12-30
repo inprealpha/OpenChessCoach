@@ -23,6 +23,7 @@
   import AskDock from '../components/AskDock.svelte';
   import CoachPanel from '../components/CoachPanel.svelte';
   import MoveRow from '../components/MoveRow.svelte';
+  import PlanStepDone from '../components/PlanStepDone.svelte';
   import Icon from '../score/Icon.svelte';
   import Mast from '../components/Mast.svelte';
   import VariationBar from '../components/VariationBar.svelte';
@@ -38,6 +39,7 @@
   import { arrivedByChoosing, markChosen } from '../lib/puzzle-choice.ts';
   import { chanceLink } from '../lib/starts.ts';
   import { enoughSaid, missedIdeas, nextFrom, puzzleSet, puzzleSets, SAFE_MOVES } from '../lib/puzzle-sets.ts';
+  import { keptPlan } from '../lib/plan.svelte.ts';
   import { profile } from '../lib/profile.svelte.ts';
   import { store } from '../lib/storage.ts';
   import { keepSoFar, offerAgain, savePuzzleProgress, soFar, syncPuzzleProgress } from '../lib/puzzle-progress.ts';
@@ -349,6 +351,8 @@
     void showWords(() => verdict);
     const attempt = { puzzleId: puzzle.id, opening: puzzle.lessonId, solved: found && mistakes === 0 && !helped, mistakes };
     ({ done, missed } = await savePuzzleProgress(attempt));
+    await syncPuzzleProgress();
+    await keptPlan.look();
   }
 
   /** A nudge towards the move to find, from the Puzzle's own line. Pressed again for the same move, it shows the solution. */
@@ -543,6 +547,7 @@
                 {/if}
               </div>
               <p role="status" aria-live="polite" class="reason" class:muted={coachs.waiting}>{coachs.waiting ? LOOKING : coachs.words ?? reason}</p>
+              {#if finished}<PlanStepDone goesOn />{/if}
             </div>
           </section>
           {#if finished && !narrow.on}<div class="talk"><CoachPanel thread={coach} standalone /></div>{/if}

@@ -1,7 +1,15 @@
 // Feature map: the plan the Player asks the Coach for, and keeps on the main menu one step at a time.
 import { CoachClient } from '../../packages/backend/src/client.ts';
-import { expect, play, test } from '../fixtures/app.ts';
+import { readFileSync } from 'node:fs';
+import type { NewPosition } from '../../packages/backend/src/new-positions.ts';
+import { legalMoves } from '@chess-coach/shared/chess';
+import { decisions, type LessonData } from '../../packages/shared/src/content/lessons.ts';
+import { expect, fenOf, play, test } from '../fixtures/app.ts';
 import { playedGames } from '../fixtures/played-games.ts';
+import { tryMove } from '../fixtures/second-chances.ts';
+
+const newPositions = (JSON.parse(readFileSync(new URL('../../data/new-positions.json', import.meta.url), 'utf8')) as { positions: NewPosition[] }).positions;
+test.use({ appOptions: { newPositions } });
 
 const STEPS = ['Safe moves', 'Lesson: Pins', 'Game: somebody of your level'];
 
@@ -39,13 +47,42 @@ for (const width of [1280, 390, 320]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     await first.click();
     await expect(page.getByRole('heading', { name: 'Safe moves' })).toBeVisible();
-    // The next evening.
+    // To have looked is not to have done it.
     await page.goto(app.url);
-    await (await next(2, 'Lesson: Pins')).click();
-    await expect(page).toHaveURL(/#\/lesson/);
+    await (await next(1, 'Safe moves')).click();
+    const none = page.getByRole('button', { name: 'None of them' });
+    await expect(none.or(page.getByText(/^What would you play/))).toBeVisible();
+    if (await none.isVisible()) await none.click();
+    else await tryMove(page, legalMoves(await fenOf(page))[0]!);
+    await expect.poll(() => app.app.db.prepare('SELECT COUNT(*) AS n FROM chance_tries').get()).toEqual({ n: 1 });
+    // Practice has no end of its own, so it says when it has counted for the plan.
+    const saysDone = page.getByText('Step 1 of your plan is done. Go on for as long as you like.');
+    const showMe = page.getByRole('button', { name: 'Show me' });
+    await expect(saysDone.or(showMe)).toBeVisible();
+    if (await showMe.isVisible()) await showMe.click();
+    await expect(saysDone).toBeVisible();
+    // One step is enough for an evening: the card is what it always was, and the plan waits below it.
     await page.goto(app.url);
-    await (await next(3, 'Game: somebody of your level')).click();
-    await expect(page).toHaveURL(/#\/engine-game/);
+    const waits = page.getByRole('link', { name: 'Lesson: Pins Next in your plan: step 2 of 3' });
+    await expect(waits).toBeVisible();
+    await expect(card).toHaveCount(0);
+    await expect(page.getByRole('region', { name: 'Second chance' })).toBeVisible();
+    // The next evening. They don't want a Lesson.
+    app.clock.advance(24 * 3_600_000);
+    await page.goto('about:blank');
+    await page.goto(app.url);
+    await next(2, 'Lesson: Pins');
+    await card.getByRole('link', { name: 'Step 2 of 3' }).click();
+    await expect(plan.getByRole('listitem').first()).toHaveText(/, done$/);
+    await plan.getByRole('button', { name: 'Skip this step' }).click();
+    await expect(plan.getByRole('listitem').nth(1)).toHaveText(/^Lesson: Pins, *skipped$/);
+    await expect(plan.getByRole('link', { name: 'Next: Game: somebody of your level' })).toBeVisible();
+    // A game against somebody on another site is one too.
+    await page.goto(app.url);
+    await next(3, 'Game: somebody of your level');
+    app.clock.advance(3_600_000);
+    app.app.db.prepare("INSERT INTO games (kind, source, source_id, pgn, start_fen, moves, white, black, player_side, result, opening, played_at, date_known, imported_at) SELECT kind, 'lichess', 'played-since', pgn, start_fen, moves || ' a1a1', white, black, player_side, result, opening, ?1, 1, ?1 FROM games WHERE source NOT IN ('sample', 'engine') ORDER BY played_at DESC LIMIT 1").run(app.clock.now().toISOString());
+    await page.goto('about:blank');
     await page.goto(app.url);
 
     await page.getByRole('link', { name: /^Your plan is done/ }).click();
@@ -58,6 +95,27 @@ for (const width of [1280, 390, 320]) {
     await expect(page.getByText('Your plan')).toHaveCount(0);
   });
 }
+
+test('a Lesson of the plan is continued from the menu, and its end leads back there, not to another Lesson', { tag: '@browsers' }, async ({ paired: page, app }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  const lesson = JSON.parse(readFileSync(new URL('../../data/lessons/skewers.json', import.meta.url), 'utf8')) as LessonData;
+  const steps = decisions(lesson);
+  const c = await CoachClient.connect(app.url, app.token);
+  await c.request('play.keepPlan', { names: [`Lesson: ${lesson.name}`, 'Safe moves'] });
+  await c.request('lessons.update', { lessonId: lesson.id, step: steps.length - 1, completed: false });
+  await c.close();
+  await page.goto(app.url);
+  const card = page.getByRole('region', { name: 'Your plan' });
+  await expect(card.getByRole('link', { name: `Step 1 of 2 · ${steps.length - 1} of ${steps.length} decisions` })).toBeInViewport({ ratio: 1 });
+  await card.getByRole('link', { name: 'Continue the Lesson' }).click();
+  await page.getByRole('button', { name: 'Resume the Lesson' }).click();
+  await play(page, steps.at(-1)!.node.main, `${lesson.name} Lesson board`);
+  await page.getByRole('button', { name: /^Continue/ }).click();
+  await expect(page.getByRole('region', { name: 'Lesson complete' })).toContainText('Step 1 of your plan is done. Next time: Safe moves.');
+  await expect(page.getByRole('link', { name: /next Lesson/i })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Main menu' }).last().click();
+  await expect(page.getByRole('link', { name: 'Safe moves Next in your plan: step 2 of 2' })).toBeVisible();
+});
 
 test('a game in progress comes first, and the plan waits in a line below it', async ({ paired: page, app }) => {
   await page.setViewportSize({ width: 390, height: 664 });
@@ -72,10 +130,29 @@ test('a game in progress comes first, and the plan waits in a line below it', as
   await expect(page.getByRole('region', { name: 'Your plan' })).toHaveCount(0);
   // Nothing else on the menu says what is next.
   await expect(page.getByText(/^Next:/)).toHaveCount(0);
-  await page.getByRole('link', { name: 'Safe moves Your plan, step 1 of 3' }).click();
+  await page.getByRole('link', { name: 'Safe moves Next in your plan: step 1 of 3' }).click();
   await expect(page.getByRole('heading', { name: 'Safe moves' })).toBeVisible();
   await page.goto(app.url);
-  await expect(page.getByRole('link', { name: 'Lesson: Pins Your plan, step 2 of 3' })).toBeVisible();
   await page.getByRole('link', { name: 'All steps' }).click();
   await expect(page.getByRole('heading', { name: 'Your plan' })).toBeVisible();
+});
+
+test('whoever agrees to work on something can have a plan for it with one press', { tag: '@browsers' }, async ({ paired: page, app }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await playedGames(app);
+  await page.goto(`${app.url}/#/profile`);
+  const region = page.getByRole('region', { name: 'How you play' });
+  await expect(region.getByRole('button', { name: 'Yes, work on it' })).toBeVisible({ timeout: 60_000 });
+  await expect(region.getByRole('link', { name: 'Make me a plan for it' })).toHaveCount(0);
+  await region.getByRole('button', { name: 'Yes, work on it' }).click();
+  app.coach.script({ kind: 'reply', reply: { text: 'It begins with your own mistakes.', plan: STEPS } });
+  await region.getByRole('link', { name: 'Make me a plan for it' }).click();
+  await expect(region.getByText('Make me a plan for the next days.')).toBeVisible();
+  await region.getByRole('button', { name: 'Keep this plan' }).click();
+  await expect(region.getByRole('link', { name: 'Make me a plan for it' })).toHaveCount(0);
+  const asked = app.coach.briefs.length;
+  // It isn't asked again by a reload.
+  await page.reload();
+  await expect(region.getByRole('heading', { name: 'Your plan' })).toBeVisible();
+  expect(app.coach.briefs.length).toBe(asked);
 });

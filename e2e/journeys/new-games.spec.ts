@@ -2,6 +2,7 @@
 // there on the main menu, without a tap (#192).
 import { setTimeout as wait } from 'node:timers/promises';
 import type { Page } from '@playwright/test';
+import { CoachClient } from '../../packages/backend/src/client.ts';
 import { updateProfile } from '../../packages/backend/src/profile.ts';
 import { engineGate, expect, fenOf, resign, test, type AppFixture } from '../fixtures/app.ts';
 import { answerTo, tryMove } from '../fixtures/second-chances.ts';
@@ -624,6 +625,29 @@ test('after an evening with a loss and then a win, the win leads the menu, and o
   await expect(page.getByRole('link', { name: /rival_2/ })).toBeVisible();
   await card.getByRole('link', { name: 'Choose your move' }).click();
   await expect(page.getByText('marta_k · move 4')).toBeVisible();
+});
+
+test('one game a day comes before the plan they keep: once a position is tried, the plan’s step leads', async ({ page, app }) => {
+  site.games = [GAMES[1]!];
+  site.takes = 500;
+  link(app);
+  const c = await CoachClient.connect(app.url, app.token);
+  await c.request('play.keepPlan', { names: ['Lesson: Pins', 'Lesson: Skewers'] });
+  await c.close();
+  await open(page, app);
+  const plan = page.getByRole('region', { name: 'Your plan' });
+  await expect(plan).toContainText('Lesson: Pins');
+  site.games.push({ ...GAMES[0]!, at: NOW - HOUR });
+  await (await leaveFor20Minutes(page, app))('visible');
+  await expect(page.getByText('You lost to marta_k')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('link', { name: 'Lesson: Pins Next in your plan: step 1 of 2' })).toBeVisible();
+  await page.getByRole('link', { name: 'Choose your move' }).click();
+  await expect(page.getByText(/^(What would you play|Find a better move) for White/)).toBeVisible();
+  await tryMove(page, 'g1f3');
+  await expect.poll(() => app.app.db.prepare('SELECT COUNT(*) AS n FROM chance_tries').get()).toEqual({ n: 1 });
+  await page.goto(app.url);
+  await expect(plan).toContainText('Lesson: Pins');
+  await expect(plan.getByRole('link', { name: 'Begin' })).toBeVisible();
 });
 
 test('a game just won leads the menu, and its Review says what won it', async ({ page, app }) => {

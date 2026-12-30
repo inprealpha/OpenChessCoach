@@ -15,10 +15,8 @@ const DAY_STARTS = 4;
 export const RETURN_DAYS = [1, 3, 10] as const;
 /** Asked on this many days, a position makes room for one the Player hasn't seen, found or not. */
 export const ASKED_AT_MOST = 3;
-/** About ten minutes of positions. */
-export const ENOUGH = 8;
-/** New positions offered a day before the Player asks for more. */
-export const NEW_PER_DAY = 5;
+/** A day's practice, new positions and returned ones together: about eight minutes. What returns piles up, so a day that ended only when none was left never ended. */
+export const PER_DAY = 5;
 /** Players at this rating almost never find a sound move here: a lesson for a stronger player. */
 export const MIN_REACH = 0.1;
 /** The first, quick look keeps any move that gives up this much for a proper search: it kept 368 of 412 Mistakes and Blunders. */
@@ -282,7 +280,7 @@ export const DANGER = 0.35;
  * After the day's first, one new position in this many is one the Player held, so none says there is a
  * mistake to find. With a day's share this long, some days have none: four mistakes don't give the fifth away.
  */
-const HELD_EVERY = NEW_PER_DAY;
+const HELD_EVERY = PER_DAY;
 
 /**
  * New positions: the best one from the newest game that has a mistake, which is what a Player who has just
@@ -306,9 +304,9 @@ function mix<T extends Waiting>(best: readonly T[], now: number): T[] {
     asked.set(next.game, times(next) + 1);
     out.push(next);
   }
-  const share = out.slice(0, NEW_PER_DAY);
+  const share = out.slice(0, PER_DAY);
   const inGame = new Map(share.map((e) => [e.game, share.filter((x) => x.game === e.game).sort((a, b) => a.ply - b.ply)]));
-  return [...share.map((e) => inGame.get(e.game)!.shift()!), ...out.slice(NEW_PER_DAY)];
+  return [...share.map((e) => inGame.get(e.game)!.shift()!), ...out.slice(PER_DAY)];
 }
 
 /** First tries, and how many of them were sound. */
@@ -324,6 +322,8 @@ export interface Today<T> {
   due: number;
   /** New positions still to try. With `inOrder` exactly those that will be asked, in that order. */
   fresh: T[];
+  /** How many of all these are for today. */
+  left: number;
   newToday: number;
   today: Tally & { again: Tally };
   backIn: number | null;
@@ -339,8 +339,8 @@ export function planOf(e: Waiting, now: number): Schedule {
 }
 
 /**
- * The next position: the one left after a wrong move, then in turns a new one until the day's share is
- * done (or on, with `more`) and one that has come back. With all that came back first, a Player who stops after
+ * The next position: the one left after a wrong move, then in turns a new one and one that has come back, until
+ * the day's practice is done (or on, with `more`). With all that came back first, a Player who stops after
  * ten minutes met nothing new from the second week on.
  * `asked` comes first while it is still to be tried, also where another position of its game would give it away: it was on the menu's board.
  * With `inOrder`, new ones have no daily share and keep their order: most Players try one or two of a lost game, so what decided it can't wait behind a lesser one that its lines give away.
@@ -369,15 +369,17 @@ export function chooseToday<T extends Waiting>(all: readonly T[], now: number, {
   // Left after a wrong move: still the Player's to put right, today.
   const open = all.find((e) => isOpen(e.tries, now));
   const back = inOrder ? undefined : due[0];
-  const unseen = inOrder || more || newToday < NEW_PER_DAY ? fresh[0] : undefined;
+  const unseen = fresh[0];
+  const left = Math.max(0, PER_DAY - today.length);
   const next = (asked === undefined ? undefined : [...due, ...waits].find((e) => e.position === asked)) ?? open
     // The Player's new ones start, for the newest game.
-    ?? (unseen && (!back || newToday <= today.length - newToday) ? unseen : back);
+    ?? (!left && !more && !inOrder ? undefined : unseen && (!back || newToday <= today.length - newToday) ? unseen : back);
   const waiting = all.flatMap((e) => (dueAt(e) !== null && dueAt(e)! > now ? [dueAt(e)!] : []));
   return {
     next,
     due: due.length + (open ? 1 : 0),
     fresh,
+    left: Math.min(left, due.length + (open ? 1 : 0) + fresh.length),
     newToday,
     today: { ...tally(today), again: tally(today.filter((t) => t.again)) },
     backIn: waiting.length ? daysUntil(Math.min(...waiting), now) : null,
@@ -390,7 +392,7 @@ export function freshFor<T extends Waiting>(known: readonly T[], now: number, da
   for (let day = 0; day < days; day++) {
     const left = known.filter((e) => !out.includes(e));
     const { fresh, newToday } = chooseToday(day ? left.filter((e) => !e.tries.length) : left, now + day * 86_400_000);
-    out.push(...fresh.slice(0, Math.max(0, NEW_PER_DAY - newToday)));
+    out.push(...fresh.slice(0, Math.max(0, PER_DAY - newToday)));
   }
   return out;
 }

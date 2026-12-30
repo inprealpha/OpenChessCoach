@@ -780,9 +780,9 @@
       <p role="status">{#if today}{today} Your desktop is looking through more of your games.{:else}Your desktop is looking through your games for positions worth another try: {found.scan.done} of {found.scan.total} done. This doesn’t use the Coach.{/if}</p>
       <progress max={found.scan.total} value={found.scan.done}></progress>
       {@render ways()}
-    {:else if found.fresh}
-      <p>{today} That’s enough new positions for today. {whenBack(found.backIn, 'The next one you have tried')}</p>
-      <div class="button-row"><button type="button" onclick={askMore}>Keep going</button><a class="button secondary" href="#/">Main menu</a></div>
+    {:else if found.fresh || found.due}
+      <p>{today} That’s enough for today.</p>
+      <div class="button-row"><button type="button" class="secondary" onclick={askMore}>Keep going</button><a class="button" href="#/">Main menu</a></div>
     {:else}
       <p>{today} {found.backIn !== null ? `Nothing left for today. ${whenBack(found.backIn, 'The next one')}` : 'No Mistakes or Blunders are waiting in your last games. New ones appear as you play.'}</p>
       {@render ways()}

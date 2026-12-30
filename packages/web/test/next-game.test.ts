@@ -10,8 +10,7 @@ const newest = (date: string | null, source: 'lichess' | 'engine' | 'pgn' | 'sam
 
 /** The day's positions are done, `tried` of them. */
 const again = { tried: 0, found: 0 };
-const done = (tried: number) => ({ chance: null, newToday: 0, today: { tried, found: 0, again } });
-const waiting = {} as SecondChance;
+const done = (tried: number) => ({ chance: null, today: { tried, found: 0, again } });
 
 describe('a game after the day’s second chances', () => {
   it('is offered when positions were tried today and no game was played', () => {
@@ -20,12 +19,8 @@ describe('a game after the day’s second chances', () => {
     expect(offersGame(done(0), newest(at(25, 20)), undefined, now)).toBe(false);
   });
 
-  it('is offered with positions still waiting, once the day’s five new ones or eight in all were tried', () => {
-    const after = (newToday: number, tried: number) => offersGame({ chance: waiting, newToday, today: { tried, found: 0, again } }, newest(at(25, 20)), undefined, now);
-    expect(after(4, 7)).toBe(false);
-    expect(after(5, 5)).toBe(true);
-    expect(after(2, 8)).toBe(true);
-    expect(offersGame({ chance: waiting, newToday: 5, today: { tried: 5, found: 0, again } }, newest(at(26, 9)), undefined, now)).toBe(false);
+  it('waits while there is another position for today', () => {
+    expect(offersGame({ chance: {} as SecondChance, today: { tried: 3, found: 0, again } }, newest(at(25, 20)), undefined, now)).toBe(false);
   });
 
   it('isn’t once the Player has played today, in the app or elsewhere', () => {

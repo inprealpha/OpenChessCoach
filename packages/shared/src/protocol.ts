@@ -234,7 +234,9 @@ export interface SecondChances {
   /** Positions ready to come back now, and new ones not yet tried. */
   due: number;
   fresh: number;
-  /** New positions tried today; past the day's share only `more` offers another. */
+  /** How many of those are for today; then only `more` offers another. */
+  left: number;
+  /** New positions tried today. */
   newToday: number;
   /** Today's first tries, and which of them were at positions the Player had tried on an earlier day: those may be remembered. */
   today: Tally & { again: Tally };

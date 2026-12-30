@@ -9,7 +9,7 @@ import { isBadGrade } from '@chess-coach/shared/grader';
 import { isDecided, momentOf, pickKeyMoments } from '@chess-coach/shared/key-moments';
 import { headerDate, sideOf } from '@chess-coach/shared/pgn';
 import type { GameDetail, KeptChance, KeptChances, NewGames, Review } from '@chess-coach/shared/protocol';
-import { NEW_PER_DAY, suspects, worth } from '@chess-coach/shared/second-chance';
+import { PER_DAY, suspects, worth } from '@chess-coach/shared/second-chance';
 import { repliesTo } from '@chess-coach/shared/second-chance-why';
 import { fetchGamesSince, type SiteGame } from '@chess-coach/shared/sites';
 import { api } from './api.svelte.ts';
@@ -143,7 +143,7 @@ export async function chancesHere(): Promise<{ positions: KeptChance[]; sure: bo
   const { game, mistakes, sure } = here;
   return {
     sure,
-    positions: mistakes.slice(0, NEW_PER_DAY).map((m) => ({
+    positions: mistakes.slice(0, PER_DAY).map((m) => ({
       chance: {
         position: positionKey(m.fenBefore), gameId: game.id, ply: m.ply, playerSide: game.playerSide, startFen: game.startFen, moves: game.moves.slice(0, m.ply - 1),
         opponent: game.opponent, opening: game.opening, games: 1, tried: 0, asksReply: true,
@@ -160,7 +160,7 @@ export async function newHere(tried: readonly string[]): Promise<NewGames> {
   if (!here || here.time < Date.now() - DAY) return none;
   const { pgn: _pgn, moves: _moves, startFen: _startFen, ...game } = here.game;
   const positions = (await chancesHere())!.positions.filter((p) => !tried.includes(p.chance.position));
-  const begun = positions.length < Math.min(NEW_PER_DAY, here.mistakes.length);
+  const begun = positions.length < Math.min(PER_DAY, here.mistakes.length);
   const lost = game.result === (game.playerSide === 'white' ? '0-1' : '1-0') && !begun && (positions.length || !here.sure);
   return {
     count: 1,

@@ -1079,7 +1079,7 @@ for (const width of [1280, 390, 320]) {
 }
 
 for (const width of [1280, 390]) {
-  test(`at ${width}px, one that came back follows a new position, and the menu names no large number`, async ({ paired: page, app }) => {
+  test(`at ${width}px, one that came back follows a new position, and after five the day is done, however many wait`, async ({ paired: page, app }) => {
     await page.setViewportSize({ width, height: width === 1280 ? 800 : 664 });
     // Once the game is looked through: until then its positions are written anew.
     await twoToTry(app);
@@ -1096,16 +1096,27 @@ for (const width of [1280, 390]) {
     await page.reload();
     const card = page.getByRole('region', { name: 'Second chance' });
     await expect(card).toContainText('White to play');
-    await expect(card).not.toContainText('today');
+    await expect(card).toContainText('5 to try today');
     await card.getByRole('link', { name: 'Choose your move' }).click();
     await expect(page.getByText(/^From your game against/)).toBeVisible();
 
     tried.run(positionKey(await fenOf(page)), new Date(now).toISOString());
     await page.goto(`${app.url}/#/`);
-    // With ten left, the day's count is back.
-    await expect(card).toContainText('10 to try today');
+    await expect(card).toContainText('4 to try today');
     await card.getByRole('link', { name: 'Choose your move' }).click();
     await expect(page.getByText('You have tried this one before.')).toBeVisible();
+
+    for (let i = 0; i < 4; i++) tried.run(`made up ${i}`, new Date(now + i).toISOString());
+    await page.goto(`${app.url}/#/second-chances`);
+    await page.reload();
+    await expect(page.getByText('That’s enough for today.')).toBeVisible();
+    await page.getByRole('link', { name: 'Main menu', exact: true }).click();
+    const row = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Second chances', exact: true }) });
+    await expect(page.getByRole('link', { name: 'Choose your move' })).toHaveCount(0);
+    await expect(row).toContainText('There are more, if you like.');
+    await row.getByRole('link').click();
+    await page.getByRole('button', { name: 'Keep going' }).click();
+    await expect(board(page)).toHaveAccessibleName('Second chance board');
   });
 }
 
@@ -1699,29 +1710,5 @@ for (const width of [1280, 390, 320]) {
     await expect(page.getByRole('region', { name: 'Your next Lesson' })).toBeVisible();
     await expect(card).toHaveCount(0);
     await expect(row('Play a game')).toBeVisible();
-  });
-}
-
-for (const [due, more] of [[3, '3'], [30, 'Plenty']] as const) {
-  test(`with ${due} positions still waiting after the day’s new ones, the menu offers a game first and leaves them in their row`, async ({ paired: page, app }) => {
-    await expect.poll(async () => (await app.rows('game_scans')).length).toBe(1);
-    // As if five new positions had been tried today.
-    await page.routeWebSocket(/\/ws\b/, (ws) => {
-      const desktop = ws.connectToServer();
-      desktop.onMessage((message) => {
-        const m = JSON.parse(String(message));
-        const day = m.data?.today && 'newToday' in m.data ? m.data : undefined;
-        if (day) Object.assign(day, { newToday: 5, due, today: { tried: 5, found: 4, again: { tried: 0, found: 0 } } });
-        ws.send(JSON.stringify(m));
-      });
-    });
-    await page.goto(`${app.url}/#/`);
-    await page.reload();
-    await expect(page.getByRole('region', { name: 'Your next game' })).toContainText('Done for today');
-    await expect(page.getByRole('link', { name: 'Choose your move' })).toHaveCount(0);
-    const row = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Second chances', exact: true }) });
-    await expect(row).toContainText(`${more} more, if you like.`);
-    await row.getByRole('link').click();
-    await expect(board(page)).toHaveAccessibleName('Second chance board');
   });
 }

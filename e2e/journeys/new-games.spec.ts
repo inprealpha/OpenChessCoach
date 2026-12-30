@@ -149,6 +149,10 @@ test('a game just lost leads the menu, one tap from the move that cost most, als
   await expect(page.getByRole('link', { name: 'Choose your move' })).toBeVisible();
   // Nothing to press until it was known what to offer.
   expect(await page.evaluate(() => (window as unknown as { offered: string[] }).offered)).toEqual(['You lost to marta_k']);
+  // The lost game stands there once, and the older mistakes come after it.
+  const menu = page.getByRole('navigation', { name: 'Main menu' });
+  await expect(menu.getByText('marta_k')).toHaveCount(1);
+  await expect(menu.getByRole('link', { name: /^Second chances/ })).toContainText(/This one( and [1-4] more)?, then done for today\./);
   await page.getByRole('link', { name: 'Choose your move' }).click();
   await expect(page).toHaveURL(/#\/second-chances\?game=\d+&position=/);
   await expect(page.getByText('marta_k · move 4')).toBeVisible();
@@ -249,7 +253,7 @@ test.describe('a fresh install', () => {
     await page.clock.fastForward('00:21');
     await expect(lesson).toBeVisible();
     // A position found after that is on its row. The card stays under the Player's finger.
-    await expect(page.getByRole('navigation', { name: 'Main menu' }).getByRole('link', { name: /^Second chances/ })).toContainText(/[1-9] of your mistakes to try today/, { timeout: 30_000 });
+    await expect(page.getByRole('navigation', { name: 'Main menu' }).getByRole('link', { name: /^Second chances/ })).toContainText(/[1-5] of your mistakes, then done for today/, { timeout: 30_000 });
     await expect(lesson).toBeVisible();
     // It leads the next time the menu opens.
     await page.goto(`${app.url}/#/settings`);
@@ -285,12 +289,12 @@ test('once the menu’s card offers a game it stays, also when one played today 
   await expect.poll(async () => (await app.rows('game_scans')).length).toBe(1);
   link(app);
   site.games = [{ ...LATER, at: Date.now() }];
-  // As if the day's five new positions had been tried.
+  // As if the day's five positions had been tried.
   await page.routeWebSocket(/\/ws\b/, (ws) => {
     const desktop = ws.connectToServer();
     desktop.onMessage((message) => {
       const m = JSON.parse(String(message));
-      if (m.data?.today && 'newToday' in m.data) Object.assign(m.data, { newToday: 5, today: { tried: 5, found: 4, again: { tried: 0, found: 0 } } });
+      if (m.data?.today && 'newToday' in m.data) Object.assign(m.data, { chance: null, left: 0, today: { tried: 5, found: 4, again: { tried: 0, found: 0 } } });
       ws.send(JSON.stringify(m));
     });
   });
@@ -302,19 +306,19 @@ test('once the menu’s card offers a game it stays, also when one played today 
   // The next time the menu opens, the day has its game.
   await page.goto(`${app.url}/#/settings`);
   await page.goto(`${app.url}/#/`);
-  await expect(page.getByRole('region', { name: 'Second chance' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Your next Lesson' })).toBeVisible();
   await expect(card).toHaveCount(0);
 });
 
 test('the menu gives the day’s number once enough games were looked through for it to stay', async ({ page, app }) => {
   await open(page, app);
   await expect.poll(async () => (await app.rows('game_scans')).length).toBe(1);
-  let fresh = 4;
+  let left = 4;
   await page.routeWebSocket(/\/ws\b/, (ws) => {
     const desktop = ws.connectToServer();
     desktop.onMessage((message) => {
       const m = JSON.parse(String(message));
-      if (m.data?.today && 'newToday' in m.data) Object.assign(m.data, { fresh, scan: { done: 2, total: 40, running: true, failed: 0 } });
+      if (m.data?.today && 'newToday' in m.data) Object.assign(m.data, { left, scan: { done: 2, total: 40, running: true, failed: 0 } });
       ws.send(JSON.stringify(m));
     });
   });
@@ -322,7 +326,7 @@ test('the menu gives the day’s number once enough games were looked through fo
   const card = page.getByRole('region', { name: 'Second chance' });
   await expect(card).toContainText('to play');
   await expect(card).not.toContainText('to try');
-  fresh = 5;
+  left = 5;
   await expect(card).toContainText('5 to try today', { timeout: 10_000 });
 });
 

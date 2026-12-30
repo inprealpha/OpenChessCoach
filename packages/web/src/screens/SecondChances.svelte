@@ -9,6 +9,7 @@
   import { onDestroy } from 'svelte';
   import { moveLabel, moveNumberOf, otherSide, playLine, SIDE_NAMES } from '@chess-coach/shared/chess';
   import { goWrongElsewhere, goWrongWhereHeld } from '@chess-coach/shared/how-common';
+  import { moveAskedAbout } from '@chess-coach/shared/coach/moves-named';
   import { withoutLines } from '@chess-coach/shared/kept-back';
   import type { AnsweredMove, Look, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
   import type { PlayTopic } from '@chess-coach/shared/traits';
@@ -115,6 +116,8 @@
   /** The Player's own moves once the position is over. */
   const variation = new Variation();
   const coach = new CoachThread();
+  /** The moves of the game, those after the position too, once it is over. */
+  let wholeMoves: Promise<string[]> | undefined;
 
   const root = $derived(chance?.moves.length ?? 0);
   const side = $derived(chance?.playerSide ?? 'white');
@@ -495,6 +498,8 @@
         return;
       }
       status = 'over';
+      // Fetched before anybody can ask about it: a question that waits for it looks as if nobody heard.
+      wholeMoves = elsewhere || lesson ? undefined : api.request('games.get', { gameId: asked.gameId }).then((g) => g.moves, () => asked.moves);
       toldHere = [...(gameId ? toldHere : []), root + 1];
       // Back from the game's story leads on, not to this one again.
       if (first && !gameId) history.replaceState(history.state, '', '#/second-chances');
@@ -567,12 +572,29 @@
     };
     if (variation.active) return { ...variation.question(line.moves), ...about };
     if (judged) return { fen: rootFen, recentMoves: line.moves.slice(0, root).map((m) => m.san), moveUci: judged.move.uci, judged: marked.includes(judged.move.uci) ? 'a mistake' : 'no mistake', ...about, label: `Why ${judged.move.san}?` };
-    if (last && line.cursor > root) return { fen: last.fenBefore, recentMoves: line.moves.slice(0, line.cursor - 1).map((m) => m.san), moveUci: last.uci, ...about, ...(whyWorks && last.fenBefore === answer?.move?.fenBefore && last.uci === answer.move.uci ? { shown: whyWorks } : {}), label: `Why ${last.san}?` };
+    if (last && line.cursor !== root) return { fen: last.fenBefore, recentMoves: line.moves.slice(0, line.cursor - 1).map((m) => m.san), moveUci: last.uci, ...about, ...(whyWorks && last.fenBefore === answer?.move?.fenBefore && last.uci === answer.move.uci ? { shown: whyWorks } : {}), label: `Why ${last.san}?` };
     return { fen: line.fen, recentMoves: line.sansUntilCursor(), ...about, label: 'What are the options in this position?' };
+  }
+
+  /** Asked "What should I play instead at move 10?" beside move 23, the Coach couldn't check it: the board goes to the move of the game that they name. */
+  async function toMoveNamed(question: string): Promise<boolean> {
+    if (!chance || !solution || elsewhere || lesson || variation.active || !/\d/.test(question)) return false;
+    const asked = chance;
+    const moves = await wholeMoves;
+    if (chance !== asked || !moves) return false;
+    const at = moveAskedAbout(playLine(asked.startFen, moves), question, side);
+    // The move they had to find another for has its answers beside it: see `why`.
+    if (at === undefined || at === root) return false;
+    show(at < root ? [] : moves.slice(root), at + 1 - root);
+    return true;
   }
 
   async function why(question: string): Promise<void> {
     if (!chance) return;
+    if (await toMoveNamed(question)) {
+      explained = fen;
+      return void (await coach.why(whyAbout(), question));
+    }
     // The answer is about the move that the question names, or the one they explain: it is on the board with the answer.
     const lines: readonly (readonly [{ uci: string; san: string } | null | undefined, readonly string[] | undefined])[] = [
       [idea?.move, idea?.replies], [failing?.move, failing?.replies], [answer?.move, answer?.replies], [bestLine[0], solution?.best.slice(1)],

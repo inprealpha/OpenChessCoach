@@ -12,6 +12,7 @@
   import { pastSecondTap } from '../lib/second-tap.ts';
   import { coachReason } from '../lib/try-again.ts';
   import Icon from '../score/Icon.svelte';
+  import KeepPlan from './KeepPlan.svelte';
   import KeepWork from './KeepWork.svelte';
   import type { ShownBoard } from '@chess-coach/shared/coach/types';
   import type { CoachThread, Entry, WhyAsk } from '../lib/coach.svelte.ts';
@@ -265,11 +266,13 @@
         {@const { board } = entry}
         <p class="note checked"><button type="button" onclick={() => onboard(board)}>Show it on the board</button></p>
       {/if}
-      {#if entry.start}
+      <!-- Its first step and what it is for come with it: one question at a time. -->
+      {#if entry.plan}<KeepPlan steps={entry.plan} />
+      {:else if entry.start}
         {@const { text, href } = startLink(entry.start)}
         <p class="start"><a class="button" {href}>{text} <Icon name="arrow" /></a></p>
       {/if}
-      {#if entry.work}<KeepWork topic={entry.work} />{/if}
+      {#if entry.work && !entry.plan}<KeepWork topic={entry.work} />{/if}
       {#if entry.checked}
         {@const { fen, lines } = entry.checked}
         <p class="note checked">

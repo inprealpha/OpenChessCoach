@@ -67,6 +67,8 @@ export interface AskOptions {
 /** An answer before the desktop has looked up what its button opens: `picked` is that by its name. */
 export interface Answer extends CoachReply {
   picked?: string;
+  /** The steps of its plan, by the same names. */
+  planned?: string[];
 }
 
 /** What the Player typed, with a look at the Engine or their games: the questions to the Engine end by 20 seconds (`engineLimits`), then the Coach answers. */
@@ -494,6 +496,7 @@ export class CoachService {
       ...(onBoard ? { board: onBoard } : {}),
       // A Puzzle set's name would tell what to look for.
       ...(raw.start && options.starts?.includes(raw.start) && !onBoard?.find ? { picked: raw.start } : {}),
+      ...(raw.plan?.length ? { planned: raw.plan } : {}),
     };
     // Out of time from here on, the Player gets it as it was written.
     onSoFar(() => reply);

@@ -3,6 +3,7 @@
 import { INITIAL_FEN, outcomeOfLine, playLine, positionKey, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
 import { FROM_HERE, THIS_AGAIN, withMove, type CoachReply, type NamedGame, type ShownBoard, type Start } from '@chess-coach/shared/coach/types';
 import type { CatalogueItem } from '@chess-coach/shared/content/course';
+import type { PlanStep } from '@chess-coach/shared/plan';
 import type { PlayTopic } from '@chess-coach/shared/traits';
 import { WORK } from '@chess-coach/shared/work';
 import { ALONE } from '@chess-coach/shared/content/idea-puzzles';
@@ -79,6 +80,14 @@ export class Starts {
   /** What the Coach may pick. */
   get names(): string[] {
     return [THIS_AGAIN, ...Object.values(FROM_HERE), ...(this.keeping ? [this.keeping] : []), ...this.known.keys(), ...IN_MIND.keys()];
+  }
+
+  /** A plan's steps with what they open. Each needs a name of its own in the list, whatever the answer is about, so that it still opens days later. */
+  steps(names: readonly string[]): PlanStep[] {
+    return names.flatMap((name) => {
+      const start = this.known.get(name);
+      return start ? [{ name, start }] : [];
+    });
   }
 
   /** What stands under the answer: what starts it, and the piece of work the Player can say yes to. */

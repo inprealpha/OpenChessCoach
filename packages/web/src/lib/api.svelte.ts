@@ -53,7 +53,7 @@ interface Pending {
  */
 const ONLY_ASKS: ReadonlySet<RequestType> = new Set<RequestType>([
   'chances.next', 'coach.ask', 'coach.models', 'coach.remembered', 'engine.analyse', 'engine.grade', 'engine.threat', 'games.get', 'games.list', 'lessons.progress', 'opponent.info', 'opponent.move',
-  'pairing.info', 'play.looking', 'play.openings', 'play.picture', 'play.rating', 'play.somebody', 'play.work', 'play.workAt', 'play.workIn', 'profile.get', 'puzzles.progress',
+  'pairing.info', 'play.looking', 'play.openings', 'play.picture', 'play.plan', 'play.rating', 'play.somebody', 'play.work', 'play.workAt', 'play.workIn', 'profile.get', 'puzzles.progress',
   'review.get', 'review.points', 'settings.get', 'tempting.status', 'usage.get',
 ]);
 

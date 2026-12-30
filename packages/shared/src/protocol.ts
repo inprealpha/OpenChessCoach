@@ -12,6 +12,7 @@ import type { OwnOpening, Somebody } from './own-openings.ts';
 import type { LevelRecord } from './player-level.ts';
 import type { PlayerPicture } from './player-picture.ts';
 import type { RatingStory } from './rating.ts';
+import type { Plan } from './plan.ts';
 import type { PlayTopic } from './traits.ts';
 import type { WorkIn, WorkSoFar } from './work.ts';
 import type { Tally, Try } from './second-chance.ts';
@@ -606,6 +607,13 @@ export interface RequestMap {
   'play.workIn': { req: { gameId: number }; res: WorkIn | null };
   /** They say yes to a piece of work, in place of the one before it, or drop it with null. */
   'play.keepWork': { req: { topic: PlayTopic | null }; res: WorkSoFar | null };
+
+  /** The plan of the Coach's that they keep. */
+  'play.plan': { req: Record<string, never>; res: Plan | null };
+  /** They keep a plan, by the names of its steps, or drop it with null. */
+  'play.keepPlan': { req: { names: string[] | null }; res: Plan | null };
+  /** They begin the step that comes after `done` others. */
+  'play.beginStep': { req: { done: number }; res: Plan | null };
 
   /** Whether the Player is getting better, by their own ratings, the one to show first first. `fetching`: their games of the past year are on their way. */
   'play.rating': { req: Record<string, never>; res: { stories: RatingStory[]; fetching: boolean } };

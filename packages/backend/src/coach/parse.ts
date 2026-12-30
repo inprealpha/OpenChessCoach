@@ -34,7 +34,7 @@ export function toRawReply(value: unknown, fallbackText: string): CoachRawReply 
     : [];
   const highlights = Array.isArray(o.highlights) ? o.highlights.filter((h): h is string => typeof h === 'string') : [];
   const line = Array.isArray(o.line) ? o.line.filter((m): m is string => typeof m === 'string') : [];
-  return { text, arrows, highlights, ...(line.length ? { line } : {}), ...(typeof o.start === 'string' ? { start: o.start } : {}), ...lastingWish(o), ...(typeof o.aboutThem === 'string' ? { aboutThem: o.aboutThem } : {}) };
+  return { text, arrows, highlights, ...(line.length ? { line } : {}), ...(typeof o.start === 'string' ? { start: o.start } : {}), ...(Array.isArray(o.plan) ? { plan: o.plan.filter((name) => typeof name === 'string') } : {}), ...lastingWish(o), ...(typeof o.aboutThem === 'string' ? { aboutThem: o.aboutThem } : {}) };
 }
 
 /**

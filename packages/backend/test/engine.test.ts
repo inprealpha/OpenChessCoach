@@ -1,7 +1,7 @@
 // The desktop's Engine.
 import { describe, expect, it, vi } from 'vitest';
-import { INITIAL_FEN, outcomeOfLine, playLine } from '@chess-coach/shared/chess';
-import { EngineCancelled, type Analysis, type Engine, type Waiting } from '@chess-coach/shared/engine';
+import { INITIAL_FEN, legalMoves, outcomeOfLine, playLine } from '@chess-coach/shared/chess';
+import { EngineCancelled, type AnalyseOptions, type Analysis, type Engine, type Waiting } from '@chess-coach/shared/engine';
 import { parseSinglePgn } from '@chess-coach/shared/pgn';
 import { explained } from '@chess-coach/shared/coach/brief';
 import { createNodeEngine } from '../src/engine/node-engine.ts';
@@ -90,6 +90,28 @@ describe('the desktop’s Engine', () => {
     await expect(first).rejects.toBeInstanceOf(EngineCancelled);
     await expect(second).resolves.toMatchObject({ fen: INITIAL_FEN });
     expect(searches).toBe(2);
+  });
+
+  it('grades a game for whoever opens its Review while it is graded ahead, not behind that', async () => {
+    const order: Waiting[] = [];
+    const queue: { fen: string; waiting: Waiting; done: () => void }[] = [];
+    const engine = {
+      lanes: 2,
+      analyse: (fen: string, { waiting }: AnalyseOptions) => new Promise<Analysis>((resolve) => queue.push({ fen, waiting: waiting!, done: () => resolve({ fen, depth: 16, lines: [{ multipv: 1, score: { cp: 0 }, depth: 16, pv: [legalMoves(fen)[0]!] }] }) })),
+      hurry: (fen: string, _multiPv: number, waiting: Waiting) => queue.filter((job) => job.fen === fen).forEach((job) => (job.waiting = waiting)),
+    } as unknown as Engine;
+    const service = new EngineService(async () => engine, { depth: 16, multiPv: 5 });
+    const moves = ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1b5', 'a7a6'];
+    const both = [service.gradeGame(moves, undefined, undefined, undefined, 'nobody'), service.gradeGame(moves)];
+    void Promise.all(both).catch(() => undefined);
+    for (let i = 0; i <= moves.length; i++) {
+      await new Promise((r) => setTimeout(r));
+      const job = queue.shift()!;
+      order.push(job.waiting);
+      job.done();
+    }
+    await Promise.all(both);
+    expect(order).toEqual(order.map(() => 'review'));
   });
 
   it('moves a search up in the queue when somebody waits for it after all', async () => {

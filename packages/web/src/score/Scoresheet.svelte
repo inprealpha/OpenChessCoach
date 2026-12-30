@@ -43,6 +43,8 @@
   import CoachWriting from '../components/CoachWriting.svelte';
   import { nextMoment, OVERVIEW, wayThrough } from '../lib/coach-parts.ts';
   import { movePointsStore } from '../lib/move-points.svelte.ts';
+  import { LOOKING } from '../lib/in-play.ts';
+  import { thinMoves } from '../lib/thin-moves.svelte.ts';
   import { toYou } from '../lib/to-you.ts';
   import { explainMove } from './explain-move.ts';
   import { saysOfTaking, whyNotTaken } from './reasons.ts';
@@ -134,9 +136,13 @@
   const points = $derived(movePointsStore.of(review, current));
   const explained = $derived(focus && explainMove(review.moves, current, points));
   // The checked reason is there at once. The Coach's words say the same and more, so they take its place.
-  const reason = $derived(moment?.explanation || toYou(explained?.fails ?? '', side) || undefined);
+  const checked = $derived(moment?.explanation || toYou(explained?.fails ?? '', side) || undefined);
   /** The words are about to be better ones: their place is kept, and they show once. */
   const unsettled = $derived(!own && !!explained && !moment?.explanation && movePointsStore.soon(review, current));
+  /** A mistake of the Player's with no reason to show: the Coach says it, once they stay on the move. */
+  const thin = $derived(!unsettled && !!explained && !checked && !moment && reviewingOwnSide && focus?.side === side);
+  const coachSays = $derived(thin ? thinMoves.said(review, current) : undefined);
+  const reason = $derived(checked ?? (coachSays || undefined));
   /** Why the better move's piece can't just be taken, unless it has been said. */
   const free = $derived.by(() => {
     const answer = points?.free;
@@ -167,6 +173,13 @@
     movePointsStore.askAhead(review, [...leading, ...rest.filter((ply) => ply > current), ...rest]);
   });
   onDestroy(() => movePointsStore.reading());
+  const asksCoach = $derived(thin && !own && page !== 'summary' && !starting && api.state === 'online' && api.coachReady && api.coach.inPlay);
+  // By its name: what the Coach writes about a key moment meanwhile makes the Review a new object, and the move the same.
+  const stays = $derived(asksCoach ? `${review.gameId} ${review.createdAt} ${current}` : undefined);
+  $effect(() => {
+    if (stays) return untrack(() => thinMoves.open(review, focus!));
+  });
+  const looking = $derived(asksCoach && coachSays === undefined);
   let trialButton = $state<HTMLButtonElement>();
   let askButton = $state<HTMLButtonElement>();
 
@@ -314,6 +327,7 @@
     }
     if (end && !before) return end;
     if (reason) return reason;
+    if (looking) return LOOKING;
     if (boardChange) return boardChange;
     // Nothing true to say about the move: the better one can still speak, and otherwise the grade and the chances do.
     if (focus) return toYou(explained?.works ?? '', side);
@@ -663,7 +677,8 @@
           {@render whose(played)}
         </div>
       {/if}
-      {#if words}<p>{@render marked(words)}</p>{/if}
+      {#if thin && (looking || coachSays)}<p class="coachs" class:muted={looking} aria-live="polite">{#if looking}{LOOKING}{:else}{@render marked(coachSays!)}{/if}</p>
+      {:else if words}<p>{@render marked(words)}</p>{/if}
       {#if moment}
         <div class="coach-words" aria-live="polite">
           {#if !moment.explanation}<CoachWriting state={writing(moment.ply)} about="this move" onretry={() => onwrite(current)} />{/if}
@@ -1003,6 +1018,8 @@
   .point .tool, .point small { align-self: baseline; }
   .point .tool { min-height: 42px; }
   .point small { font-size: var(--type-13); font-weight: var(--weight-strong); }
+  /* What stands below keeps its place while the Coach looks. */
+  .coachs { min-height: 3lh; }
   span.unsettled, .unsettled > p { visibility: hidden; }
   .words p { font-size: var(--type-16); line-height: 1.32; font-weight: var(--weight-text); text-wrap: pretty; }
   .words p.more { padding-block: 10px 14px; border-top: 1px solid var(--line); }

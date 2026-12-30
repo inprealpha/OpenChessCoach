@@ -259,7 +259,7 @@ export class CoachService {
     const status = await this.coach.status();
     // Local login checks can outlive a Settings change or a second usage limit.
     if (provider !== this.provider || limit !== this.limits.get(provider)) return this.status();
-    return { ...status, provider, ...(NOTE_MODELS.includes(modelFor(this.settings(), 'lesson-turn')) ? {} : { quiet: true }) };
+    return { ...status, provider, ...(NOTE_MODELS.includes(modelFor(this.settings(), 'lesson-turn')) ? {} : { quiet: true }), ...(this.speaksInPlay ? { inPlay: true } : {}) };
   }
 
   async similarModels(): Promise<CoachModels | undefined> {

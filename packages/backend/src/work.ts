@@ -15,7 +15,7 @@ import { dayOf } from './lately.ts';
 import { speedOf } from './game-record.ts';
 import { ownRows, pictureOf, scoreOf, type OwnGame } from './player-picture.ts';
 import { hasOf, quickLooks } from './quick-look.ts';
-import { ENOUGH_TO_SAY, sinceThen, WENT_WRONG, wentWrongIn, type Since } from './since.ts';
+import { ENOUGH_BEFORE, ENOUGH_TO_SAY, sinceThen, WENT_WRONG, wentWrongIn, type Game, type Since } from './since.ts';
 import { leftBehind } from './turns.ts';
 
 const KEY = 'work';
@@ -105,6 +105,34 @@ const dearest = <T extends Pick<LeftPiece, 'role'>>(of: readonly T[]) => [...of]
 const lostIn = (row: OwnGame, turns: readonly LeftTurn[]): (LostPiece & Pick<LeftPiece, 'role'>)[] =>
   leftIn(row, turns).flatMap(({ lost, ...l }) => (lost ? [{ ...l, lost, gameId: row.id, opponent: row.player_side === 'white' ? row.black : row.white }] : []));
 
+/** The newest so many games are what is usual: over 540 evenings of 20 real Players, only 13 lay outside of what luck does to it. */
+const USUAL = 100;
+
+/** Playing a hundred games through takes 0.2 s, and the menu asks again with every game that is looked through. */
+const wentIn = new Map<string, boolean>();
+function pieceWent(row: OwnGame, turns: readonly LeftTurn[]): boolean {
+  const left = turns.filter((t) => t.left);
+  if (!left.length) return false;
+  const key = JSON.stringify([row.start_fen, row.moves, row.player_side, left.map((t) => [t.ply, t.reply])]);
+  if (!wentIn.has(key)) wentIn.set(key, lostIn(row, left).length > 0);
+  return wentIn.get(key)!;
+}
+
+/** In how many of these games a piece they left was taken. One not looked through yet can't say. */
+function lostGames(games: readonly Game[]): { lost: number; of: number } {
+  const looked = games.flatMap(({ row, look }) => (look ? [pieceWent(row, look.seen)] : []));
+  return { lost: looked.filter(Boolean).length, of: looked.length };
+}
+
+/**
+ * How often a piece goes, for beside what went in one evening or since they began. Without it every reader asked "is that
+ * better than usual?". Never the last evenings side by side: with nothing changed, 38 in 100 rows of five look like a trend.
+ */
+function usually(before: readonly Game[], when: string): string | undefined {
+  const { lost, of } = lostGames(before.filter((g) => g.look).slice(0, USUAL));
+  return of < ENOUGH_BEFORE ? undefined : `In your ${of} games before ${when}, you lost such a piece in ${lost || 'none'}.`;
+}
+
 /**
  * How the last day they played went, for whoever works on what can be taken: the other pieces of work come up
  * too seldom to say something of an evening. Each piece that went counts, or "they took none" would be false; named is
@@ -113,7 +141,8 @@ const lostIn = (row: OwnGame, turns: readonly LeftTurn[]): (LostPiece & Pick<Lef
 function dayAtWork(app: AppContext, { topic, at }: Kept): DayAtWork | undefined {
   if (topic !== 'taken') return undefined;
   const now = app.clock.now().getTime();
-  const since = ownRows(app.db).filter((g) => Date.parse(g.played_at) > Date.parse(at) && speedOf(g) !== 'bullet');
+  const own = ownRows(app.db).filter((g) => speedOf(g) !== 'bullet');
+  const since = own.filter((g) => Date.parse(g.played_at) > Date.parse(at));
   const dayOfGame = (g: OwnGame) => practiceDay(Date.parse(g.played_at));
   const day = since[0] && dayOfGame(since[0]);
   if (day === undefined || day <= practiceDay(now, -DAYS_BACK)) return undefined;
@@ -122,10 +151,12 @@ function dayAtWork(app: AppContext, { topic, at }: Kept): DayAtWork | undefined 
   const looks = quickLooks(app);
   if (!games.every((g) => looks.has(g.id))) return says;
   const lost = games.map((g) => ({ all: lostIn(g, looks.get(g.id)!.seen), open: lostIn(g, looks.get(g.id)!.seen.filter(inPlay)) }));
+  const usual = usually(own.slice(games.length).map((row) => ({ row, look: looks.get(row.id) })), says.day);
+  const of = { ...says, ...(usual ? { usual } : {}) };
   const [piece] = [...dearest(lost.flatMap((l) => l.open)), ...dearest(lost.flatMap((l) => l.all))];
-  if (!piece) return { ...says, lost: { in: 0, piece: null } };
+  if (!piece) return { ...of, lost: { in: 0, piece: null } };
   const { role: _role, ...named } = piece;
-  return { ...says, lost: { in: lost.filter((l) => l.all.length).length, piece: named } };
+  return { ...of, lost: { in: lost.filter((l) => l.all.length).length, piece: named } };
 }
 
 function played(g: OwnGame, ply: number) {
@@ -216,24 +247,26 @@ export function workLine(app: AppContext): string[] {
 const NO_CHANGE = 20;
 const CLEARLY = { fewer: 'Clearly less often than before.', more: 'Clearly more often than before.' };
 /** Pieces left are counted by the time, as somebody leaves one in most games whatever they do; the rest by the game. */
-const changeIn = (topic: PlayTopic, since: Since) => (since.pending && topic !== 'time' ? null : (topic === 'taken' ? since.left() : since.count(topic))?.clearly ?? null);
-
-/** Pieces left since then, out of 10 games, once there are enough games to say it. */
-const inTenGames = (topic: PlayTopic, since: Since) => (topic === 'taken' && !since.pending ? since.left() : null);
+const changeIn = (topic: PlayTopic, since: Since) => (since.pending && topic !== 'time' ? null : topic === 'taken' ? since.left() : since.count(topic).clearly);
 
 function sinceSays(topic: PlayTopic, since: Since): string {
   if (!since.games) return 'Your next game counts.';
   const games = `${since.games} ${since.games === 1 ? 'game' : 'games'} since`;
-  const { wrong, of, before } = since.count(topic);
+  // What the menu counts of an evening. Pieces left were counted here, and lost ones there: the two pages didn't agree.
+  const lost = topic === 'taken' ? lostGames(since.now) : undefined;
+  const { wrong, of, before } = lost ? { wrong: lost.lost, of: lost.of, before: null } : since.count(topic);
   // Only the clock is known without the Engine.
   if (topic !== 'time' && since.pending) return `${games}, still being looked through.`;
   if (!of) return topic === 'won-games' && since.looked ? `${games}, none that you were winning.` : `${games}, not looked through yet.`;
   const some = topic === 'won-games' ? 'where you were winning' : since.withoutBullet ? 'counted (bullet isn’t)' : 'looked through';
   const counted = `${games}${of < since.games ? `, ${of} ${some}` : ''}`;
   const clearly = changeIn(topic, since);
-  const change = clearly ? ` ${CLEARLY[clearly]}` : ' No clear change yet.';
-  const left = inTenGames(topic, since);
-  if (left) return `${counted}: you left something ${left.inTen} ${left.inTen === 1 ? 'time' : 'times'} in 10 games, before that ${left.before}.${change}`;
+  const change = clearly || of >= ENOUGH_TO_SAY ? ` ${clearly ? CLEARLY[clearly] : 'No clear change yet.'}` : '';
+  if (lost) {
+    const usual = usually(since.then, 'you began');
+    // Whether it changed is told by all that they left: that shows sooner than by what was taken.
+    return `${counted}: ${wrong ? `you lost a piece you left hanging${of > 1 ? ` in ${wrong}` : ''}` : 'they took nothing you left hanging'}.${usual ? ` ${usual}` : ''}${clearly ? ` You leave something ${CLEARLY[clearly].toLowerCase()}` : usual ? change : ''}`;
+  }
   const went = WENT[topic];
-  return `${counted}: ${wrong ? `${went.wrong}${of > 1 ? ` in ${wrong}` : ''}` : went.right}.${before === null ? '' : ` Before that, in ${before} of 100 games.${clearly || of >= ENOUGH_TO_SAY ? change : ''}`}`;
+  return `${counted}: ${wrong ? `${went.wrong}${of > 1 ? ` in ${wrong}` : ''}` : went.right}.${before === null ? '' : ` Before that, in ${before} of 100 games.${change}`}`;
 }

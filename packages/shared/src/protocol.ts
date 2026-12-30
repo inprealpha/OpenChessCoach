@@ -81,8 +81,8 @@ export interface NewGames {
   playing?: boolean;
   /** The site only had an answer from before now, up to half an hour old, and nothing new in it: a game just finished can be missing. */
   late?: true;
-  /** The newest few. `moments`: how many positions are worth another try, null until the desktop has looked through the game. */
-  games: (GameSummary & { moments: number | null })[];
+  /** The newest few. */
+  games: GameSummary[];
   /** The newest of them that the Player lost and hasn't tried again yet, unless `won` is there. No `chance`: the desktop is still looking for their first mistake in it. */
   lost: { id: number; opponent: string; chance: SecondChance | null; resigned?: Resigned } | null;
   /** The newest of them, when the Player won it, with its last position, until its Review is made. */

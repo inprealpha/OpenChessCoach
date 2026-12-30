@@ -10,7 +10,6 @@ import type { RatingSite } from '@chess-coach/shared/protocol';
 import { getMeta } from '../src/db.ts';
 import { CHESSCOM, LICHESS } from '@chess-coach/shared/sites';
 import { updateProfile } from '../src/profile.ts';
-import { scanIdle } from '../src/second-chances.ts';
 import type { VerifyInstance } from '../src/verify/instance.ts';
 import { client, instance, rows } from './helpers.ts';
 
@@ -139,7 +138,7 @@ it('brings in the last 30 days once, then only what was played since, each game 
   const app = await instance({ seed: 'empty', fetch: site.fetch });
   link(app);
   const c = await client(app);
-  expect(await c.request('games.new', { look: true })).toMatchObject({ arrived: 1, count: 1, games: [{ opponent: 'rival-recent01', result: '1-0', moments: null }] });
+  expect(await c.request('games.new', { look: true })).toMatchObject({ arrived: 1, count: 1, games: [{ opponent: 'rival-recent01', result: '1-0' }] });
   expect(site.asked[0]!.searchParams.get('since')).toBe(String(NOW - 30 * DAY));
 
   site.games.push({ id: 'justnow1', at: NOW + MINUTE });
@@ -359,10 +358,8 @@ it('a look goes on when the device that asked leaves, and its games are there wh
   expect(await (await client(app)).request('games.new', {})).toMatchObject({ count: 1 });
 });
 
-it('counts the moments worth another try, and a game is new until its Review, its deletion or a day later', async () => {
-  // White leaves the queen where the pawn takes it.
-  const moves = '1. e4 e5 2. Qh5 Nc6 3. Bc4 g6 4. Qg5 Qxg5';
-  const site = lichess([{ id: 'reviewed', at: NOW - 3 * DAY, moves }, { id: 'deleted1', at: NOW - 2 * DAY, moves: '1. d4 d5' }, { id: 'waiting1', at: NOW - DAY, moves: '1. c4 c5' }, { id: 'waiting2', at: NOW - DAY / 2, moves: '1. b3 b6' }]);
+it('calls a game new until its Review, its deletion or a day later', async () => {
+  const site = lichess([{ id: 'reviewed', at: NOW - 3 * DAY, moves: '1. e4 e5' }, { id: 'deleted1', at: NOW - 2 * DAY, moves: '1. d4 d5' }, { id: 'waiting1', at: NOW - DAY, moves: '1. c4 c5' }, { id: 'waiting2', at: NOW - DAY / 2, moves: '1. b3 b6' }]);
   const app = await instance({ seed: 'empty', fetch: site.fetch });
   link(app);
   const c = await client(app);
@@ -370,14 +367,9 @@ it('counts the moments worth another try, and a game is new until its Review, it
   // Only the newest three are sent; the game list has them all.
   expect(first.count).toBe(4);
   expect(first.games.map((g) => g.opponent)).toEqual(['rival-waiting2', 'rival-waiting1', 'rival-deleted1']);
-  await c.request('chances.next', {});
-  await scanIdle(app.app.context);
   await c.request('games.delete', { gameId: first.games[2]!.id });
   const next = await c.request('games.new', {});
-  expect(next.games.map((g) => [g.opponent, g.moments])).toEqual([['rival-waiting2', 0], ['rival-waiting1', 0], ['rival-reviewed', 1]]);
-  const { chance } = await c.request('chances.next', {});
-  await c.request('chances.answer', { position: chance!.position, uci: null });
-  expect((await c.request('games.new', {})).games.at(-1)).toMatchObject({ moments: 0 });
+  expect(next.games.map((g) => g.opponent)).toEqual(['rival-waiting2', 'rival-waiting1', 'rival-reviewed']);
   await c.request('review.start', { gameId: next.games[2]!.id });
   expect((await c.request('games.new', {})).games.map((g) => g.opponent)).toEqual(['rival-waiting2', 'rival-waiting1']);
   app.clock.advance(DAY);

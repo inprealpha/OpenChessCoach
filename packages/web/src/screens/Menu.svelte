@@ -326,13 +326,12 @@
   });
 </script>
 
-{#snippet game(g: GameSummary, moments?: number | null)}
+{#snippet game(g: GameSummary)}
   <a href={`#/review/${g.id}?view=score`}>
     <div>
       <strong>{g.opponent}</strong>
       <span class="muted">{outcome(g)}{g.opening ? ` · ${g.opening}` : ''}</span>
-      <!-- Its place is kept, as the count comes seconds later and would move what is below from under a finger. -->
-      {#if moments !== undefined}<span class="moments">{#if moments}{moments} {moments === 1 ? 'moment' : 'moments'} worth another try{:else}&nbsp;{/if}</span>{/if}
+      <!-- Not how many of its moves are worth another try: beside the day's five, half of the readers couldn't tell whether they were the same. -->
     </div>
     {g.hasReview ? 'Open Review' : 'Review'} <Icon name="arrow" />
   </a>
@@ -416,6 +415,7 @@
               {:else if !day.lost}Looking through {day.day}’s {day.games === 1 ? 'game' : `${day.games} games`}…
               {:else if !day.lost.piece}In {day.day}’s {day.games === 1 ? 'game' : `${day.games} games`} they took nothing you left hanging.
               {:else}In {day.games === 1 ? '' : `${day.lost.in} of `}{day.day}’s {day.games === 1 ? 'game' : `${day.games} games`} you lost a piece you left hanging{day.lost.in === 1 ? ':' : ', among them'} <a href={gameAt(day.lost.piece)}>{day.lost.piece.lost}</a> against {day.lost.piece.opponent}.{/if}
+              {#if !offline && day?.usual}{day.usual}{/if}
             </p>
           {/if}
         </div>
@@ -466,7 +466,7 @@
         {#if others.length}
           <section class="latest" aria-labelledby="new-games">
             <h2 id="new-games">{others.length < fresh.games.length ? 'Also new' : fresh.count > fresh.games.length ? 'New games' : news}</h2>
-            {#each others as g (g.id)}{@render game(g, g.moments)}{/each}
+            {#each others as g (g.id)}{@render game(g)}{/each}
             {#if fresh.count > fresh.games.length}<a class="all" href="#/games">All your games</a>{/if}
           </section>
         {/if}
@@ -518,7 +518,7 @@
   .agreed { display: flex; flex-wrap: wrap; align-items: center; border-bottom: 1px solid var(--line); }
   .does { display: flex; flex: 1; min-width: 0; align-items: center; gap: 12px; min-height: var(--tap); padding: 9px 0; font-size: var(--type-15); line-height: 1.3; }
   .does > span { flex: 1; }
-  /* It always stands there, two lines high: what comes later would move the rows below from under a finger. */
+  /* It always stands there, two lines high, three or four on a phone: what comes later would move the rows below from under a finger. */
   .agreed p { flex-basis: 100%; min-height: 2lh; margin: 0 0 7px; font-size: var(--type-14); line-height: 1.35; }
   .agreed p a { padding: 6px 0; color: var(--accent); text-underline-offset: .15em; }
   .does > span > * { display: block; text-wrap: balance; }
@@ -536,7 +536,6 @@
   .latest { grid-template-columns: minmax(0, 1fr); }
   .latest div { min-width: 0; }
   .latest .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .latest .moments { color: var(--accent); font-size: var(--type-14); }
   .latest a + a { border-top: 1px solid var(--line); }
   .late { font-size: var(--type-15); line-height: 1.4; }
   .late a { color: var(--accent); font-weight: var(--weight-strong); }
@@ -552,6 +551,7 @@
     .next h2 { grid-area: 1 / 2; font: 500 var(--type-12) var(--mono); text-transform: uppercase; letter-spacing: var(--space-wide); min-height: 0; color: var(--muted); border: 0; }
     .name { grid-area: 2 / 2; padding: 0; font-weight: var(--weight-heavy); line-height: 1.03; margin-top: 7px; }
     .name.game { grid-row: 2 / 4; font-size: var(--type-18); }
+    .agreed p { min-height: 3lh; }
     /* A username has no place to break: smaller, it mostly fits on its line. */
     .name.long { font-size: var(--type-18); }
     .measure { grid-area: 3 / 2; align-self: start; justify-self: start; text-transform: none; font: 500 var(--type-14) Inter, sans-serif; letter-spacing: var(--space-text); margin-top: 6px; }
@@ -574,6 +574,7 @@
   @media (max-width: 355px) {
     .does { padding: 4px 0; font-size: var(--type-14); line-height: 1.25; }
     .agreed .more { width: auto; }
+    .agreed p { min-height: 4lh; font-size: var(--type-13); }
     .name, .name.game { font-size: var(--type-18); }
     .name.long { font-size: var(--type-16); }
     .measure { font-size: var(--type-12); }
@@ -585,6 +586,8 @@
     .next, .import { padding-block: 12px; }
     /* All five in sight, also below what the Player works on. */
     .main { min-height: 54px; padding-block: 3px; }
-    .agreed:has(p) + ul .main { min-height: 49px; padding-block: 1px; }
+    .agreed p { margin-bottom: 4px; }
+    .agreed:has(p) + ul .main { min-height: 45px; padding-block: 0; }
+    .agreed:has(p) + ul .main div { gap: 0; }
   }
 </style>

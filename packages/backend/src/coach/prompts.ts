@@ -211,7 +211,7 @@ const START = `Under your answer can stand one button that takes the Player stra
 Don't mention the button, and don't send them to look for anything themselves.`;
 
 /** Where things are in the app. A test holds these names to those on the screen. */
-export const THE_APP = `The app has all of this, so never send them to another site. Beside the board are “Flip board” and “Show threat”, and “Back to …” ends a line of their own. Under Games are “Fetch your games”, “Paste a PGN” and “open the Board”, with “Set up a position”. A second chance comes back the next day when it went wrong, and some days later when found. “How the Coach teaches you” is in Settings.`;
+export const THE_APP = `The app has all of this, so never send them elsewhere. Beside the board are “Flip board” and “Show threat”, and “Back to …” ends a line of their own. Under Games are “Fetch your games”, “Paste a PGN” (typed from paper too) and “open the Board”, with “Set up a position”. A second chance comes back the next day when it went wrong, some days later when found. “How the Coach teaches you” is in Settings.`;
 
 /** What the app has already asked the Engine for this question. */
 const LOOKED = `After the brief comes "looked": one or two positions after it that matter for this question, checked by the engine. Read them like the brief.`;

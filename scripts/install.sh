@@ -116,7 +116,7 @@ OWNED_LINE="$EXPORT_LINE # Added by OpenChessCoach"
 if [ "$OS" = Darwin ]; then
   ICON="$HOME/Applications/OpenChessCoach.app"
   ICON_FILE="$ICON/Contents/MacOS/OpenChessCoach"
-  ICON_PLACE="Launchpad and Spotlight"
+  ICON_PLACE="Spotlight"
 else
   ICON="$DATA_HOME/applications/openchesscoach.desktop"
   ICON_FILE="$ICON"

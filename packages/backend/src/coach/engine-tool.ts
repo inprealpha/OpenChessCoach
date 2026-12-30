@@ -127,10 +127,10 @@ export class EngineTool implements CoachEngine {
     return this.showable.at(-1)?.answer;
   }
 
-  /** The lines the Engine looked at, once each, for the Player to play through on the board. */
+  /** The lines the Engine looked at, for the Player to play through on the board. One that is the start of another is left out. */
   get checked(): CheckedLine[] {
     const lines = this.showable.map((s) => s.line);
-    return lines.filter((l, i) => lines.findIndex((o) => o.text === l.text) === i);
+    return lines.filter((l, i) => !lines.some((o, j) => (j < i || o.text !== l.text) && `${o.text} `.startsWith(`${l.text} `)));
   }
 
   /** Whether every further question would be refused. */

@@ -16,19 +16,31 @@ There are also 64 Lessons, from your first moves to the end of intermediate leve
 
 Nobody has shown yet that it makes you play better, and we don’t claim it.
 
-## Run it from source
+## Install
 
-You need [Node.js 22.19 or newer](https://nodejs.org/en/download). [Download the source](https://github.com/inprealpha/OpenChessCoach/archive/refs/heads/main.zip), extract it, open a terminal in the folder with `package-lock.json` and run these lines one at a time. In Windows PowerShell, write `npm.cmd` if `npm` is blocked.
+This is the 1.0 beta. It downloads about 100 MB, adds an icon and opens in your browser.
+
+**On Windows**, [download OpenChessCoach-Setup.exe](https://github.com/inprealpha/OpenChessCoach/releases/latest/download/OpenChessCoach-Setup.exe) and open it. Your browser may say that few people have downloaded it: choose to keep it. Windows then says “Windows protected your PC”. Press **More info**, then **Run anyway**. It says so because we haven’t paid for a certificate that names us. If there is no **Run anyway**, Windows allows only programs Microsoft knows, and this one won’t open there.
+
+**On a Mac or Linux**, open the app called Terminal, paste this line and press Return:
 
 ```sh
-npm ci
-npm run build
-npm start
+curl -fsSLo /tmp/openchesscoach.sh https://github.com/inprealpha/OpenChessCoach/releases/latest/download/install.sh && bash /tmp/openchesscoach.sh
 ```
 
-The first line downloads several hundred MB. The app opens in your browser. Press **Ctrl+C** in the terminal to stop it. Next time, open a terminal in the same folder and run only the last line. Options go after two dashes, as in `npm start -- --background`, which keeps the app running without the terminal.
+A Mac may say “Possible malware, Paste blocked”. It says that about any line copied from a browser when you hardly ever use Terminal, and you can choose to paste it anyway.
 
-**Coming from 0.5?** Sync games you played offline and stop the old app first. The new one opens the same games. Reload any tab you left open.
+**If you use Claude Code or Codex**, you can paste this sentence there instead, and approve both steps:
+
+```text
+Install OpenChessCoach on this computer by following https://raw.githubusercontent.com/inprealpha/OpenChessCoach/main/INSTALL.md
+```
+
+Do the same again to update it. **Settings → Stop the app** ends it. **To remove it**, use Settings → Apps on Windows, or [one line](https://github.com/inprealpha/OpenChessCoach/blob/main/INSTALL.md#remove-the-app) on a Mac or Linux. Your games stay.
+
+**Coming from 0.5?** Sync games you played offline and stop the old app first. Your games stay. Reload any tab you left open.
+
+With [Node.js 22.19 or newer](https://nodejs.org/en/download), `npx openchesscoach` runs it without installing.
 
 ## Your first evening
 
@@ -72,7 +84,7 @@ On this version:
 - Codex, Pi and OpenCode with a real sign-in. All three worked in older versions, in November and December 2026.
 - A real phone, on Wi-Fi or through Cloudflare. We tried the real Safari on two simulated iPhones, and test in Chrome’s engine at phone size. So we don’t know for how many days an iPhone keeps the app while the desktop is off.
 - Tailscale, on any version. The steps come from its manual.
-- Somebody’s own Mac or PC. GitHub’s computers install and start it on Windows, macOS and Linux.
+- Somebody’s own Mac or PC. GitHub’s computers install and start it on Windows, macOS and Linux. There we saw Windows’ own warning, but not what a browser says about the download, nor a Mac’s “Paste blocked”.
 
 ## Help
 
@@ -80,7 +92,7 @@ On this version:
 
 **Found a bug?** Open **Settings → Something wrong?** If the app doesn’t start, [report it](https://github.com/inprealpha/OpenChessCoach/issues/new/choose) with the line `--support` prints. Reports are public: leave out QR codes, pairing codes, private addresses and pictures of your terminal.
 
-Options: `--port`, `--host` (`127.0.0.1` keeps phones out), `--data-dir`, `--coach`, `--no-open`, `--background`, `--stop`, `--counts` (how much you used it), `--support`, `--version`, `--help`.
+Options: after `openchesscoach` in a terminal, `--port`, `--host` (`127.0.0.1` keeps phones out), `--data-dir`, `--coach`, `--no-open`, `--background`, `--stop`, `--counts` (how much you used it), `--support`, `--version`, `--help`.
 
 ## For contributors
 

@@ -25,7 +25,7 @@ describe('what agents read', () => {
   });
 
   it('is in one of these files', () => {
-    const agents = tracked.filter((path) => /^(\.claude\/|docs\/(?!research\/|releasing\.md)).*\.md$|(^|\/)AGENTS\.md$/.test(path));
+    const agents = tracked.filter((path) => /^(\.claude\/|docs\/(?!research\/|releases\/|releasing\.md)).*\.md$|(^|\/)AGENTS\.md$/.test(path));
     expect(agents.filter((path) => !(path in LIMITS)), 'A page of rules or decisions goes out of date and nothing fails. Put the rule in the code, and the reason beside it.').toEqual([]);
   });
 

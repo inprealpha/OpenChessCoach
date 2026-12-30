@@ -52,6 +52,15 @@ describe('the real-Coach check', () => {
     expect(check({ arrows: [{ from: 'a2', to: 'a4', brush: 'green' }] }).problems).toEqual(['the reply shows a2a4, which the Engine never suggested']);
   });
 
+  it('holds the arrows of a talk about the Player against the board the Coach put there', () => {
+    const view = { fen: 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3', candidates: [{ san: 'Bc4', uci: 'f1c4', evaluation: '+0.30', grade: 'Best' as const, line: 'Bc5' }], moves: [] };
+    const talk = (from: string, to: string, brush: 'green' | 'yellow') =>
+      checkCall({ job: 'about-player', brief: { ...brief, job: 'about-player', move: undefined, candidates: [] }, raw, view }, { ...good, text: 'Look here.', arrows: [{ from, to, brush }] }, terms).problems;
+    expect(talk('f1', 'c4', 'green')).toEqual([]);
+    expect(talk('g8', 'f6', 'yellow')).toEqual([]);
+    expect(talk('e4', 'd5', 'green')).toEqual(['the reply shows e4d5, which is not legal here']);
+  });
+
   it('accepts the threat’s move where the guard does: after a pass, in a question about the position', () => {
     const position: Partial<Brief> = { move: undefined, replies: undefined, threat: { by: 'black', san: 'dxe4', uci: 'd5e4', line: 'd4 Nf6' } };
     const shows: Partial<CoachReply> = { text: 'Black threatens dxe4.', arrows: [{ from: 'd5', to: 'e4', brush: 'red' }] };

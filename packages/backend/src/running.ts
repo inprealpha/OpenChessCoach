@@ -53,7 +53,7 @@ function readInstance(dataDir: string): Instance | undefined {
 
 /**
  * The copy running on this data folder now. The file outlives a crash or a restart of the desktop,
- * so the copy it names has to answer as itself. Versions before 0.6 have no id: for them it is
+ * so the copy it names has to answer as itself. Versions before 1.0 have no id: for them it is
  * enough that their process is there and something answers as the app.
  */
 export async function runningInstance(dataDir: string): Promise<Instance | undefined> {
@@ -107,7 +107,7 @@ function alive(pid: number): boolean {
   }
 }
 
-/** Ends that copy and waits until it is gone. False when it can't be ended from here, as with a version before 0.6. */
+/** Ends that copy and waits until it is gone. False when it can't be ended from here, as with a version before 1.0. */
 export async function stopInstance(instance: Instance, waitMs = 15_000): Promise<boolean> {
   if (!instance.stopKey) return false;
   const res = await fetch(`${instance.url}/api/stop`, { method: 'POST', headers: { authorization: `Bearer ${instance.stopKey}` } }).catch(() => undefined);

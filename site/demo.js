@@ -171,10 +171,11 @@ start(0);
 // (which might contain a private host, a preview token or a local path).
 const publicUrl = document.querySelector('link[rel="canonical"]').href;
 const published = location.origin + location.pathname.replace(/index\.html$/, '') === publicUrl;
+const unix = 'curl -fsSLo /tmp/openchesscoach.sh https://github.com/inprealpha/OpenChessCoach/releases/latest/download/install.sh && bash /tmp/openchesscoach.sh';
 const platforms = {
-  windows: ['Windows', 'open the extracted folder containing package-lock.json in File Explorer. Type powershell in the address bar and press Enter', '%APPDATA%\\ai-chess-coach'],
-  macos: ['macOS', 'open Terminal, type cd followed by a space, drag the extracted folder from Finder into Terminal and press Return', '~/Library/Application Support/ai-chess-coach'],
-  linux: ['Linux', 'open a terminal in the extracted folder', '~/.local/share/ai-chess-coach'],
+  windows: ['', '%APPDATA%\\ai-chess-coach'],
+  macos: ['Open the app called Terminal, paste this line and press Return. Your Mac may say “Possible malware, Paste blocked”. It says that about any line copied from a browser when you hardly ever use Terminal, and you can choose to paste it anyway.', '~/Library/Application Support/ai-chess-coach'],
+  linux: ['Open a terminal, paste this line and press Enter.', '~/.local/share/ai-chess-coach'],
 };
 const tabs = [...document.querySelectorAll('[role=tab]')];
 const os = location.hash.slice(1);
@@ -187,16 +188,18 @@ try {
 
 function setup(key, scroll) {
   platform = key;
-  const [name, openFolder, dir] = platforms[key];
-  const npm = key === 'windows' ? 'npm.cmd' : 'npm';
+  const [say, dir] = platforms[key];
   for (const tab of tabs) {
     const active = tab.id === 'tab-' + key;
     tab.setAttribute('aria-selected', String(active));
     tab.tabIndex = active ? 0 : -1;
   }
   get('steps').setAttribute('aria-labelledby', 'tab-' + key);
-  get('terminal').textContent = `On ${name}, ${openFolder}. Run these commands one at a time.`;
-  get('commands').textContent = `${npm} ci\n${npm} run build\n${npm} start`;
+  get('how').textContent = say ? 'Install it with one line' : 'Download it and open it';
+  get('download').hidden = Boolean(say);
+  get('terminal').hidden = get('line').hidden = !say;
+  get('terminal').textContent = say;
+  get('commands').textContent = unix;
   get('data-dir').textContent = dir;
   get('copied').textContent = '';
   get('link').hidden = !published;
@@ -238,7 +241,7 @@ async function copy(value, status, done, source) {
     selection.addRange(range);
   }
 }
-get('copy').onclick = () => copy(get('commands').textContent, get('copied'), 'Commands copied.', get('commands'));
+get('copy').onclick = () => copy(get('commands').textContent, get('copied'), 'Line copied.', get('commands'));
 get('link').onclick = () => copy(publicUrl + '#' + platform, get('copied'), `${platforms[platform][0]} setup link copied.`);
 get('share').onclick = async () => {
   const text = 'White just played g4. Can you find mate in one? 1. f3 e5 2. g4';

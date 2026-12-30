@@ -30,6 +30,8 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { legalMoves, playSan, playUci, sanLine, sansIn } from '@chess-coach/shared/chess';
 import { allowedMoves, answeredMoves, guardReply } from '@chess-coach/shared/coach/guard';
+import { nullMoveFen } from '@chess-coach/shared/threat';
+import type { BoardTool } from '../packages/backend/src/coach/board-tool.ts';
 import { answerMoves, type EngineAnswer, type EngineQuestion } from '@chess-coach/shared/coach/engine-tool';
 import { threatFen, type Brief } from '@chess-coach/shared/coach/brief';
 import type { CoachRequest, CoachRawReply, CoachReply } from '@chess-coach/shared/coach/types';
@@ -60,6 +62,8 @@ interface CoachCallRecord {
   raw: CoachRawReply;
   /** The Engine's answers to the Coach's questions in the call. */
   answers?: EngineAnswer[];
+  /** The board the Coach put beside a talk about the Player: its arrows belong there. */
+  view?: BoardTool['view'];
 }
 
 export interface CallVerdict {
@@ -90,10 +94,16 @@ interface Received {
 export function checkCall(record: CoachCallRecord, reply: CoachReply, terms: readonly string[], keptBack: readonly KeptBack[] = []): CallVerdict {
   const problems: string[] = [];
   const warnings: string[] = [];
-  const { brief } = record;
+  const { view } = record;
+  const brief = view ? { ...record.brief, fen: view.fen, candidates: view.candidates } : record.brief;
   const answers = record.answers ?? [];
-  const allowed = new Set([...allowedMoves(brief), ...answeredMoves(brief, answers.flatMap(answerMoves))]);
-  for (const uci of reply.arrows.map((a) => `${a.from}${a.to}`)) {
+  const looked = view?.moves ?? answers.flatMap(answerMoves);
+  const allowed = new Set([...allowedMoves(brief), ...answeredMoves(brief, looked)]);
+  const passed = view && nullMoveFen(view.fen);
+  for (const { from, to, brush } of reply.arrows) {
+    const uci = `${from}${to}`;
+    // Yellow is what the side that isn't to move threatens there.
+    if (brush === 'yellow' && passed && playUci(passed, uci)) continue;
     // Legal in the position, after the move, or, for the briefed threat, where the guard plays it.
     const threatFrom = uci === brief.threat?.uci ? threatFen(brief) : undefined;
     const legal =
@@ -103,10 +113,10 @@ export function checkCall(record: CoachCallRecord, reply: CoachReply, terms: rea
     if (!legal) problems.push(`the reply shows ${uci}, which is not legal here`);
     else if (!allowed.has(uci) && ![...allowed].some((a) => a.slice(0, 4) === uci)) problems.push(`the reply shows ${uci}, which the Engine never suggested`);
   }
-  const stripped = guardReply(brief, record.raw, answers.flatMap(answerMoves)).stripped;
+  const stripped = guardReply(brief, record.raw, looked).stripped;
   if (stripped.length) warnings.push(`the move guard stripped what the Engine never suggested: ${stripped.join('; ')}`);
 
-  const briefText = JSON.stringify([brief, ...answers]);
+  const briefText = JSON.stringify([brief, ...answers, view]);
   for (const san of new Set(sansIn(reply.text))) {
     if (!briefText.includes(san)) problems.push(`the text names ${san}, which is not in the brief`);
   }
@@ -154,7 +164,7 @@ export class RecordingCoach implements CoachPort {
     const answers: EngineAnswer[] = call.looked ? (JSON.parse(call.looked) as EngineAnswer[]) : [];
     const engine = call.engine && recordAnswers(call.engine, answers);
     const raw = await this.inner.ask({ ...call, model: this.model, ...(engine ? { engine } : {}) }, onText);
-    this.calls.push({ job: call.job, brief: call.brief, raw, ...(call.engine || call.looked ? { answers } : {}) });
+    this.calls.push({ job: call.job, brief: call.brief, raw, ...(call.engine || call.looked ? { answers } : {}), ...(call.board?.view ? { view: call.board.view } : {}) });
     return raw;
   }
 }

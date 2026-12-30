@@ -114,4 +114,8 @@ it('shows a rating that says something first, then the one played most lately', 
   const longAgo = at('blitz', year(300).map((g) => ({ ...g, at: g.at - 200 * DAY })));
   const lately = at('rapid', year(100));
   expect(inRatingOrder([early, longAgo, lately]).map((s) => s.pool)).toEqual(['rapid', 'blitz', 'classical']);
+  // With too few of each, too: a new account's first games, left out of the verdict, are still what they play.
+  const settling = at('blitz', Array.from({ length: 40 }, (_, i) => ({ at: NOW + i * DAY, rating: 1500 - 40 * Math.min(i, 10) - (i % 2) * 6 })));
+  const few = at('rapid', Array.from({ length: 6 }, (_, i) => ({ at: NOW + (34 + i) * DAY, rating: 800 + 30 * (i % 2) })));
+  expect(inRatingOrder([few, settling]).map((s) => s.pool)).toEqual(['blitz', 'rapid']);
 });

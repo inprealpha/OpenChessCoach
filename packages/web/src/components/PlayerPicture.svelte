@@ -14,7 +14,7 @@
   // counts it afresh on every visit; nothing here is kept.
   import { tick, untrack } from 'svelte';
   import { LAST_ONES, LOOKED_GAMES, TRAITS } from '@chess-coach/shared/traits';
-  import { keeps, repeatSays, SETTLED, standsOut, workOn, type RepeatState, type Seen, type Trait } from '@chess-coach/shared/player-picture';
+  import { oneEach, repeatSays, SETTLED, standsOut, workOn, type RepeatState, type Seen, type Trait } from '@chess-coach/shared/player-picture';
   import { ANOTHER, type Start } from '@chess-coach/shared/coach/types';
   import { ALONE } from '@chess-coach/shared/content/idea-puzzles';
   import { INITIAL_FEN } from '@chess-coach/shared/chess';
@@ -104,12 +104,13 @@
   const lostLately = $derived(work?.trait.topic === 'taken' ? picture?.lost : null);
   /** Until it is settled what to work on, not their pieces either: a test player read that they keep them well, and minutes later that this was what to work on. */
   const rest = $derived(picture?.traits.filter((t) => (work ? t !== work.trait : t.topic !== 'taken')) ?? []);
+  const repeats = $derived(oneEach(picture?.repeats ?? []));
   const sides = $derived(SIDES.map(({ title, verdict, state }) => ({
     title,
     verdict,
     traits: rest.filter((t) => standsOut(t) === verdict).sort((a, b) => Number(!a.change) - Number(!b.change)),
     forks: picture?.forks?.verdict === verdict ? picture.forks : null,
-    repeats: picture?.repeats.filter((r) => r.state === state && (state === 'over' || keeps(r))).slice(0, SHOWN) ?? [],
+    repeats: repeats.filter((r) => r.state === state).slice(0, SHOWN),
   })).filter((s) => s.traits.length + s.repeats.length || s.forks));
   const day = (at: string) => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
   const versus = ({ better }: { better: boolean }) => `${better ? 'better' : 'worse'} than before`;

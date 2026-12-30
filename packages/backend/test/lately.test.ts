@@ -174,10 +174,11 @@ it('tells the Coach of the other games in Second chances too, but not of the mis
   // Not looked through to the end, the game may still have more to ask about.
   app.app.db.exec('CREATE TEMP TABLE done AS SELECT * FROM game_scans; DELETE FROM game_scans');
   await keepsQuiet();
-  app.app.db.exec('INSERT INTO game_scans SELECT * FROM done');
-  // Seen, it isn't a secret any more.
+  // Seen, it isn't a secret any more, also in such a game: the Coach kept back an answer that stood on the screen.
   await c.request('chances.answer', { position, uci: gameMoves(app, chance!.gameId)[ply - 1]! });
   await c.request('chances.answer', { position, uci: null });
+  expect(await typedThere()).toContain(played);
+  app.app.db.exec('INSERT INTO game_scans SELECT * FROM done');
   expect(await typedThere()).toContain(played);
 });
 

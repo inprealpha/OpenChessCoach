@@ -78,11 +78,11 @@ interface Entry extends Waiting {
 }
 
 const mistakeIn = (row: Row) => JSON.parse(row.data) as KnownMistake;
-/** What `isPlain` said, by a row's data: it plays the Engine's line through, and every request asks about every position. */
-const plain = new Map<string, boolean>();
-function plainIn({ data }: Row): boolean {
-  const known = plain.get(data) ?? isPlain(JSON.parse(data) as KnownMistake);
-  plain.set(data, known);
+/** What `kindOf` said, by a row's data: it plays the Engine's line through, and every request asks about every position. */
+const kinds = new Map<string, Kind>();
+function kindIn({ data }: Row): Kind {
+  const known = kinds.get(data) ?? kindOf(JSON.parse(data) as KnownMistake);
+  kinds.set(data, known);
   return known;
 }
 const heldIn = (row: Row) => mistakeIn(row).held;
@@ -159,7 +159,8 @@ function entries(db: Db, games: ReadonlySet<number>, also: ReadonlySet<string> =
     mistake: () => mistakeIn(rows[0]!),
     tries: tries.get(position) ?? [],
     times: held ? 0 : new Set(rows.map((r) => r.same)).size,
-    worth: Math.max(...rows.map((r) => worth(r.win_loss, r.reach, !held && plainIn(r)))),
+    worth: Math.max(...rows.map((r) => worth(r.win_loss, r.reach, !held && kindIn(r) !== 'quiet'))),
+    punished: !held && kindIn(rows[0]!) === 'punished',
     // Too hard for nearly every player of the Player's strength: the Review can explain it instead.
     inReach: rows.some((r) => (r.reach ?? 1) >= MIN_REACH),
   }));
@@ -365,9 +366,12 @@ export function stillToTry({ db, clock }: AppContext): (gameId: number, ply: num
   const now = clock.now().getTime();
   const games = new Set(ownGames(db).map((g) => g.id));
   const scanned = new Set(all<{ id: number }>(db, 'SELECT game_id AS id FROM game_scans').map(({ id }) => id));
-  const waiting = entries(db, games).filter((e) => !e.tries.length || (schedule(e.tries).due ?? Infinity) <= now);
-  const moves = new Set(waiting.flatMap((e) => e.rows.map((r) => `${r.game_id} ${r.ply}`)));
-  return (gameId, ply) => moves.has(`${gameId} ${ply}`) || (games.has(gameId) && !scanned.has(gameId));
+  // Of a game not looked through yet, some can be here already (`checkReturning`), and even be tried.
+  const moves = new Map(entries(db, games).flatMap((e) => {
+    const waits = !e.tries.length || (schedule(e.tries).due ?? Infinity) <= now;
+    return e.rows.map((r) => [`${r.game_id} ${r.ply}`, waits] as const);
+  }));
+  return (gameId, ply) => moves.get(`${gameId} ${ply}`) ?? (games.has(gameId) && !scanned.has(gameId));
 }
 
 /**
@@ -383,15 +387,16 @@ export function oneToTry({ db, clock }: AppContext, positions: readonly string[]
 }
 
 /**
- * A mistake of the two kinds players grow out of first (see `worth`): it leaves the opponent mate, or a
- * capture or check that wins something, or it passes up a move that would have won something.
+ * The two kinds of mistake players grow out of first (see `worth`): `punished` leaves the opponent mate, or a
+ * capture or check that wins something, and `missed` passes up a move that would have won something.
  */
-function isPlain(m: KnownMistake): boolean {
+type Kind = 'punished' | 'missed' | 'quiet';
+function kindOf(m: KnownMistake): Kind {
   const opponent = turnOf(m.fenAfter);
   const { mate, gain } = lineOutcome(opponent, readLine(m.fenAfter, m.replies), negateScore(m.playedScore));
-  if (mate?.by === opponent || (gain >= 1 && isForcing(m))) return true;
+  if (mate?.by === opponent || (gain >= 1 && isForcing(m))) return 'punished';
   const best = m.candidates[0];
-  return best !== undefined && lineOutcome(m.side, readLine(m.fenBefore, best.pv), best.score).gain >= 1;
+  return best !== undefined && lineOutcome(m.side, readLine(m.fenBefore, best.pv), best.score).gain >= 1 ? 'missed' : 'quiet';
 }
 
 function isForcing({ san, uci, fenAfter, replies }: KnownMistake): boolean {

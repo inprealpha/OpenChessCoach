@@ -24,7 +24,7 @@ for (const width of [1280, 390, 320]) {
     await expect(summary).toContainText('Before each move: what can they take?');
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     await summary.getByRole('button', { name: 'Yes, work on it' }).click();
-    await expect(summary.getByRole('button', { name: 'Take it off the menu' })).toBeFocused();
+    await expect(summary.getByRole('button', { name: 'Take it off the main menu' })).toBeFocused();
 
     // The next evening, after three games.
     playedSince(app, 3);
@@ -53,7 +53,7 @@ for (const width of [1280, 390, 320]) {
     // It is also what the app would have them do, and is said once.
     await expect(region.getByRole('heading', { name: 'What to work on' })).toHaveCount(0);
     await expect(region.getByText(/^The biggest pieces you left and lost/)).toBeVisible();
-    await region.getByRole('button', { name: 'Take it off the menu' }).click();
+    await region.getByRole('button', { name: 'Take it off the main menu' }).click();
     await expect(region.getByRole('heading', { name: 'You are working on' })).toHaveCount(0);
     await page.goto(app.url);
     await expect(page.getByRole('link', { name: /^Your games/ })).toBeVisible();
@@ -73,7 +73,7 @@ test('a second chance asks too, once they have found a better move than the one 
   await expect(page.getByText('Nc3 works.')).toBeVisible();
   await keep.click();
   await expect(page.getByText('On your main menu: “Before each move: what can they take?”')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Take it off the menu' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Take it off the main menu' })).toBeFocused();
 });
 
 test('after a loss only the game’s summary asks, one step after the second chance', async ({ paired: page, app }) => {

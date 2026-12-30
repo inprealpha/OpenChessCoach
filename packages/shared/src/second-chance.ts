@@ -45,8 +45,9 @@ export const SWEEP_LOSS = GRADE_THRESHOLDS.Inaccuracy;
  * 20: only the Player's own. Other people's positions are a set among the Puzzles, where one gone wrong comes back at every rating.
  * 21: a move judged wrong there on an earlier day too is named, and its reason asked for.
  * 22: a piece left to be taken, found on two days, comes back the third time as a position the Player never saw.
+ * 23: the very first is one where the opponent takes something or mates.
  */
-export const CHANCE_RULES = 22;
+export const CHANCE_RULES = 23;
 
 /**
  * Below this rating a short look at every likely move gets over half of what the Engine's choice gets,
@@ -260,6 +261,8 @@ export interface Waiting {
   times: number;
   /** See `worth`. */
   worth: number;
+  /** The opponent's best answer takes something or mates, which is the kind the app can nearly always say in words. */
+  punished?: boolean;
   /** What went wrong there, to tell whether one position gives another's answer away; other people's are each from a game of their own. */
   mistake?: (() => KnownMistake) | undefined;
   /** Not too hard for nearly every player of the Player's strength (MIN_REACH). */
@@ -284,12 +287,12 @@ const HELD_EVERY = PER_DAY;
 
 /**
  * New positions: the best one from the newest game that has a mistake, which is what a Player who has just
- * lost comes for, then best first, with held ones among them in places that change from day to day. With no
+ * lost comes for (for a `newcomer` the newest with one that is `punished`, so that the first one they ever try comes with a reason), then best first, with held ones among them in places that change from day to day. With no
  * mistake left at a mistake's turn the list ends: held positions alone would no longer be a question.
  * Each comes from the game asked about least so far, so a day isn't one game over and over. Where a
  * day's share does ask about a game twice, its earlier move comes first: the later position shows it.
  */
-function mix<T extends Waiting>(best: readonly T[], now: number): T[] {
+function mix<T extends Waiting>(best: readonly T[], now: number, newcomer: boolean): T[] {
   const left = { mistakes: best.filter((e) => !e.held), held: best.filter((e) => e.held) };
   const asked = new Map<number, number>();
   const times = (e: T) => asked.get(e.game) ?? 0;
@@ -299,7 +302,8 @@ function mix<T extends Waiting>(best: readonly T[], now: number): T[] {
     const turn = i > 0 && (2 * day + Math.floor((i - 1) / HELD_EVERY)) % HELD_EVERY === (i - 1) % HELD_EVERY;
     const from = turn && left.held.length ? left.held : left.mistakes;
     if (!from.length) break;
-    const next = i ? from.reduce((a, b) => (times(b) < times(a) ? b : a)) : from.reduce((a, b) => (b.gamesSince < a.gamesSince ? b : a));
+    const plain = newcomer && !i ? from.filter((e) => e.punished) : [];
+    const next = i ? from.reduce((a, b) => (times(b) < times(a) ? b : a)) : (plain.length ? plain : from).reduce((a, b) => (b.gamesSince < a.gamesSince ? b : a));
     from.splice(from.indexOf(next), 1);
     asked.set(next.game, times(next) + 1);
     out.push(next);
@@ -363,7 +367,7 @@ export function chooseToday<T extends Waiting>(all: readonly T[], now: number, {
   // Planned with the new ones tried today still in it, so the order stays the same as the day goes on.
   // Going wrong twice in one position is rare and certain, so it comes first.
   const planned = inOrder ? untried : mix(all.filter((e) => untried.includes(e) || triedToday(e))
-    .sort((a, b) => b.times - a.times || b.worth - a.worth), now);
+    .sort((a, b) => b.times - a.times || b.worth - a.worth), now, !all.some((e) => e.tries.some((t) => t.at < start)));
   const waits = planned.filter((e) => !e.tries.length && !isTold(e));
   const fresh = inOrder ? waits.reduce<T[]>((asked, e) => (asked.some((a) => shows(a, e)) ? asked : [...asked, e]), []) : waits;
   // Left after a wrong move: still the Player's to put right, today.

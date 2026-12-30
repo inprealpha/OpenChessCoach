@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { IdeaSeen } from '../src/ideas.ts';
-import { forksIn, ideaRecords, ideaSays, pictureLines, repeatSays, repeatState, SETTLED, traitsOf, workOn, type PlayerPicture, type Repeat, type Trait } from '../src/player-picture.ts';
+import { forksIn, ideaRecords, ideaSays, oneEach, pictureLines, repeatSays, repeatState, SETTLED, traitsOf, workOn, type PlayerPicture, type Repeat, type Trait } from '../src/player-picture.ts';
 import type { ClockRecord } from '../src/move-times.ts';
 import type { RatingStory } from '../src/rating.ts';
 
@@ -12,6 +12,11 @@ describe('the same decision again', () => {
     expect(repeatState(visits(s))).toBe(state);
   });
   const repeat: Repeat = { positions: ['p'], state: 'again', opening: 'Italian Game', moves: [{ move: '5. Nc3', times: 4 }], times: 5, wrong: 4, since: 0, last: [], right: [], tryIt: 'p' };
+  it('shows each opening once, first what still goes wrong, and nothing that went wrong only twice', () => {
+    const at = (name: string, more: Partial<Repeat>): Repeat => ({ ...repeat, positions: [name], ...more });
+    const all = [at('over', { state: 'over' }), at('costliest', {}), at('next', {}), at('twice', { wrong: 2, opening: 'French Defense' }), at('other', { state: 'over', opening: 'French Defense' }), at('no name', { opening: '' }), at('nor here', { opening: '' })];
+    expect(oneEach(all).map((r) => r.positions[0])).toEqual(['costliest', 'no name', 'nor here', 'other']);
+  });
   it('says what happened, and never the better move', () => {
     expect(repeatSays(repeat)).toBe('You had this position 5 times and went wrong 4 times, each time with 5. Nc3.');
     expect(repeatSays({ ...repeat, times: 4 })).toBe('You had this position 4 times and went wrong every time, with 5. Nc3.');

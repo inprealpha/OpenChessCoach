@@ -87,6 +87,9 @@
     resigned: { stands: ', and it isn’t lost', then: 'You resigned here.' },
   };
 
+  /** In one game the Player looks for the opponent's best answer this often, and is then told it: at the sixth time it was only in the way. */
+  const QUESTIONS = 3;
+
   /** The position of the Player's own game to play on from; the form then asks only for the opponent. */
   let { from, asked }: { from?: PlayOnFrom | undefined; /** The Player's own opening that the form begins with. */ asked?: { name: string; side: Side } | undefined } = $props();
   /** They came here to play somebody they know. */
@@ -726,7 +729,7 @@
    * the Engine's line show why it fails, so there is something to find, and once for the same move.
    */
   async function questionFor(m: PlayedMove, g: GradedMove): Promise<{ comment: string; reply: string; asks: NonNullable<NonNullable<Saved['offer']>['asks']> } | undefined> {
-    if (!asksReply || legalMoves(m.fenAfter).length < 2 || lookAt(m)) return undefined;
+    if (!asksReply || legalMoves(m.fenAfter).length < 2 || lookAt(m) || (game?.looks ?? []).filter((l) => l.reason).length >= QUESTIONS) return undefined;
     const found = await findings(g).catch(() => undefined);
     const comment = found && whatItAllows(g, found.pv, found.further);
     if (!comment) return undefined;

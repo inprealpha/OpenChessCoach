@@ -3,6 +3,7 @@ import { expect, it } from 'vitest';
 import { INITIAL_FEN, playLine } from '@chess-coach/shared/chess';
 import { FROM_HERE, THIS_AGAIN, withMove, type CoachReply, type CoachRequest } from '@chess-coach/shared/coach/types';
 import type { ScriptedReply } from '../src/coach/fake.ts';
+import { scanIdle } from '../src/second-chances.ts';
 import { client, instance } from './helpers.ts';
 
 type Reply = Extract<ScriptedReply, { kind: 'reply' }>;
@@ -24,7 +25,7 @@ async function setUp() {
     expect(reply).not.toHaveProperty('picked');
     return reply;
   };
-  return { app, start, under };
+  return { app, c, start, under };
 }
 
 it('opens what the Coach names from the list, and nothing it made up', async () => {
@@ -38,6 +39,17 @@ it('opens what the Coach names from the list, and nothing it made up', async () 
   // One that is finished, and a set with no Puzzles in it.
   for (const name of ['Lesson: Forks', 'Puzzles: Getting out of check', 'Lesson: Winning']) expect(await start(name)).toBeUndefined();
   expect(app.coach.lastStarts).toContain('Second chances');
+});
+
+it('leads to the second chances of the game that the answer is about, where it has some', async () => {
+  const { app, start, c } = await setUp();
+  const inGame = { gameId: 1 };
+  expect(await start('Second chances', undefined, inGame)).toEqual({ kind: 'chances' });
+  await c.request('chances.next', inGame);
+  await scanIdle(app.app.context);
+  expect(await start('Second chances', undefined, inGame)).toEqual({ kind: 'chances', gameId: 1 });
+  expect(await start('Second chances')).toEqual({ kind: 'chances' });
+  expect(await start('Safe moves', undefined, inGame)).toEqual({ kind: 'safe-moves' });
 });
 
 it('starts from the position on the board, where there is one that it can start from', async () => {

@@ -27,7 +27,7 @@
   import { router } from '../lib/router.svelte.ts';
   import Icon from '../score/Icon.svelte';
 
-  /** Opened from the main menu's Import your games or Import more (#/games/import): start at the username, or at the PGN with `paste` (#/games/paste). */
+  /** Opened from the main menu's Import your games or Import games (#/games/import): start at the username, or at the PGN with `paste` (#/games/paste). */
   let { startImport = false, paste = false }: { startImport?: boolean; paste?: boolean } = $props();
   let notation = $state<HTMLTextAreaElement | undefined>();
   let history = $state<HTMLDivElement>();

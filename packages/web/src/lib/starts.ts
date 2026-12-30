@@ -11,7 +11,8 @@ export const chanceLink = (position: string, gameId?: number): string =>
 export function startLink(start: Start): { text: string; href: string } {
   switch (start.kind) {
     case 'again': return { text: 'Play this position again', href: chanceLink(start.position) };
-    case 'chances': return { text: 'Try your second chances', href: '#/second-chances' };
+    case 'chances': return start.gameId === undefined ? { text: 'Try your second chances', href: '#/second-chances' }
+      : { text: 'Try this game’s second chances', href: `#/second-chances?game=${start.gameId}` };
     case 'safe-moves': return { text: `Practise ${SAFE_MOVES.name}`, href: `#/puzzles/${SAFE_MOVES.id}` };
     case 'puzzles': return { text: `${start.name} Puzzles`, href: `#/puzzles/${start.id}` };
     case 'lesson': return { text: `Lesson: ${start.name}`, href: `#/lesson/${start.id}` };

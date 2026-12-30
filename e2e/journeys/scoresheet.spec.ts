@@ -788,3 +788,11 @@ test('a repetition the players continued is not displayed as the end of their ga
     await client.close();
   }
 });
+
+test('at the start of the game the way on names the worst moment, which needn’t be the first', async ({ paired: page, app }) => {
+  await finishedReview(app, 1);
+  await page.goto(`${app.url}/#/review/1?view=score&ply=0`);
+  await page.getByRole('button', { name: 'Worst moment' }).click();
+  await expect(page.getByRole('heading', { name: 'Worst moment' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Next moment' })).toBeVisible();
+});

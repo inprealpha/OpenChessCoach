@@ -805,7 +805,7 @@
       {:else if page === 'summary'}
         <button type="button" onclick={onclose}>Back to {label}</button>
       {:else if next}
-        <button type="button" onclick={() => pick(next!.ply)}>{current || further ? 'Next moment' : 'First key moment'} <Icon name="arrow" /></button>
+        <button type="button" onclick={() => pick(next!.ply)}>{current || further ? 'Next moment' : next.ply === worstMoment(review)?.ply ? 'Worst moment' : 'Key moment'} <Icon name="arrow" /></button>
       {:else if current}
         <button type="button" onclick={() => summarise()}>Game summary <Icon name="book" /></button>
       {/if}

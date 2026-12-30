@@ -157,9 +157,11 @@
     return { count: ids.length, done: doneOnes, missed: missed.filter((id) => doneOnes.includes(id)) };
   }
 
-  /** "2 of 25 done (1 to try again)": how far the Player got in a set they have begun. */
+  /** "2 of 25 done": how far the Player got in a set they have begun. Of all the Puzzles there are, five looked like nothing. */
+  const doneIn = (set: { count: number; done: string[] }): string => (set.count === all.length ? `${set.done.length} done` : `${set.done.length} of ${set.count} done`);
+
   function begun(set: { count: number; done: string[]; missed: string[] }): string {
-    return set.done.length ? `${set.done.length} of ${set.count} done${set.missed.length ? ` (${set.missed.length} to try again)` : ''}` : '';
+    return set.done.length ? `${doneIn(set)}${set.missed.length ? ` (${set.missed.length} to try again)` : ''}` : '';
   }
 
   /**
@@ -464,7 +466,7 @@
     <!-- The set's name is the screen's: here only screen readers need it. On a phone, where the count is too wide for
          what the choice leaves, the count to try again goes under it, within the same row. -->
     <p id="puzzle-progress" class="muted small">
-      <span class="set-name">{setName ?? 'Mixed'}:</span> <span class="phrase">{here.done.length ? `${here.done.length} of ${here.count} done` : `${here.count} Puzzles`}{here.missed.length ? '' : '.'}</span>{here.missed.length ? ' ' : ''}{#if here.missed.length}<span class="phrase">({here.missed.length} to try again).</span>{/if}
+      <span class="set-name">{setName ?? 'Mixed'}:</span> <span class="phrase">{here.done.length ? doneIn(here) : `${here.count} Puzzles`}{here.missed.length ? '' : '.'}</span>{here.missed.length ? ' ' : ''}{#if here.missed.length}<span class="phrase">({here.missed.length} to try again).</span>{/if}
     </p>
   </div>
 {/snippet}

@@ -29,7 +29,13 @@ it('keeps what the Player played for the opponent after a Blunder, judged by the
   ]);
   // The Review counts it once, as the end of the game did.
   expect((await c.request('games.get', { gameId: saved.game.id })).takenBack).toBe(1);
-  await c.request('games.delete', { gameId: saved.game.id });
+  // Asked about its Blunders, the Coach had found one fewer than the app.
+  await c.request('coach.ask', { job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question: 'What went wrong?', gameId: saved.game.id });
+  expect(app.coach.lastBrief!.thisGame).toContain('they took back 2. Ba6: mistakes too');
+  await c.request('review.start', { gameId: saved.game.id });
+  await c.request('review.explain', { gameId: saved.game.id });
+  expect(app.coach.lastBrief!.game!.takenBack).toMatch(/^The game stopped 1 of the Player's mistakes/);
+  await c.request('games.delete', { gameId: saved.game.id, dropReview: true });
   expect(rows(app, 'SELECT * FROM game_looks')).toEqual([]);
 });
 

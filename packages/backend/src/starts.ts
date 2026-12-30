@@ -46,6 +46,7 @@ export class Starts {
   private readonly app: AppContext;
   private readonly known: ReadonlyMap<string, Start>;
   private readonly move: AskedMove | undefined;
+  private readonly game: number | undefined;
 
   /**
    * `open`: the game whose Review they are reading. `elsewhere`: they ask beside a board that isn't about their games.
@@ -54,6 +55,7 @@ export class Starts {
   constructor(app: AppContext, { open, elsewhere = false, move }: { open?: number | undefined; elsewhere?: boolean; move?: AskedMove | undefined } = {}) {
     this.app = app;
     this.move = move;
+    this.game = open;
     const { db } = app;
     const finished = new Set(all<{ id: string }>(db, 'SELECT lesson_id AS id FROM lesson_progress WHERE completed = 1').map(({ id }) => id));
     const [last, lost] = [ownRows(db)[0], ownRows(db).find((g) => scoreOf(g) === 0)].map((g) => (g?.id === open ? undefined : g));
@@ -94,7 +96,9 @@ export class Starts {
   under(name: string, answered: Answered): Pick<CoachReply, 'start' | 'work'> {
     const start = this.open(name, answered);
     const work = start ? workBehind(start) : IN_MIND.get(name);
-    return { ...(start ? { start } : {}), ...(work ? { work } : {}) };
+    // Under an answer about one game, its own positions: one from another game isn't what the button seemed to promise.
+    const ofGame = start?.kind === 'chances' && toTry(this.app).some((t) => t.gameId === this.game) ? { gameId: this.game! } : {};
+    return { ...(start ? { start: { ...start, ...ofGame } } : {}), ...(work ? { work } : {}) };
   }
 
   /** What the button opens; nothing where it can't be done, as with a position that Second chances wouldn't ask now. */

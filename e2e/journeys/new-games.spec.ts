@@ -3,7 +3,7 @@
 import { setTimeout as wait } from 'node:timers/promises';
 import type { Page } from '@playwright/test';
 import { updateProfile } from '../../packages/backend/src/profile.ts';
-import { engineGate, expect, fenOf, resign, test, type AppFixture } from '../fixtures/app.ts';
+import { engineGate, expect, fenOf, putOnDevice, resign, test, type AppFixture } from '../fixtures/app.ts';
 import { answerTo, tryMove } from '../fixtures/second-chances.ts';
 
 const NOW = Date.parse('2026-01-01T12:00:00Z');
@@ -275,6 +275,41 @@ test('a game with nothing to try opens its Review by itself', async ({ page, app
 
 test.describe('a fresh install', () => {
   test.use({ seed: 'empty' });
+
+  test('while the desktop looks through a game just lost, no old game takes its place on the menu', async ({ page, app }) => {
+    site.takes = 500;
+    site.games = [];
+    link(app);
+    updateProfile(app.app.db, { onboarded: true });
+    await open(page, app);
+    const next = page.getByRole('navigation', { name: 'Main menu' }).getByRole('region').first();
+    await expect(next.getByRole('link')).toBeVisible({ timeout: 10_000 });
+    await putOnDevice(page, 'engineGame', { clientId: 'old', playerSide: 'white', strength: 1, moves: ['e2e4', 'e7e5'], grades: [], startedAt: new Date(Date.now() - 48 * HOUR).toISOString() });
+    await page.reload();
+    await expect(next).toContainText('Your Engine Game: move 2');
+
+    const engine = engineGate(app);
+    engine.hold();
+    site.games.push({ ...GAMES[0]!, at: NOW });
+    const show = await leaveFor20Minutes(page, app);
+    const cards = await page.evaluateHandle(() => {
+      const seen: string[] = [];
+      new MutationObserver(() => {
+        const card = document.querySelector('nav .next .name')?.textContent;
+        if (card && card !== seen.at(-1)) seen.push(card);
+      }).observe(document.body, { subtree: true, childList: true, characterData: true });
+      return seen;
+    });
+    await show('visible');
+    await expect(next).toContainText('You lost to marta_k', { timeout: 10_000 });
+    // As long as the menu's next few looks at what was found.
+    await page.waitForTimeout(3000);
+    engine.release();
+    await expect(next.getByRole('link', { name: 'Choose your move' })).toBeVisible({ timeout: 10_000 });
+    const shown = await cards.jsonValue();
+    expect(shown.slice(shown.indexOf('You lost to marta_k'))).toEqual(['You lost to marta_k']);
+  });
+
   for (const [size, viewport] of [['desktop', { width: 1280, height: 800 }], ['phone', { width: 390, height: 664 }]] as const) {
     test(`first run brings the Player's own games in, and the main menu says how far that is (${size})`, async ({ page, app }) => {
       if (size === 'phone') await page.addInitScript(() => Object.defineProperty(navigator, 'userAgent', { get: () => 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)' }));

@@ -135,7 +135,7 @@
   // Why a move that wasn't sound fails: the Coach's words where it wrote some, else what the board and
   // the Engine's lines show.
   const points = $derived(movePointsStore.of(review, current));
-  const explained = $derived(focus && explainMove(review.moves, current, points));
+  const explained = $derived(focus && explainMove(review.moves, current, points, side));
   // The checked reason is there at once. The Coach's words say the same and more, so they take its place.
   const checked = $derived(moment?.explanation || toYou(explained?.fails ?? '', side) || undefined);
   /** The words are about to be better ones: their place is kept, and they show once. */

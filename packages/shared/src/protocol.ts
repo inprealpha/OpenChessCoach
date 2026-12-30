@@ -421,6 +421,8 @@ export interface CoachStatus {
   until?: string;
   /** Below a Lesson's note this Coach says something false too often, so it speaks there only when asked. */
   quiet?: boolean;
+  /** It says why a move fails without being asked. Another model's sentence is no better than the app's own. */
+  inPlay?: boolean;
 }
 
 /**

@@ -3,7 +3,7 @@ export function watchWhatGoesOn(): void {
   let asked = false;
   const look = () => {
     asked = false;
-    for (const panel of document.querySelectorAll<HTMLElement>('.board-screen .panel-body')) {
+    for (const panel of document.querySelectorAll<HTMLElement>('.board-screen .panel-body, .ask-panel .log')) {
       panel.toggleAttribute('data-goes-on', panel.scrollHeight - panel.clientHeight - panel.scrollTop > 4);
     }
   };

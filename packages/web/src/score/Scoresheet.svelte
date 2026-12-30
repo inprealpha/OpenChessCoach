@@ -1251,6 +1251,8 @@
     .ask-panel :global(button[type=submit]) { color: var(--primary-text); background: var(--primary); }
     .ask-panel :global(button[type=submit]::after) { display: none; }
     .ask-panel :global(.log) { max-height: none; }
+    /* Little room is left under the Coach's board, and what was said before showed as a cut line over the question. */
+    .talking .ask-panel :global(.log:has(> .streaming) > .earlier:not([open])) { display: none; }
     .ask-panel :global(.read-all) { display: none; }
   }
   /* One short header replaces both player strips. */

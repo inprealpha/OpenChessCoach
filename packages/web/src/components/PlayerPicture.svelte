@@ -69,13 +69,15 @@
     if (picture || failed || api.state === 'offline') contentShown();
   });
 
-  // What to work on may come in above the box while the Player types in it or reads an answer. Safari before 27 doesn't hold the
-  // place then, so the page moves along with it.
+  // What to work on may come in above the box while the Player types in it, reads an answer or has scrolled past it. Safari
+  // before 27 doesn't hold the place then, so the page moves along with it.
   $effect.pre(() => {
     void [picture, agreed];
     const box = section?.querySelector('.coach');
-    if (!box || !(untrack(() => coach.entries.length) || box.contains(document.activeElement))) return;
+    if (!box) return;
     const { top } = box.getBoundingClientRect();
+    const scrolledTo = scrollY > 0 && top < innerHeight / 2;
+    if (!scrolledTo && !box.contains(document.activeElement) && !untrack(() => coach.entries.length)) return;
     void tick().then(() => {
       if (!box.isConnected) return;
       const to = scrollY + box.getBoundingClientRect().top - top;
@@ -128,21 +130,27 @@
     section?.querySelector('h2')?.focus({ preventScroll: true });
   }
   /** The next move to find, on the same topic. */
-  export const another = () => press(ANOTHER);
+  export const another = () => press(ANOTHER, true);
   export const canAsk = () => api.coachReady && !coach.busy;
+  export const asking = () => coach.busy;
   /** The button goes once it is pressed. */
-  const press = async (question: string) => { await ask(question); await landIfLost(); };
-  const ask = async (typed: string) => {
+  const press = async (question: string, onBoard = false) => { await ask(question, onBoard); await landIfLost(); };
+  /** Asked from the board (`onBoard`), the page stays there: the next position comes in its place. */
+  const ask = async (typed: string, onBoard = false) => {
     const question = typed || suggested;
     const { onScreen } = talkBoard;
     const { fen } = talkBoard.line;
     const answered = coach.ask({ job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question, ...(onScreen ? { board: onScreen } : {}) }, question);
     // The answer comes in below: two of three test players lost sight of it.
-    await tick();
-    [...section?.querySelectorAll('.from-player') ?? []].at(-1)?.scrollIntoView({ block: 'start' });
+    const toAnswer = async () => {
+      await tick();
+      [...section?.querySelectorAll('.from-player') ?? []].at(-1)?.scrollIntoView({ block: 'start' });
+    };
+    if (!onBoard) await toAnswer();
     const reply = await answered;
-    if (reply?.board) await put({ position: reply.board, arrows: reply.arrows });
-    else if (reply) talkBoard.draw(reply.arrows, fen);
+    if (reply?.board) return put({ position: reply.board, arrows: reply.arrows });
+    if (reply) talkBoard.draw(reply.arrows, fen);
+    if (onBoard) await toAnswer();
   };
 </script>
 
@@ -205,7 +213,7 @@
     {/if}
     {#if picture.games && api.coach.provider !== 'off'}
       {#if !coach.entries.length}<p class="muted ideas">What do you think costs you most games? Say it, and see if it’s true. Or ask what kind of player you are, or to practise something on your own games.</p>{/if}
-      {#if talkBoard.shown && !boardBeside}<TalkBoard board={talkBoard} onclose={closeBoard} onanother={canAsk() ? another : undefined} />{/if}
+      {#if talkBoard.shown && !boardBeside}<TalkBoard board={talkBoard} onclose={closeBoard} onanother={canAsk() ? another : undefined} fetching={coach.busy} />{/if}
       <CoachPanel thread={coach} onwhy={ask} onboard={showAgain} onBoard={talkBoard.shown} placeholder={suggested} aboutPlayer standalone onremembered={() => remembers?.show()} />
     {/if}
     {#each sides as { title, verdict, traits, forks, repeats } (title)}

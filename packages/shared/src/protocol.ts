@@ -21,7 +21,7 @@ import type { Threat } from './threat.ts';
 import type { Screen, UsageSharing } from './usage.ts';
 
 /** Raised whenever a message changes shape, so a client running older code is told to reload. */
-export const PROTOCOL_VERSION = 18;
+export const PROTOCOL_VERSION = 19;
 
 // ---------- Domain types ----------
 

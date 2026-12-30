@@ -170,34 +170,64 @@ describe('in the Review of a game', () => {
 
   it('says of the last day they played whether a piece they left was taken', async () => {
     const { app, clock, game, queen, knight, nothing, keep } = await played();
-    const day = () => { const { usual: _usual, ...said } = workSoFar(app.app.context)!.day ?? { day: undefined }; return said; };
+    const day = () => workSoFar(app.app.context)!.day;
     // A game from before they agreed is none of it.
     queen('Ann');
     await keep(TAKEN);
-    expect(day()).toEqual({ day: undefined });
+    expect(day()).toBeUndefined();
     nothing('Bob', '0-1');
-    expect(day()).toEqual({ day: 'today', games: 1, lost: { in: 0, piece: null } });
+    expect(day()).toEqual({ says: 'In today’s game they took nothing you left hanging.', usual: 'In your 61 games before today, you lost such a piece in 1.' });
     const bishop = game('e2e4 d7d5 f1a6 b8a6', [[3, 0, 0.3, 2, 'e4d5', 'b8a6']], 'Cy');
     // Gone too, but in a game that was lost already: it counts, and isn't the one that is named.
     game('e2e4 d7d5 e4d5 d8d5 d1g4 c8g4', [[5, -0.6, 0.3, 2, 'b1c3', 'c8g4']], 'Dee');
-    expect(day()).toEqual({ day: 'today', games: 3, lost: { in: 2, piece: { gameId: bishop, ply: 3, move: '2. Ba6', lost: 'a bishop', opponent: 'Cy' } } });
+    expect(day()).toMatchObject({ says: 'In 2 of today’s 3 games you lost a piece you left hanging, among them', at: { gameId: bishop, ply: 3, text: 'a bishop', after: ' against Cy.' } });
     // No number that would change while they look at it.
     const newest = knight('Ed');
     app.app.db.prepare('DELETE FROM game_turns WHERE game_id = ?').run(newest);
-    expect(day()).toEqual({ day: 'today', games: 4 });
+    expect(day()).toEqual({ says: 'Looking through today’s 4 games…' });
     app.app.db.prepare("INSERT INTO game_turns (game_id, turns, ideas) VALUES (?, '[]', '[]')").run(newest);
     clock.advance(DAY);
-    expect(day()).toMatchObject({ day: 'yesterday', games: 4, lost: { in: 2 } });
+    expect(day()!.says).toMatch(/^In 2 of yesterday’s 4 games/);
     nothing('Flo', '1-0');
-    expect(day()).toMatchObject({ day: 'today', games: 1 });
+    expect(day()!.says).toMatch(/^In today’s game/);
     clock.advance(2 * DAY);
-    expect(day().day).toBe(new Date(clock.now().getTime() - 2 * DAY).toLocaleDateString('en-GB', { weekday: 'long' }));
+    expect(day()!.says).toContain(`In ${new Date(clock.now().getTime() - 2 * DAY).toLocaleDateString('en-GB', { weekday: 'long' })}’s game`);
     // The same weekday again would be read as the last one.
     clock.advance(5 * DAY);
-    expect(day()).toEqual({ day: undefined });
+    expect(day()).toBeUndefined();
     await keep('time');
     nothing('Gus', '1-0');
-    expect(day()).toEqual({ day: undefined });
+    expect(day()).toBeUndefined();
+  });
+
+  it('says that they missed a piece only where they could have had it and did nothing as good instead', async () => {
+    const { app, game, keep } = await played();
+    const day = () => workSoFar(app.app.context)!.day!;
+    await keep(TAKEN);
+    const queenLeft = (after: number | null) => game('e2e4 d7d5 e4d5 d8d5 d1g4 a7a6 g4e2 e7e6', [[5, 0, 0.6, 2, 'b1c3', 'c8g4'], ...(after === null ? [] : [[7, after, 0, 0, 'g4e2', ''] as [number, number, number, number, string, string]])], 'Cy');
+    // Their other move was as good, or the game was decided by it: no turn was kept.
+    queenLeft(-0.6);
+    queenLeft(null);
+    expect(day().says).toBe('In today’s 2 games they took nothing you left hanging.');
+    const id = queenLeft(0);
+    expect(day()).toEqual({ says: 'In today’s 3 games you left your queen hanging with', at: { gameId: id, ply: 5, text: '3. Qg4', after: ' against Cy, and they missed it.' } });
+  });
+
+  it('names the move that cost the most where no piece went, from a game they didn’t win', async () => {
+    const { app, game, keep } = await played();
+    const day = () => workSoFar(app.app.context)!.day!;
+    await keep(TAKEN);
+    const pawnUp = (loss: number, result: string, opponent: string, before = 0) => game('e2e4 e7e5 g1f3 b8c6', [[3, before, loss, 0, 'f1c4', 'b8c6']], opponent, result);
+    pawnUp(0.7, '1-0', 'Won');
+    pawnUp(0.9, '0-1', 'Lost before it', -0.6);
+    pawnUp(0.2, '0-1', 'Little');
+    expect(day()).toEqual({ says: 'In today’s 3 games they took nothing you left hanging.', usual: 'In your 60 games before today, you lost such a piece in none.' });
+    pawnUp(0.4, '0-1', 'Cy');
+    const id = pawnUp(0.5, '1/2-1/2', 'Dee');
+    expect(day()).toEqual({ says: 'In today’s 5 games they took nothing you left hanging. What cost you most was another kind of mistake:', at: { gameId: id, ply: 3, text: '2. Nf3', after: ' against Dee.' } });
+    // A queen left, and they did as well another way: that isn't another kind.
+    game('e2e4 d7d5 e4d5 d8d5 d1g4 a7a6 g4e2 e7e6', [[5, 0, 0.8, 2, 'b1c3', 'c8g4'], [7, -0.8, 0, 0, 'g4e2', '']], 'Ed');
+    expect(day()).toMatchObject({ says: 'In today’s 6 games they took nothing you left hanging.' });
   });
 
   it('says beside it in how many of the hundred games before that day a piece went', async () => {

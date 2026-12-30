@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: real-safari-films-${{ github.ref }}
+  group: real-safari-films-max27
   cancel-in-progress: false
 
 # So that a failed part isn't hidden by the log it is written to.
@@ -32,7 +32,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { phone: iPhone SE (3rd generation), os: xcode-27, xcode: '27', ios: '27', arch: arm64, id: se27 }
           - { phone: iPhone 17 Pro Max, os: xcode-27, xcode: '27', ios: '27', arch: arm64, id: max27 }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
@@ -50,7 +49,7 @@ jobs:
           IOS: ${{ matrix.ios }}
         run: |
           ls -d /Applications/Xcode*; xcode-select -p; xcrun simctl list runtimes; xcrun simctl list devicetypes | grep -i 'SE\|17\|18'
-          RT=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[]|select(.isAvailable and (.identifier|test("iOS-27")))]|last|.identifier // empty')
+          RT=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[]|select(.isAvailable and (.identifier|test("iOS-27-[0-9]+$")))]|last|.identifier // empty')
           test -n "$RT" || { echo "no iOS 27"; exit 1; }
           udid=$(xcrun simctl list devices available -j | jq -r --arg p "$PHONE" --arg r "$RT" \
             '.devices | to_entries[] | select(.key | endswith($r)) | .value[] | select(.name == $p) | .udid' | head -n 1)

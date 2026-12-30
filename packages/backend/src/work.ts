@@ -86,7 +86,7 @@ export function workIn(app: AppContext, gameId: number): WorkIn | null {
 
 /**
  * `games`: those looked through, the newest first. `except`: the game that it stands beside. Not what went in a game that was
- * lost already: of 37 pieces named to 14 Players 9 had, a queen given up twelve pawns down among them.
+ * lost already: of 51 pieces named to 20 Players 9 had, a queen given up twelve pawns down among them.
  */
 export function lostLately(games: readonly { row: OwnGame; turns: readonly (LeftTurn & Pick<Turn, 'before'>)[] }[], except?: number): LostPieces | null {
   const newest = games.slice(0, NEWEST);

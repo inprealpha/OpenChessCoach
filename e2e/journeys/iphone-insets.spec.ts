@@ -47,6 +47,27 @@ test('the Ask dock clears the keyboard below a camera cutout', { tag: '@browsers
   }, { timeout: 3000 }).toBeLessThanOrEqual(380);
 });
 
+// Also measured there: Safari scrolls a box to just above the keyboard's own bar, where its address then lies over it.
+test('a name typed low on the page isn’t under Safari’s address, and the Player can scroll on', { tag: '@browsers' }, async ({ paired: page, app }) => {
+  await page.setViewportSize({ width: 375, height: 549 });
+  await page.goto(`${app.url}/#/engine-game?somebody=1`);
+  const name = page.getByRole('textbox', { name: 'Their username' });
+  await name.focus();
+  const bottom = () => name.evaluate((box) => box.getBoundingClientRect().bottom);
+  await name.evaluate((box) => {
+    document.documentElement.style.paddingBottom = '400px';
+    scrollBy(0, box.getBoundingClientRect().bottom - 320);
+  });
+  expect(Math.round(await bottom())).toBe(320);
+  await keyboard(page, 287);
+  await expect.poll(bottom).toBeLessThanOrEqual(287);
+  await page.waitForTimeout(700);
+  await page.evaluate(() => scrollBy(0, -100));
+  await keyboard(page, 287, 1);
+  await page.waitForTimeout(200);
+  expect(await bottom()).toBeGreaterThan(287);
+});
+
 // Measured in the real Safari of iOS 26: the keyboard shortens innerHeight too, and Safari scrolls the
 // page to the box that was tapped, which took the board off the screen.
 for (const [where, name] of [['board', 'Your Why Question'], ['lesson/caro-kann', 'Explain your thinking (optional)']] as const) {

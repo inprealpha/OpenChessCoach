@@ -343,6 +343,7 @@ h1:focus { outline: none; }
   .board-screen .panel-body { position: relative; flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
   /* Words that go on under the bar at the foot fade into it: more than a line, so that none looks cut (lib/goes-on.ts). */
   .board-screen .panel-body[data-goes-on] { mask-image: linear-gradient(black calc(100% - 1.75rem), transparent calc(100% - 2px)); }
+  .ask-panel .log[data-goes-on] { mask-image: linear-gradient(black calc(100% - 1.25rem), transparent calc(100% - 2px)); }
   .board-screen .side > .coach { flex: 0 0 auto; }
   /* A question to answer needs the room, and comes before any other. A position to paste leaves the Ask box. */
   .board-screen .side.panel:has(.confirm) > .coach, .board-free .side.panel:has(.setup) > .coach .log-wrap { display: none; }

@@ -105,6 +105,28 @@ test('the menu says from the first evening what it will say, then how the games 
   await c.close();
 });
 
+test('a Review says nothing more of what they have stopped working on since', async ({ paired: page, app }) => {
+  await playedGames(app);
+  const c = await CoachClient.connect(app.url, app.token);
+  await c.request('play.keepWork', { topic: 'taken' });
+  playedSince(app, 3);
+  const review = lostReview(app);
+  await page.goto(review);
+  const summary = page.getByRole('region', { name: 'Game summary' });
+  await expect(summary).toContainText('In this game you left your queen to be taken with 3. Qg4.', { timeout: 60_000 });
+  // In the app, without loading it again.
+  const to = (hash: string) => page.evaluate((h) => { location.hash = h; }, hash);
+  await to('#/');
+  await expect(line(page)).toBeVisible();
+  await c.request('play.keepWork', { topic: null });
+  await to('#/profile');
+  await expect(page.getByRole('region', { name: 'How you play' }).getByRole('heading', { name: 'What to work on' })).toBeVisible();
+  await to(new URL(review).hash);
+  await expect(summary).toBeVisible();
+  await expect(summary.getByText('In this game you left your queen')).toHaveCount(0);
+  await c.close();
+});
+
 test('a second chance asks too, once they have found a better move than the one that left something', async ({ paired: page, app }) => {
   await playedGames(app);
   await page.goto(app.url);

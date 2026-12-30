@@ -269,7 +269,8 @@ test('a game resigned while winning comes before its mistakes, until it is playe
 test('a game with nothing to try opens its Review by itself', async ({ page, app }) => {
   link(app);
   await open(page, app);
-  await page.getByRole('region', { name: 'Also new' }).getByRole('link', { name: /long_name/ }).click();
+  // On a busy computer the menu doesn't wait for the lost game, and that one stands in the list too.
+  await page.getByRole('region', { name: /^(Also new|2 new games)$/ }).getByRole('link', { name: /long_name/ }).click();
   await expect(page.getByRole('region', { name: 'Game summary' })).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole('button', { name: 'Start the Review' })).toHaveCount(0);
 });

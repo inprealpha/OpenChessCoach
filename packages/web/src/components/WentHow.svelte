@@ -7,7 +7,7 @@
 
   let { topic, work, uncounted, link }: { topic: PlayTopic; work: WorkIn | null; uncounted: boolean; /** `stop`: the full stop after it, which mustn't stand alone on a line. */ link: Snippet<[ply: number, move: string, stop: string]> } = $props();
 
-  const says = $derived(work ? wentSays(work) : []);
+  const says = $derived(work?.topic === topic ? wentSays(work) : []);
 </script>
 
 <p>

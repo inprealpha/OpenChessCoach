@@ -155,7 +155,7 @@ describe('the only legal move', () => {
 
   it('passes on a real one, and fails when the note names the wrong move', () => {
     expect(problems(lessonAt('8/8/8/8/6k1/5q2/6KR/8 w - - 24 85', '85.Kg1 is the only legal move.', 'g2g1'))).toEqual([undefined]);
-    expect(broken('draws', 2, 'Kg1', '85.Kg1 is the only legal move', '85.Kh1 is the only legal move').map((c) => c.problem)).toEqual(['Kh1 is not in the line']);
+    expect(broken('draws', 3, 'Kg1', '85.Kg1 is the only legal move', '85.Kh1 is the only legal move').map((c) => c.problem)).toEqual(['Kh1 is not in the line']);
   });
 
   it("fails on a side's only move, and on the king's only square", () => {

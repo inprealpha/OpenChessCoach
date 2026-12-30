@@ -221,6 +221,8 @@
   const asksAgain = $derived(judged && judged.move.uci === again?.uci && api.coachReady && !coach.entries.length ? again.asks : undefined);
   const invite = $derived(asksAgain ?? (idea && (failed?.left ? `What did you look at first when you played ${idea.move.san}?` : failed?.again ? `What draws you to ${idea.move.san}?` : `What was your idea with ${idea.move.san}?`)));
   /** What the Player had before them when the check began: it stays as it was until the verdict, or words and buttons would come and go within a blink. */
+  /** The best answer to the move on the board takes something. */
+  let canTake = $state(false);
   let checkedFrom = $state<'solving' | 'answering' | 'wrong'>('solving');
   const words = $derived(status === 'checking' ? checkedFrom : status);
   const checking = $derived(status === 'checking');
@@ -409,6 +411,7 @@
     const refuted = await answerToFind(asked.position, rootFen, uci);
     if (gone || chance !== asked) return;
     if (!refuted) return withoutAnswer();
+    canTake = refuted.takes;
     status = 'answering';
     ready = performance.now();
     await landIfLost();
@@ -732,7 +735,8 @@
                   </p>
                 </div>
               {:else if words === 'answering'}
-                <p class="lead"><strong>{SIDE_NAMES[otherSide(side)]} has a good answer to that. Play it.</strong></p>
+                <!-- Somebody who works on “what can they take?” is asked just that, where it is the question. -->
+                <p class="lead"><strong>{canTake && keptWork.now?.topic === 'taken' ? `What can ${SIDE_NAMES[otherSide(side)]} take now?` : `${SIDE_NAMES[otherSide(side)]} has a good answer to that.`} Play it.</strong></p>
               {:else}
                 <p class="lead"><strong>{gameId ? `Find a better move for ${SIDE_NAMES[side]}.` : `What would you play for ${SIDE_NAMES[side]}?`}</strong></p>
                 {#if notice}<p>{notice}</p>{/if}

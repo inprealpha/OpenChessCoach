@@ -238,8 +238,9 @@
     const empty = 'Your mistakes come back here.';
     if (!chances || (!chances.scan.total && !today)) return empty;
     // It names its own end: who sees no end to them feels behind.
-    if (today && !counting) return `${offered && !playing ? `This one${today > 1 ? ` and ${today - 1} more` : ''}` : `${today} of your mistakes`}, then done for today.`;
+    if (today && !counting) return `${offered && !playing ? `This one${today > 1 ? ` and ${today - 1} more` : ''}` : `${today} from your games`}, then done for today.`;
     if (counting) return empty;
+    if (offered && !playing) return 'Done for today. This one is extra.';
     if (chances.fresh || chances.due) return playNext ? 'There are more, if you like.' : 'Done for today.';
     return playNext ? 'New ones come from the games you play.' : 'Nothing left for today.';
   });
@@ -404,7 +405,8 @@
       <ul>
         {#each choices as c (c.href)}
           <li>
-            <a class="main" href={c.href}>
+            <!-- The row counts the position on the card, so it begins with it. -->
+            <a class="main" href={c.href === '#/second-chances' && offered && !playing ? chanceLink(offered.position) : c.href}>
               <span class="piece"><Piece role={c.role} /></span>
               <div>
                 <h2>{c.title}</h2>

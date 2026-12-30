@@ -154,6 +154,10 @@ test('a game just lost leads the menu, one tap from the move that cost most, als
   const menu = page.getByRole('navigation', { name: 'Main menu' });
   await expect(menu.getByText('marta_k')).toHaveCount(1);
   await expect(menu.getByRole('link', { name: /^Second chances/ })).toContainText(/This one( and [1-4] more)?, then done for today\./);
+  // The row counts it, so the day begins with it there too.
+  await menu.getByRole('link', { name: /^Second chances/ }).click();
+  await expect(page.getByText('marta_k · move 4')).toBeVisible();
+  await page.goBack();
   await page.getByRole('link', { name: 'Choose your move' }).click();
   await expect(page).toHaveURL(/#\/second-chances\?game=\d+&position=/);
   await expect(page.getByText('marta_k · move 4')).toBeVisible();
@@ -254,7 +258,7 @@ test.describe('a fresh install', () => {
     await page.clock.fastForward('00:21');
     await expect(lesson).toBeVisible();
     // A position found after that is on its row. The card stays under the Player's finger.
-    await expect(page.getByRole('navigation', { name: 'Main menu' }).getByRole('link', { name: /^Second chances/ })).toContainText(/[1-5] of your mistakes, then done for today/, { timeout: 30_000 });
+    await expect(page.getByRole('navigation', { name: 'Main menu' }).getByRole('link', { name: /^Second chances/ })).toContainText(/[1-5] from your games, then done for today/, { timeout: 30_000 });
     await expect(lesson).toBeVisible();
     // It leads the next time the menu opens.
     await page.goto(`${app.url}/#/settings`);

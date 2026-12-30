@@ -13,7 +13,7 @@
   import { store } from '../lib/storage.ts';
   import { decisionsMade, suggestNext } from '@chess-coach/shared/content/course';
   import { opponentName } from '@chess-coach/shared/opponent';
-  import type { GameSummary, NewGames, ResponseBody, SecondChance, SecondChances } from '@chess-coach/shared/protocol';
+  import type { GameSummary, NewGames, SecondChance, SecondChances } from '@chess-coach/shared/protocol';
   import { NEW_PER_DAY } from '@chess-coach/shared/second-chance';
   import LossNotice from '../components/LossNotice.svelte';
   import PlayOnPhone from '../components/PlayOnPhone.svelte';
@@ -127,15 +127,11 @@
    */
   let card = $state<'loss' | 'win' | 'position' | 'game' | 'other'>();
   const settled = $derived(card === 'game' || card === 'other');
-  /** How far the desktop is with the Player's games; null once it is through them. */
-  let looking = $state.raw<ResponseBody<'play.looking'>>(null);
   $effect(() => {
     void api.changes;
     void api.playerPicture;
-    if (api.state === 'online') void api.request('play.looking', {}).then((l) => (looking = l), () => undefined);
+    if (api.state === 'online') void api.request('play.looking', {}).catch(() => undefined);
   });
-  /** Said beside "Your games", while the card doesn't count them itself: two counts at once ("4 of 40", "2 of 120") made it look like two jobs. */
-  const through = $derived(looking && `${looking.done} of ${looking.total} looked through${looking.minutes ? `, about ${looking.minutes} min left` : ''}.`);
   keptWork.follow();
   const lost = $derived(!card || card === 'loss' ? newGames.now.lost : null);
   /** It stays the one shown, also when the desktop finds a costlier mistake or the game gets its Review on another device. */
@@ -143,7 +139,7 @@
   const loss = $derived(card === 'loss' ? led : lost?.chance || lost?.resigned ? lost : null);
   /** The game they lost is one they resigned and weren't losing: they can play it on. */
   const resigned = $derived(loss?.resigned);
-  /** The game they won, until they have opened its Review: whoever has only won wants to see that game, not a mistake first. */
+  /** The game they won, until they have opened its Review: whoever has just won wants to see that game, not a mistake first. A loss before it waits. */
   let ledWin = $state.raw<NewGames['won']>();
   const won = $derived(loss ? undefined : card === 'win' ? ledWin : card ? undefined : newGames.now.won);
   const chance = $derived(card === 'other' ? null : found);
@@ -289,7 +285,7 @@
     { href: '#/engine-game', title: 'Play a game', role: 'king', works: cached || engineStatus.ready,
       text: inProgress && !playing && !undecided ? `Your game waits at move ${inProgress.moveNumber}.` : 'At your level, or like somebody you know.' },
     { href: '#/games', title: 'Your games', role: 'bishop', works: false,
-      text: through && !searching ? through : games === 'own' ? `${total.toLocaleString()} ${total === 1 ? 'game' : 'games'} so far.` : 'From Lichess, chess.com or a PGN.' },
+      text: games === 'own' ? `${total.toLocaleString()} ${total === 1 ? 'game' : 'games'} so far.` : 'From Lichess, chess.com or a PGN.' },
   ] as const).filter((c) => (c.href !== '#/second-chances' || playing || !(offered || searching || undecided)) && (c.href !== '#/engine-game' || !playNext) && (c.href !== '#/profile?ask=1' || (asksKnown ? asks : askedLast))));
   let decision = $state.raw<Decision>();
 

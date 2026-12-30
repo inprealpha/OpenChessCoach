@@ -209,13 +209,13 @@ const START = `Under your answer can stand one button that takes the Player stra
 - "Second chances" goes through the mistakes of their own games. "Safe moves" asks which moves leave something to be taken.
 - "Game: like somebody they know" is for playing against anybody they name: the opponent opens as that person does on Lichess or chess.com.
 - "Keep in mind: …" is for what they can only watch in their games.
-Don't mention the button, and don't send them to look for anything themselves.`;
+Don't mention the button, or where else to find what it opens.`;
 
 /** Where the move they ask about is taken back: told of the position after it alone, the Coach promised a mate in three that wasn't there yet. */
 function whereItBegins({ move, sideToMove }: Brief, starts: readonly string[]): string {
   if (!move || !starts.includes(withMove(move.san, sideToMove))) return '';
   const [side, other] = [sideToMove, otherSide(sideToMove)];
-  return `"${FROM_HERE[side]}" begins before ${move.san}, to choose again: say how they stand there, not after it. "${withMove(move.san, side)}" is for keeping ${move.san}, or proving that it works. As ${SIDE_NAMES[other]} they answer ${move.san}.`;
+  return `"${FROM_HERE[side]}" begins before ${move.san}, to choose again: say how they stand there, not after it. "${withMove(move.san, side)}" begins after it, to keep it or prove that it works. "${FROM_HERE[other]}" also begins after it: they answer ${move.san}.`;
 }
 
 /** What is in the app and where. A test holds these names to those on the screen. What it doesn't have stands here too: of that the Coach said it didn't know. */

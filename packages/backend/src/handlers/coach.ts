@@ -13,7 +13,7 @@ import { GamesTool } from '../coach/games-tool.ts';
 import type { AskOptions } from '../coach/service.ts';
 import { ownersGame } from '../game-record.ts';
 import { aboutMove, everythingAbout, ownRow, ownRows, withGame, type OwnGame } from '../player-picture.ts';
-import { findGames, localDay } from '../find-games.ts';
+import { findGames, localDay, playingDay } from '../find-games.ts';
 import { findMoves } from '../find-moves.ts';
 import { findGame } from '../games.ts';
 import { gamesNamed } from '../games-named.ts';
@@ -49,7 +49,7 @@ function check(req: CoachRequest): void {
 }
 
 /** The Player's games and moves for one answer of the Coach's; `say` tells the Player that it looks. */
-const gamesFor = (app: AppContext, keptBack: KeptBack | undefined, say: (status: string) => void, signal: AbortSignal) => new GamesTool(localDay(app.clock.now()), {
+const gamesFor = (app: AppContext, keptBack: KeptBack | undefined, say: (status: string) => void, signal: AbortSignal) => new GamesTool(playingDay(app.clock.now()), {
   games: (filters) => {
     say('The Coach is looking through your games…');
     return findGames(app, filters, keptBack);

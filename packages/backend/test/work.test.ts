@@ -68,6 +68,17 @@ it('says what the games since show, and calls a change clear only when luck hard
   expect(workSoFar(app.app.context)).not.toHaveProperty('changed');
 });
 
+it('calls nothing clearly less often while more pieces go', async () => {
+  const { app, clock, play, keep, since } = await setUp();
+  await keep(TAKEN);
+  for (let i = 0; i < 20; i++) { clock.advance(60_000); play(true); }
+  // Of ten moves in each of these games one left something, where it was every other move before. But it cost a queen each time.
+  const turns = [[5, 0, 0.3, 2, 'b1c3', 'c8g4'], ...Array.from({ length: 9 }, (_, i) => [7 + 2 * i, 0, 0, 0, 'b1c3', 'c8g4'])];
+  app.app.db.prepare('UPDATE game_turns SET turns = ? WHERE game_id IN (SELECT id FROM games ORDER BY played_at DESC LIMIT 20)').run(JSON.stringify(turns));
+  expect(since()).toBe('20 games since: you lost a piece you left hanging in 20. In your 60 games before you began, you lost such a piece in 30. No clear change yet.');
+  expect(workSoFar(app.app.context)).not.toHaveProperty('changed');
+});
+
 it('says that bullet isn’t counted, to whoever played it on the day shown or since', async () => {
   const { app, clock, play, keep } = await setUp();
   const says = () => { const { day, bullet } = workSoFar(app.app.context)!; return [day?.says.match(/’s (.*?games?)/)?.[1], bullet]; };
@@ -202,7 +213,7 @@ describe('in the Review of a game', () => {
     const bishop = game('e2e4 d7d5 f1a6 b8a6', [[3, 0, 0.3, 2, 'e4d5', 'b8a6']], 'Cy');
     // Gone too, but in a game that was lost already: it counts, and isn't the one that is named.
     game('e2e4 d7d5 e4d5 d8d5 d1g4 c8g4', [[5, -0.6, 0.3, 2, 'b1c3', 'c8g4']], 'Dee');
-    expect(day()).toMatchObject({ says: 'In 2 of today’s 3 games you lost a piece you left hanging, among them', at: { gameId: bishop, ply: 3, text: 'a bishop', after: ' against Cy.' } });
+    expect(day()).toMatchObject({ says: 'In 2 of today’s 3 games you lost a piece you left hanging, among them', at: { gameId: bishop, ply: 3, text: 'a bishop', after: '.' } });
     // No number that would change while they look at it.
     const newest = knight('Ed');
     app.app.db.prepare('DELETE FROM game_turns WHERE game_id = ?').run(newest);

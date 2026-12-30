@@ -38,11 +38,9 @@ const HARM: ReadonlySet<MoveFact['kind']> = new Set(['takes', 'promotes', 'check
 const SIGNS: Partial<Record<MoveGrade, string>> = { Inaccuracy: '?!', Mistake: '?', Blunder: '??' };
 const signed = ({ san, grade }: Pick<GradedMove, 'san' | 'grade'>) => `${san}${SIGNS[grade] ?? ''}`;
 
-/** "today", "yesterday", else "Monday 21 December", by the desktop's calendar. */
+/** "Today", "Yesterday", else "Monday 21 December". A night belongs to its evening, as on the main menu: after midnight the Coach said "you've played one game today" beside "today’s 8 games". */
 export function dayOf(playedAt: string, now: Date): string {
-  const at = new Date(playedAt);
-  const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-  const days = Math.round((midnight(now) - midnight(at)) / 86_400_000);
+  const days = Math.round((practiceDay(now.getTime()) - practiceDay(Date.parse(playedAt))) / 86_400_000);
   return days === 0 ? 'Today' : days === 1 ? 'Yesterday' : dayInFull(playedAt, now);
 }
 

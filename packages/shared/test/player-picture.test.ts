@@ -103,6 +103,10 @@ it('tells the Coach only what is known, and that it is open where it is', () => 
   // Ideas come last, as a brief that is too long loses its end.
   expect(pictureLines({ ...picture, traits: [{ topic: 'time', verdict: 'no', because: ['Numbers.'], again: null, last: [], change: null }], ideas: [{ idea: 'fork', chances: ['took', 'took', 'took'], typical: 0.7, allowed: 0 }] }).slice(1))
     .toEqual(['Keeping enough time: like other players. Numbers.', 'Other forks: You found 3 of 3. Players of your strength find 7 in 10.']);
+  // What keeps happening on the page keeps happening for the Coach: it was told so of positions gone wrong twice.
+  const repeat: Repeat = { positions: ['p'], state: 'again', opening: 'Italian Game', moves: [{ move: '5. Nc3', times: 2 }], times: 5, wrong: 2, since: 2, last: [], right: [], tryIt: null };
+  expect(pictureLines({ ...picture, repeats: [repeat] })).toEqual(pictureLines(picture));
+  expect(pictureLines({ ...picture, repeats: [{ ...repeat, wrong: 3 }, { ...repeat, state: 'over' }] }).filter((l) => /^(Keeps happening|Got over)/.test(l))).toHaveLength(2);
   // Every loss on time is counted, also when there are none: without the number, a small model makes one up.
   expect(pictureLines({ ...picture, clock: { kinds: [{ name: 'chess.com blitz', looked: 9, lost: 4, onTime: 0, winning: 0 }], moves: { of: 0, quick: 0 }, mistakes: { of: 0, quick: 0 } } }).slice(1))
     .toEqual(['The clock: chess.com blitz: none of your last 4 losses were on time (other players: about 1 in 5).']);

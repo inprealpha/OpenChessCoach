@@ -35,7 +35,7 @@ for (const width of [1280, 390, 320]) {
     await expect(line(page)).toHaveText('They moved: what can they take, now and after your move?');
     await expect(line(page)).toBeInViewport({ ratio: 1 });
     // How the evening went for just that, with the piece that went. The rows below stay where they were while it is looked through.
-    const evening = page.getByText('In 1 of today’s 3 games you lost a piece you left hanging: a queen against Them. In your 58 games before today, you lost such a piece in 30.');
+    const evening = page.getByText('In 1 of today’s 3 games you lost a piece you left hanging: a queen. In your 58 games before today, you lost such a piece in 30.');
     await expect(evening).toBeInViewport({ ratio: 1 });
     // The smallest phone has room for the first three rows.
     await expect(page.getByRole('link', { name: width === 320 ? /^Puzzles/ : /^Your games/ })).toBeInViewport({ ratio: 1 });

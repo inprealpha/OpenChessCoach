@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { INITIAL_FEN } from '@chess-coach/shared/chess';
-import { findGames, type GameFilters } from '../src/find-games.ts';
+import { findGames, playingDay, type GameFilters } from '../src/find-games.ts';
+import { dayOf } from '../src/lately.ts';
 import { client, instance } from './helpers.ts';
 
 type App = Awaited<ReturnType<typeof instance>>;
@@ -29,6 +30,17 @@ it('says that a bad score in an opening is luck unless it is far more than luck 
   expect(find(app, { opening: 'three knights' })).toMatch(/^15 of their 615 games since .*: won 5, lost 10, drew 0\.\n.*a score of 33%.*not more than luck/);
   expect(find(app, { opening: 'Caro Kann Defence' })).toMatch(/a score of 20%.*worse than in the other games, and more than luck/);
   expect(find(app, { opening: 'Dutch' })).toMatch(/^None of the 615 games since Yesterday fits\. The openings they play most: .*Caro-Kann Defense/);
+});
+
+it('counts what was played after midnight to the evening before, as the main menu does', async () => {
+  const app = await empty();
+  const at = (day: number, hour: number) => new Date(2026, 4, day, hour).toISOString();
+  const played = [[19, 23], [20, 1], [20, 22], [21, 0]].map(([day, hour]) => ({ id: add(app, { won: true }), at: at(day!, hour!) }));
+  for (const g of played) app.app.db.prepare('UPDATE games SET played_at = ? WHERE id = ?').run(g.at, g.id);
+  const now = new Date(2026, 4, 21, 0, 30);
+  expect(played.map((g) => dayOf(g.at, now))).toEqual(['Yesterday', 'Yesterday', 'Today', 'Today']);
+  expect(playingDay(now)).toBe('2026-05-20');
+  expect(find(app, { from: '2026-05-20' })).toMatch(/^2 of their 4 games/);
 });
 
 it('counts by opening only the rated games, as the score beside it does', async () => {

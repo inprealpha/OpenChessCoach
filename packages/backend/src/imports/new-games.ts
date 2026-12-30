@@ -250,9 +250,11 @@ export function newGames(app: AppContext): NewGames {
   const ids = arrived.filter((g) => !g.reviewed).map((g) => g.id);
   const account = getProfile(db).ratingSource;
   const won = arrived[0] && !arrived[0].reviewed ? win(app, arrived[0].id) : undefined;
+  // Asked for also when the win leads: it has the desktop look through the loss meanwhile, which is next.
+  const lost = newestLoss(app, arrived);
   const { missingSince, playing } = account ? savedLook(app, account) : {};
   const late = missingSince !== undefined && app.clock.now().getTime() - missingSince < KEPT_ANSWER_MS;
-  return { ...(late ? { late } : {}), ...(playing ? { playing } : {}), count: ids.length, lost: won ? null : newestLoss(app, arrived), ...(won ? { won } : {}), games: ids.slice(0, NEW_SHOWN).map((id) => ({ ...summary(app, id), moments: moments(app, id) })) };
+  return { ...(late ? { late } : {}), ...(playing ? { playing } : {}), count: ids.length, lost: won ? null : lost, ...(won ? { won } : {}), games: ids.slice(0, NEW_SHOWN).map((id) => ({ ...summary(app, id), moments: moments(app, id) })) };
 }
 
 /**

@@ -74,6 +74,35 @@ Above 0.7 it stays between 55 and 56%, up to the very top. That somebody held th
 - **Is it the harder move?** Opus 5.6 saw that move and another sound move of the same player from the same game, in random order, and wasn't told which was which. It called the named one harder in 43 of 60 pairs (72%, 60 to 83), and in 29 of the 44 that pass the two checks (66%).
 - **Would the Engine alone do?** No. Speaking equally often, it would name moves that 4% of the others miss, by the gap to the second best move, or 21%, by a model fitted on what the board and the Engine show. The estimate's are missed by 50 to 58%.
 
+## Once more, on both sites (30 December 2026)
+
+Fresh games: 9.8 million from Lichess, September 2026, and 274,451 rated rapid and blitz games from the months of 4,646 chess.com players from June 2026 on, with ratings converted as the app does. The app's own quick look graded the moves. Marks were written first.
+
+| The app says, beside the Player's mistake | Others went wrong, Lichess | chess.com |
+| --- | --- | --- |
+| About half | 58% (50 to 66) | 59% (48 to 68) |
+| About 6 in 10 | 61% (52 to 69) | 69% (60 to 77) |
+| About 7 in 10 | 72% (64 to 78) | 77% (68 to 85) |
+| At least 8 in 10 | 91% (86 to 95) | 86% (79 to 91) |
+
+Beside a move the Player got right, "about half" was 51% (Lichess) and 56% (chess.com), and more at the very top: from an estimate of 0.7 on, 72% and 75% this time and 56% the time before, on four times as many positions. "About a third" was 37% and 31%. The wrong move the app names was the commonest one in 77 of 100 positions where five or more went wrong, and was a good half of all the wrong moves.
+
+**What the Coach says people play** ("most people here" from a share of 0.5, "many people here" from 0.3) is right as it is, also beside a mistake and as the answer to one: a move said to be played by 52 in 100 was played by 51 (Lichess) and 53 (chess.com), one said to be played by 85, by 85 and 83. 8,000 positions of each site, one a game.
+
+## In somebody else's position
+
+With other people's positions the app said "About half" from 0.5 on, as beside a move the Player got right. But nobody is known to have got it right there. On 896 positions from both sites, picked as `new-positions.ts` picks, 68% (63 to 73) went wrong. No number fits all: from 0.42 to 0.65, 61% did below 1300 and 36% above. So the words are "Some", "Many" from 0.42 and "More than half" from 0.65. They were chosen there and checked on 397 others:
+
+| The app says | Estimate | Went wrong | Below 1300 | From 1300 |
+| --- | --- | --- | --- | --- |
+| Some | under 0.42 | 24% (19 to 31) | 28% | 20% |
+| Many | 0.42 to 0.65 | 61% (51 to 70) | 59% | 66% |
+| More than half | from 0.65 | 84% (77 to 91) | 81% | 88% |
+
+"Many" was to stay between 30 and 65%: from 1300 on it was 66%, on 32 positions, where the first 92 gave 36%. That is why it is no number.
+
+Where the app says that there is no trap and that players "usually play a move that works", 97 in 100 did.
+
 ## The words
 
 A small language model answered as six made-up players (among them one coming back at 58 and easily discouraged, a 14-year-old who hates being talked down to, a parent about to give up), each reading different sentences beside a mistake. This is weak evidence, enough to choose between wordings and no more. "About 7 in 10 players at your level go wrong here too" upset almost nobody. Every version of "few players miss this" stung the discouraged ones.
@@ -96,6 +125,6 @@ It takes 50 ms in the middle of the range, a quarter of a second for 95 in 100 a
 
 ## Limits
 
-- Lichess blitz ratings, and only players of about the same rating against each other. Other time controls were kept but not told apart.
+- Mostly Lichess blitz ratings, and only players of about the same rating against each other. Other time controls were kept but not told apart.
 - Positions several people reach are more usual than the ones a game ends up in. From move 11 on, each position here was reached by a few players only, which is why the ranges are wide.
 - Nobody who uses the app has been asked.

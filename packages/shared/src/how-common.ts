@@ -29,10 +29,19 @@ const A_THIRD = 0.35;
 
 /**
  * The same where the Player held. That they did is itself a sign that the position is easier than the
- * estimate: from HARD_TO_HOLD on, about half of the others went wrong, however high it was. With
- * `level`, about other people's position.
+ * estimate: from HARD_TO_HOLD on, about half of the others went wrong, however high it was.
  */
-export function goWrongWhereHeld(estimate: number, level?: number): string {
+export function goWrongWhereHeld(estimate: number): string {
   const share = estimate >= HARD_TO_HOLD ? 'About half the' : estimate >= A_THIRD ? 'About a third of the' : 'Some';
-  return `${share} players ${level === undefined ? 'at your level' : `rated about ${level}`} go wrong here`;
+  return `${share} players at your level go wrong here`;
+}
+
+/**
+ * Of players of `level`, the ones who go wrong in somebody else's position. Nobody is known to have held
+ * there, so the words above say too little: from 0.65 on, 7 to 9 in 10 went wrong. From 0.42 to 0.65 it was
+ * between a third and two thirds, too wide for a number.
+ */
+export function goWrongElsewhere(estimate: number, level: number): string {
+  const share = estimate >= 0.65 ? 'More than half the' : estimate >= 0.42 ? 'Many' : 'Some';
+  return `${share} players rated about ${level} go wrong here`;
 }

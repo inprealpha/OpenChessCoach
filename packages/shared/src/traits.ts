@@ -388,7 +388,7 @@ function taken(record: PlayRecord, said?: Verdict): PlayAnswer {
     // Winning chances go from -1 to 1, a point from 0 to 1.
     points: (100 * cost(turns.filter(ABOUT.taken))) / 2 / record.looked.length,
     // Not that they leave less than most players, where they do: beside "What to work on", eight of eight readers called it a contradiction, with "even so" and with "still what costs you most".
-    ...(left ? { costs: `What you leave to be taken is ${percent(cost(turns.filter(ABOUT.taken)) / cost(turns.filter(isMistake)))} of all that your mistakes cost you.` } : {}),
+    ...(left ? { costs: `Your mistakes cost you winning chances, and ${percent(cost(turns.filter(ABOUT.taken)) / cost(turns.filter(isMistake)))} of those went when you left something to be taken.` } : {}),
     because: [numbers, ...(left ? [leftHow(turns)] : [])],
   };
 }

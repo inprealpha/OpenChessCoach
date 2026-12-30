@@ -9,7 +9,7 @@
   import { narrow } from '../lib/narrow.svelte.ts';
   import { toYou } from '../lib/to-you.ts';
   import { movesCounted, whatEachLoses } from '../lib/what-it-loses.ts';
-  import { whatWorks } from '../lib/what-works.ts';
+  import { howItWorks, whatWorks } from '../lib/what-works.ts';
   import type { Misjudged } from '../lib/misjudged.ts';
   import { markedForNothing, whyNothingGoes } from '../lib/wrong-try.ts';
   import MoveRow from './MoveRow.svelte';
@@ -57,7 +57,7 @@
   <p class="lead"><strong>{right === 3 ? 'All three right.' : `${right || 'None'} of 3 right.`}</strong> {@render children?.()}
     {#if sameAgain}{again!.says}{:else if missed.length}You missed that {list(missed)} {missed.length > 1 ? 'are mistakes' : 'is a mistake'}.{/if}</p>
   {#if again && !(sameAgain && !asks)}<p>{sameAgain ? '' : again.says} {#if asks}<strong>{asks}</strong>{/if}</p>{/if}
-  {#if works}<p><b>{works.move.san}</b> works here.</p>{/if}
+  {#if works}<p><b>{works.move.san}</b> {howItWorks(works)}.</p>{/if}
   {#each told as m (m.move.uci)}
     {@const loses = losesSomething(m)}
     {@const reason = reasons[mistakes.indexOf(m)] ?? ''}

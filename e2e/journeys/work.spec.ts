@@ -156,6 +156,12 @@ test('an answer of the Coach’s can be kept on the menu too', async ({ paired: 
   await expect(region.getByRole('heading', { name: 'You are working on' })).toBeVisible();
   await expect(region.getByRole('heading', { name: 'What to work on' })).toHaveCount(0);
   await expect(region.locator('.work .says')).toHaveText('Don’t run out of time');
+  // One question later it isn't asked to work on something else.
+  app.coach.script({ kind: 'reply', reply: { text: 'You leave pieces to be taken.', start: 'Safe moves' } });
+  await region.getByRole('textbox', { name: 'Your question' }).fill('What else goes wrong?');
+  await region.getByRole('button', { name: 'Ask the Coach' }).click();
+  await expect(region.locator('.start').getByRole('link', { name: /safe moves/i })).toBeVisible();
+  await expect(region.getByRole('button', { name: 'Yes, work on it' })).toHaveCount(0);
   await page.goto(app.url);
   await expect(line(page)).toHaveText('Don’t run out of time');
   // Nothing in the app practises it, so the line leads to how it goes.

@@ -108,7 +108,8 @@ class NewGamesState {
     if (!this.busy) this.waiting = 'game';
     while (this.waiting === 'game' && this.now.lost && !this.now.lost.chance && !this.now.lost.resigned && passed() < (api.state === 'offline' ? LOSS_HERE_MS : LOSS_MS)) {
       await new Promise((r) => setTimeout(r, ASK_EVERY));
-      await this.refresh();
+      // A desktop that is connected and answers nothing keeps nobody from the menu.
+      await Promise.race([this.refresh(), new Promise((r) => setTimeout(r, LOSS_MS))]);
     }
     this.waiting = undefined;
   }

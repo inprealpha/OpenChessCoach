@@ -16,6 +16,8 @@ class KeptWork {
   private said = 0;
   /** Second chances asks once while the app is open: somebody who doesn't answer isn't asked at every position. */
   asked = false;
+  /** They said yes to it while the app is open: the Coach's next answer proposed another piece of work, one question later. It goes once they drop it. */
+  agreedHere = $state(false);
 
   /** For a screen that shows it: asked again whenever games come in or are looked through. */
   follow(): void {
@@ -32,7 +34,9 @@ class KeptWork {
   async keep(topic: PlayTopic | null): Promise<void> {
     const said = ++this.said;
     const work = await api.request('play.keepWork', { topic });
-    if (said === this.said) this.set(work);
+    if (said !== this.said) return;
+    this.set(work);
+    this.agreedHere = work !== null;
   }
 
   private set(work: WorkSoFar | null): void {

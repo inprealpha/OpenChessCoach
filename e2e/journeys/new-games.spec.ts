@@ -164,6 +164,30 @@ test('a game just lost leads the menu, one tap from the move that cost most, als
   await expect(page.getByText('marta_k · move 4')).toBeVisible();
 });
 
+test('a desktop that stops answering while it looks through a lost game leaves the menu something to press', async ({ page, app }) => {
+  site.takes = 0;
+  site.games = [GAMES[0]!];
+  link(app);
+  let silent = false;
+  await page.routeWebSocket(/\/ws\b/, (ws) => {
+    const desktop = ws.connectToServer();
+    let looks: number | undefined;
+    ws.onMessage((message) => {
+      const { id, type, look } = JSON.parse(String(message)) as { id: number; type: string; look?: boolean };
+      if (type === 'games.new' && look) looks ??= id;
+      if (!silent || type === 'settings.get') desktop.send(message);
+    });
+    desktop.onMessage((message) => {
+      if ((JSON.parse(String(message)) as { id?: number }).id === looks && looks !== undefined) silent = true;
+      ws.send(message);
+    });
+  });
+  await open(page, app);
+  await expect(page.getByText('Looking through the game')).toBeVisible();
+  expect(silent).toBe(true);
+  await expect(page.getByRole('navigation', { name: 'Main menu' }).locator('.next a')).toBeVisible({ timeout: 30_000 });
+});
+
 test('from a game just lost, the way on is the day’s next position where the menu promised more, and the game’s story is there too', async ({ page, app }) => {
   await page.setViewportSize({ width: 390, height: 664 });
   site.games = [GAMES[1]!];

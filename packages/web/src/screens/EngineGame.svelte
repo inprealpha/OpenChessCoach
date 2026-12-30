@@ -17,8 +17,9 @@
   import { INITIAL_FEN, legalMoves, otherSide, outcomeOfLine, playLine, playUci, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
   import type { Analysis, Score } from '@chess-coach/shared/engine';
   import { isDecided } from '@chess-coach/shared/key-moments';
+  import { acceptsDraw } from '../lib/draw-offer.ts';
   import { goesAnyway, losesQueen } from '@chess-coach/shared/material-down';
-  import { GRADE_THRESHOLDS, GRADE_WORDS, isBadGrade, isSoundGrade, MATERIAL_FLOOR_CP, negateScore, onlyMissesAChance, scoreToCp, winningChances } from '@chess-coach/shared/grader';
+  import { GRADE_WORDS, isBadGrade, isSoundGrade, negateScore, onlyMissesAChance, scoreToCp } from '@chess-coach/shared/grader';
   import { besideYou, FULL_STRENGTH, isRatedOpponent, nearestOpponent, OPPONENT_RATINGS, opponentName, RATING_FOR_LEVEL, whyNextOpponent, type NextOpponent } from '@chess-coach/shared/opponent';
   import { numberedMoves } from '@chess-coach/shared/engine-lines';
   import type { OwnOpening, Somebody } from '@chess-coach/shared/own-openings';
@@ -1048,7 +1049,7 @@
       const top = a.lines[0];
       // The score is from the side to move; turn it to the Engine's view.
       const score = top ? (turnOf(line.fen) === game.playerSide ? negateScore(top.score) : top.score) : { cp: 0 };
-      if (acceptsDraw(score, line.moves.length)) await finish('1/2-1/2', 'draw agreed');
+      if (acceptsDraw(score, line.fen, game.playerSide, line.moves.length)) await finish('1/2-1/2', 'draw agreed');
       else {
         notice = 'The Engine declines the draw.';
         // The menu went with its item: the game goes on from the board.
@@ -1057,16 +1058,6 @@
     } finally {
       if (game === playing) thinking = false;
     }
-  }
-
-  /**
-   * The Engine agrees a draw as a person would: when it is a piece or more behind (the Grader's
-   * material floor) or facing mate, or from move 20 in a level game, where neither side is an
-   * Inaccuracy's worth of winning chances ahead. A small edge in the opening is no reason to stop.
-   */
-  function acceptsDraw(engineScore: Score, plies: number): boolean {
-    if (scoreToCp(engineScore) <= -MATERIAL_FLOOR_CP) return true;
-    return plies >= 40 && Math.abs(winningChances(engineScore)) < GRADE_THRESHOLDS.Inaccuracy;
   }
 
   /** New game in the middle of a game asks first, like Resign; otherwise it starts over at once. */

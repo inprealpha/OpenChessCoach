@@ -1540,7 +1540,8 @@ test.describe('Safe moves: other people’s positions', () => {
         await expect(page.getByText(`${best} works.`)).toBeInViewport();
         if (held) await expect(page.getByText(`${goWrongElsewhere(held.danger, 1600)}, most often with ${playUci(start, held.trap.move.uci)!.san}.`)).toBeVisible();
         else await expect(page.getByText('No trap here: players rated about 1600 usually play a move that works.')).toBeVisible();
-        await expect(page.getByText(held && !seen.trap ? 'This one will be back another day, to see if you still find it.' : 'It won’t come back.')).toBeVisible();
+        // How it works, so on the first five only.
+        if (seen.trap + seen.none < 5) await expect(page.getByText(held && !seen.trap ? 'This one will be back another day, to see if you still find it.' : 'It won’t come back.')).toBeVisible();
         await expect(page.getByText(/in the game/)).toHaveCount(0);
         await expect(page.getByRole('link', { name: 'Open the whole game' })).toHaveCount(0);
         seen[held ? 'trap' : 'none']++;

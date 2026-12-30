@@ -4,9 +4,9 @@ import type { Start } from '@chess-coach/shared/coach/types';
 import { playOnLink } from './play-on.ts';
 import { SAFE_MOVES } from './puzzle-sets.ts';
 
-/** A second chance at this position, with the others from the same game where that is named. */
-export const chanceLink = (position: string, gameId?: number): string =>
-  `#/second-chances?${gameId === undefined ? '' : `game=${gameId}&`}position=${encodeURIComponent(position)}`;
+/** A second chance at this position; where its game is named, that game's story comes after it, or with `day` the day's other positions. */
+export const chanceLink = (position: string, gameId?: number, day = false): string =>
+  `#/second-chances?${gameId === undefined ? '' : `game=${gameId}&`}position=${encodeURIComponent(position)}${day ? '&day=1' : ''}`;
 
 export function startLink(start: Start): { text: string; href: string } {
   switch (start.kind) {

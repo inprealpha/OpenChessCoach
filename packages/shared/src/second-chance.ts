@@ -4,6 +4,7 @@
 import type { Candidate, GradedMove } from './analysis.ts';
 import type { KnownMistake } from './chance-answer.ts';
 import { playLine, uciToSan, type PlayedMove, type Side } from './chess.ts';
+import { loosePieces } from './coach/explain.ts';
 import { GRADE_THRESHOLDS, gradeMove, isBadGrade, isSoundGrade } from './grader.ts';
 import { tells } from './kept-back.ts';
 import { isDecided, soundOptions } from './key-moments.ts';
@@ -108,6 +109,13 @@ export function hasAnswerToFind(fen: string, replies: readonly Pick<Candidate, '
   if (!best || !replies.some((r, i) => !isSoundGrade(gradeMove({ best: best.score, played: r.score, isTopMove: !i, givesMate: false, ending: undefined }).grade))) return false;
   return playLine(fen, best.pv.slice(0, ANSWER_AND_NEXT)).some(({ san }, i) => i !== 1 && /[x+#=]/.test(san));
 }
+
+/**
+ * Whether `reply` takes a piece that was left, and comes out ahead. "What can they take?" before an even trade sounded as if
+ * something had been lost.
+ */
+export const takesWhatIsLeft = (fen: string, reply: string): boolean =>
+  loosePieces(fen).some(({ piece }) => piece.square === reply.slice(2, 4));
 
 /** One answer to a position. Only the first of a sitting says whether the Player knew it. */
 export interface Try {

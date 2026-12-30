@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { KnownMistake } from '../src/chance-answer.ts';
-import { chooseToday, freshFor, hasAnswerToFind, PER_DAY, practiceDay, schedule, settle, worth, type Try } from '../src/second-chance.ts';
+import { chooseToday, freshFor, hasAnswerToFind, PER_DAY, practiceDay, schedule, settle, takesWhatIsLeft, worth, type Try } from '../src/second-chance.ts';
 
 /** Noon on a day of January 2026, on this computer's clock. */
 const noon = (day: number) => new Date(2026, 0, 1 + day, 12).getTime();
@@ -309,5 +309,13 @@ describe('an answer to find', () => {
   it('is none where the best one is quiet, unless it takes something or gives check with the move after', () => {
     expect(line(['b1c3', 'd5e4', 'g1h3'], 300, 40)).toBe(false);
     expect(line(['b1c3', 'g8f6', 'e4d5'], 300, 40)).toBe(true);
+  });
+});
+
+describe('what a move left', () => {
+  it('is what the answer takes and comes out ahead, and no even trade', () => {
+    // 1. e4 e5 2. Qh5 Nc6 3. Qxf7+, and the queens facing each other with both defended.
+    expect(takesWhatIsLeft('r1bqkbnr/pppp1Qpp/2n5/4p3/4P3/8/PPPP1PPP/RNB1KBNR b KQkq - 0 3', 'e8f7')).toBe(true);
+    expect(takesWhatIsLeft('rnb1kbnr/ppp2ppp/3q4/8/8/3Q4/PPP2PPP/RNB1KBNR w KQkq - 0 5', 'd3d6')).toBe(false);
   });
 });

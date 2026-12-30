@@ -1,6 +1,6 @@
 // The one protocol every client speaks to the backend: typed JSON over a WebSocket.
 // A future GNOME client uses exactly these messages.
-import type { PlayedOpening } from './content/course.ts';
+import type { KnownPlayer, PlayedOpening } from './content/course.ts';
 import type { Candidate, GradedMove } from './analysis.ts';
 import type { Side } from './chess.ts';
 import type { CheckedLine } from './coach/engine-tool.ts';
@@ -697,7 +697,7 @@ export interface RequestMap {
   /** What this device keeps of the Player's second chances for when the desktop can't be reached. */
   'chances.keep': { req: Record<string, never>; res: KeptChances };
 
-  'lessons.progress': { req: Record<string, never>; res: { lessons: LessonProgress[]; /** Missing while they have too few games to tell. */ openings?: readonly PlayedOpening[] } };
+  'lessons.progress': { req: Record<string, never>; res: { lessons: LessonProgress[]; /** Missing while they have too few games to tell. */ openings?: readonly PlayedOpening[]; mates: NonNullable<KnownPlayer['mates']> } };
   'lessons.update': { req: { lessonId: string; step: number; completed: boolean }; res: LessonProgress };
   /** The Player's first move at a question of a Lesson, after `moves` from `startFen`. One that goes wrong comes back in Second chances. */
   'lessons.played': { req: { lessonId: string; startFen: string; moves: string[]; uci: string }; res: Record<string, never> };

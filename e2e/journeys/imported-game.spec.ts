@@ -1087,6 +1087,20 @@ test.describe('a Review being made', () => {
     expect(await app.rows('reviews')).toHaveLength(1);
   });
 
+  test('leaves the board on the move the Player went to meanwhile', async ({ page: paired, app }) => {
+    const engine = engineGate(app);
+    await paired.goto(`${app.url}/#pair=${app.code}`);
+    await expect(connection(paired)).toHaveText(/Desktop connected/);
+    await paired.goto(`${app.url}/#/review/1`);
+    engine.hold();
+    await paired.getByRole('button', { name: 'Start the Review' }).click();
+    await expect(paired.getByRole('status').filter({ hasText: /Grading move/ })).toBeVisible();
+    await listed(paired, /^5\. /).click();
+    engine.release();
+    await reviewReady(paired);
+    await expect(listed(paired, /^5\. /)).toHaveAttribute('aria-current', 'step');
+  });
+
   test('goes on through a reload: the reopened screen shows how far it has got, and it finishes there', async ({ page, app }) => {
     const starts: string[] = [];
     page.on('websocket', (ws) =>

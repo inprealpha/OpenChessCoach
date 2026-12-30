@@ -1,7 +1,7 @@
 // The two views are projections of one saved Review. All percentages follow the
 // player named in its heading, including after a flip or a move by the other side.
 import type { GradedMove } from '@chess-coach/shared/analysis';
-import { moveNumberOf, otherSide, outcomeOfLine, piecesOf, SIDE_NAMES, turnOf, type BoardPiece, type PlayedMove, type Side } from '@chess-coach/shared/chess';
+import { moveNumberOf, otherSide, outcomeOf, outcomeOfLine, piecesOf, SIDE_NAMES, turnOf, type BoardPiece, type PlayedMove, type Side } from '@chess-coach/shared/chess';
 import { materialBalance, VALUE } from '@chess-coach/shared/coach/explain';
 import { numberedMoves, type LineMove } from '@chess-coach/shared/engine-lines';
 import type { MoveGrade } from '@chess-coach/shared/grader';
@@ -147,12 +147,14 @@ export function options(review: Review, move: GradedMove, side: Side): Option[] 
   }
   const { lichessRating: rating } = profile;
   const had = move.candidates[0]?.score;
+  /** Nothing is better than a mate already on the board, whatever other mate the Engine names first. */
+  const mates = outcomeOf(move.fenAfter)?.reason === 'checkmate';
   const options = move.candidates.flatMap((c, i): Option[] => {
     const moves = line(c.pv);
     const first = moves[0]?.fenAfter;
     if (!first) return [];
     const { score, pov, before } = afterMove(c.score.mate ? scoreAfterCandidate(move.side, first, c.score) : { score: c.score, pov: move.side }, first, move.side, had);
-    return [{ moves, chances: winningChancesFor(score, pov, side, { rating, before }), played: c.uci === move.uci, best: i === 0 }];
+    return [{ moves, chances: winningChancesFor(score, pov, side, { rating, before }), played: c.uci === move.uci, best: mates ? c.uci === move.uci : i === 0 }];
   });
   if (!options.some((o) => o.played)) {
     const next = review.moves[move.ply];
@@ -161,7 +163,7 @@ export function options(review: Review, move: GradedMove, side: Side): Option[] 
       moves: line([move.uci, ...rest ?? []]),
       chances: chances(review, move.ply, side) ?? winningChancesFor(move.playedScore, move.side, side, { rating, before: had }),
       played: true,
-      best: false,
+      best: mates,
     });
   }
   return options.filter((o) => o.moves.length);

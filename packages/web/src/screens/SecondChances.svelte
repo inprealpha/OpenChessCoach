@@ -320,7 +320,7 @@
   const ELSEWHERE = 'From somebody else’s game on Lichess.';
 
   /** After this one the day is done. */
-  const lastToday = $derived(!more && !safeMoves && !!found && found.today.tried >= PER_DAY - 1 && found.left <= 1);
+  const lastToday = $derived(!more && !safeMoves && !!found && found.left <= 1 && (found.today.tried >= PER_DAY - 1 || !found.scan.running));
 
   /** What today came to: a count of first tries, and no judgement. */
   const today = $derived.by(() => {

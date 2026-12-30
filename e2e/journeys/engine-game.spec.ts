@@ -256,6 +256,13 @@ test('once the game ends, the board and the controls are cleared: no arrows, no 
   await expect(coach).toHaveCount(0);
 });
 
+test('after the first moves, when the game stops gives way to what a new player asks later: whether the game is kept', async ({ paired, app }) => {
+  await resumeGame(paired, app.url, 'white', BEFORE_STALEMATE, true);
+  const coach = paired.getByRole('region', { name: 'Coach' });
+  await expect(coach).toContainText('You can leave at any time. The game waits for you here.');
+  await expect(coach).not.toContainText('The game stops only when');
+});
+
 test('the Engine’s shown move does not stay on the board once the game ends', async ({ paired, app }) => {
   await startGame(paired, app.url);
   await paired.getByRole('button', { name: 'Hint' }).click();
@@ -582,6 +589,12 @@ test('a stalemate in a won game stops it before the draw counts, and the move ca
   await paired.getByRole('button', { name: 'Accept the draw' }).click();
   await expect(status).toContainText('Draw by stalemate.');
   await expect(paired.getByRole('link', { name: 'Review this game' })).toBeVisible();
+  // The Lesson on it stands under the result, and comes next among the Lessons.
+  await expect(paired.getByRole('link', { name: 'Lesson: Stalemate and other draws' })).toHaveAttribute('href', '#/lesson/draws');
+  await paired.goto(`${app.url}/#/lessons`);
+  const next = paired.getByRole('region', { name: 'Your next Lesson' });
+  await expect(next.getByRole('heading', { name: 'Stalemate and other draws' })).toBeVisible();
+  await expect(next).toContainText('From your last game that came to this: you were far ahead, and it ended in stalemate, a draw.');
 });
 
 test('without Live Coaching a stalemate ends the game at once', async ({ paired, app }) => {

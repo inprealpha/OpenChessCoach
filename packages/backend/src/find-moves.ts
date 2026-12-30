@@ -13,7 +13,7 @@ import { ABOUT_AN_IDEA, WHAT_KIND } from './coach/prompts.ts';
 import type { Db } from './db.ts';
 import type { AppContext } from './handlers/index.ts';
 import { earlyScore } from './find-games.ts';
-import { gameLine, outcome } from './lately.ts';
+import { gameLines, outcome } from './lately.ts';
 import { ownRows, type OwnGame } from './player-picture.ts';
 import type { KeptBack } from './quick-look.ts';
 import { keptTurns } from './turns.ts';
@@ -298,6 +298,7 @@ async function examples(app: AppContext, found: readonly Found[], games: Readonl
   const engine = app.desktopEngine;
   const played = ({ game, ply }: Found) => playLine(games.get(game)!.start_fen, games.get(game)!.moves.split(' ').slice(0, ply)).at(-1)!;
   const line = (fen: string, l: { score: Score; pv: readonly string[] } | undefined, turned = false) => (l ? `${sanLine(fen, l.pv.slice(0, PLIES)).join(' ')} (${formatScore(turned ? negateScore(l.score) : l.score)} for the Player)` : 'nothing, as the game is over');
+  const lineOf = gameLines(app);
   const example = async (f: Found, sound: boolean): Promise<string> => {
     const g = games.get(f.game)!;
     const m = played(f);
@@ -306,7 +307,7 @@ async function examples(app: AppContext, found: readonly Found[], games: Readonl
       engine.analyse(m.fenAfter, 1, signal),
       waiting(f.game, f.ply) ? 'Second chances may ask what was better, so it isn’t told here.' : other().then((l) => `${sound ? 'The best other move was' : 'Better was'} ${line(m.fenBefore, l)}.`),
     ]);
-    return `${gameLine(g, app.clock.now())}. ${moveLabel(m.fenBefore, m.san)}${sound ? '' : '?'} The Player has ${SIDE_NAMES[g.player_side]}. Position before it: ${m.fenBefore}. After it the engine goes on ${line(m.fenAfter, after.lines[0], true)}. ${better}`;
+    return `${lineOf(g)}. ${moveLabel(m.fenBefore, m.san)}${sound ? '' : '?'} The Player has ${SIDE_NAMES[g.player_side]}. Position before it: ${m.fenBefore}. After it the engine goes on ${line(m.fenAfter, after.lines[0], true)}. ${better}`;
   };
   // Some from the whole time, and of those the ones where it mattered: the next best move is clearly worse.
   const sound = judged(found).filter((m) => m.loss < 0.02 && !waiting(m.game, m.ply));

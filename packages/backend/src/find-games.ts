@@ -7,7 +7,7 @@ import { traitSays } from '@chess-coach/shared/player-picture';
 import { expectedScore, fairlyJudged, gamesWithTaken, luckApart, SELDOM, type PlayedGame } from '@chess-coach/shared/traits';
 import { gameRatings, speedOf, type Speed } from './game-record.ts';
 import type { AppContext } from './handlers/index.ts';
-import { dayOf, drawnBy, gameLine, mistakesIn, moveCount, outcome } from './lately.ts';
+import { dayOf, drawnBy, EVERY, gameLines, mistakesIn, moveCount, outcome } from './lately.ts';
 import { endingBegan, type EndingKind } from './endings.ts';
 import { openingFamily as family } from './own-openings.ts';
 import { ownRows, pictureOf, played, ratingIn, scoreOf, timeRanOut, type OwnGame } from './player-picture.ts';
@@ -53,8 +53,6 @@ const USUAL_STEP = 8;
  * 85 of them had ended that way: "75% where 56% would be expected, more than luck".
  */
 const LEANS = 'That says nothing: chess.com keeps only the ratings after a game, so some opponents the Player lost to pass for stronger ones, and some they beat for weaker.';
-/** No limit, to SQLite. */
-const EVERY = -1;
 /** How many games are told one by one. */
 const SHOWN = 5;
 /** Fewer rated games than this say nothing. */
@@ -265,6 +263,7 @@ export function findGames(app: AppContext, f: GameFilters, keptBack?: KeptBack):
   const [here, there] = [share(some), share(others)];
   // "Slower games, 5 or 10 minutes": told only that few were bullet, the Coach called it kept, with half of them at 3+0.
   const controls = controlsOf(some);
+  const line = gameLines(app);
   const listed = ended(some).filter((g) => !picky || wrong(g));
   return [
     `${some.length} of their ${f.ending ? `${mine.filter((g) => looks.has(g.id)).length} ${games} that were looked through move by move,` : `${mine.length} ${games}`} since ${dayOf(mine.at(-1)!.played_at, now)}: ${tally(some)}.`,
@@ -278,7 +277,7 @@ export function findGames(app: AppContext, f: GameFilters, keptBack?: KeptBack):
       const p = played(g);
       const look = looks.get(g.id);
       const says = (!f.mistake || f.mistake === 'any') && mistakesIn(app, g, 1, keptBack) || (look ? quickLookSays(g, look, f.mistake, 1, keptBack) : 'Not looked through yet.');
-      return `${gameLine(g, now)}${p ? ` (${p.rating} against ${p.opponent})` : ''}. ${says}`;
+      return `${line(g)}${p ? ` (${p.rating} against ${p.opponent})` : ''}. ${says}`;
     }),
     ...(listed.length > SHOWN ? [`Those are the newest ${SHOWN} of ${listed.length}.`] : []),
     ...(wanted.length || f.result || picky || byLength || f.opponent || f.ending ? [] : byOpening(some, mine)),

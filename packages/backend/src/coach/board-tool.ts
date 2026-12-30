@@ -30,7 +30,7 @@ const WENT_ON = 2;
 export const BOARD_ARGS = {
   day: z.string().optional().describe('The day of the game, as its line begins: "Monday 21 December".'),
   move: z.string().optional().describe('With the day: a move of that game with its number, such as "14. Nf3" or "31… Bf3", or only the number of a move of the Player’s: "14". The board shows the position before it.'),
-  which: z.number().int().optional().describe('Only once the tool has listed several games of that day: the number of the one you mean.'),
+  which: z.number().int().optional().describe('With the day, where the game’s line says "game 3 of 8 that day": 3.'),
   opening: z.array(z.string()).max(MAX_MOVES).optional().describe('Without a game: the moves from the start of a game, in SAN, such as ["e4", "e5", "Nf3"].'),
   side: z.enum(['white', 'black']).optional().describe('With an opening: the side the Player has in it. Left out, the one they mostly had there in their games.'),
   find: z.boolean().optional().describe('The Player is to find the move here. The app judges it, and you aren’t told the answer.'),
@@ -43,9 +43,12 @@ export interface BoardGame {
   startFen: string;
   moves: string[];
   side: Side;
-  /** How the Coach may name its day, and how the Player reads it. */
+  /** How the Coach may name its day. */
   days: readonly string[];
-  title: string;
+  /** How the Player reads it. */
+  on: string;
+  /** Which game of its day it is, where that has several. */
+  nth: number | undefined;
   /** They ask from under its summary, so it is the one they mean. */
   asked: boolean;
   /** Its line in what the Coach is told of the Player's games. */
@@ -108,7 +111,10 @@ export class BoardTool {
     if (find && !legalMoves(fen).length) return refuse('The game is over there: there is no move to find.');
     this.boards++;
     this.isNew = true;
-    this.placed = { board: { ...board, ...(find ? { find: true as const, ...(then[0] ? { played: then[0] } : {}) } : {}) }, fen, then, engine: this.sources.engine(fen, board.startFen, board.moves) };
+    const played = then[0] && playUci(fen, then[0]);
+    // The board is there seconds before the words: the title says at once which move they will be about.
+    const says = find ? { find: true as const, ...(then[0] ? { played: then[0] } : {}) } : played ? { title: `${found.on}, before ${moveLabel(fen, played.san).replace(' ', '\u00a0')}` } : {};
+    this.placed = { board: { ...board, ...says }, fen, then, engine: this.sources.engine(fen, board.startFen, board.moves) };
     this.all.push(this.placed);
     if (this.boards === 1) setTimeout(() => this.boards === 1 && this.putUp(), ALONE_MS).unref();
     // `keptBack` needs it once the words are there: searched only then, a finished answer waited for it.
@@ -206,7 +212,7 @@ export class BoardTool {
     return [...new Set([...good, ...(theirs ? [theirs] : [])])];
   }
 
-  private byMoves(sans: readonly string[], side?: Side): { board: ShownBoard; then: string[] } | string {
+  private byMoves(sans: readonly string[], side?: Side): { board: ShownBoard; then: string[]; on?: never } | string {
     const moves: string[] = [];
     let fen = INITIAL_FEN;
     for (const san of sans) {
@@ -221,13 +227,13 @@ export class BoardTool {
     return { board: { startFen: INITIAL_FEN, moves, side: side ?? theirs, title: this.sources.opening(moves) ?? 'From the start of a game' }, then: [] };
   }
 
-  private inGame(day: string, move: string, which?: number): { board: ShownBoard; then: string[] } | string {
+  private inGame(day: string, move: string, which?: number): { board: ShownBoard; then: string[]; on: string } | string {
     const number = /^\s*(\d{1,3})[\s.…]*$/.exec(move)?.[1];
     const [named] = movesNamed(move);
     if (!named && !number) return `Write the move with its number, as "14. Nf3" or "31… Bf3", or its number alone, not "${move}".`;
     const that = this.sources.games().filter((g) => g.days.some((d) => plain(d) === plain(day)));
     if (!that.length) return `None of their games is from "${day}". Write the day as the game's line begins.`;
-    const fits = that.flatMap((game) => {
+    const fitting = (games: readonly BoardGame[]) => games.flatMap((game) => {
       const ply = named?.ply ?? 2 * Number(number) - Number(game.side === 'white');
       const played = playLine(game.startFen, game.moves.slice(0, ply));
       // "Should I have resigned there?" asks about the move they never made.
@@ -235,12 +241,15 @@ export class BoardTool {
       const last = played[ply - 1];
       return last && (named ? last.san.replace(/[+#]/, '') === named.san : turnOf(last.fenBefore) === game.side) ? [{ game, ply, played }] : [];
     });
+    // A night's game has two days. The one its line begins with goes first, as its number counts there.
+    const called = fitting(that.filter((g) => plain(g.days[0]!) === plain(day)));
+    const fits = called.length ? called : fitting(that);
     if (!fits.length) return `${named?.text ?? `A move ${number} of the Player's`} was played in none of their games of ${day}.`;
     // The newest was taken without a word: of the moves up to the fifth, 15 to 30 in 100 were then shown in another game than the one meant.
-    const it = fits.length === 1 ? fits[0] : which === undefined ? fits.find(({ game }) => game.asked) : fits[which - 1];
-    if (!it) return [`${fits.length} of their games of ${day} have that move, newest first. Call again with "which", or ask the Player which one they mean.`, ...fits.slice(0, MAX_TOLD_APART).map(({ game, played }, i) => `${i + 1}: ${game.says()}. There: ${written(played.slice(-MOVES_BEFORE - 1))}`)].join('\n');
+    const it = fits.length === 1 ? fits[0] : which === undefined ? fits.find(({ game }) => game.asked) : fits.find(({ game }) => game.nth === which);
+    if (!it) return [`${fits.length} of their games of ${day} have that move. Call again with the day and the number of the one you mean, the number as "which", or ask the Player which one they mean.`, ...fits.slice(0, MAX_TOLD_APART).map(({ game, played }) => `${game.says()}. There: ${written(played.slice(-MOVES_BEFORE - 1))}`)].join('\n');
     const { game, ply } = it;
-    return { board: { startFen: game.startFen, moves: game.moves.slice(0, ply - 1), side: game.side, title: game.title, gameId: game.id }, then: game.moves.slice(ply - 1) };
+    return { board: { startFen: game.startFen, moves: game.moves.slice(0, ply - 1), side: game.side, title: `Your game of ${game.on}`, gameId: game.id }, then: game.moves.slice(ply - 1), on: game.on };
   }
 
   private async describe(tried?: string, onScreen = false): Promise<string> {

@@ -62,7 +62,7 @@ for (const [width, height] of [[1280, 800], [390, 664], [320, 568], [740, 360]] 
     // Another game of theirs comes to the same place, and can be opened.
     app.coach.script({ kind: 'reply', show: { day: '1 January 2026', move: '3. a3' }, reply: { text: 'Here is one.' } });
     await ask(page, 'Show me one like it');
-    await expect(coachs.getByRole('heading')).toHaveText('Your game of 1 January');
+    await expect(coachs.getByRole('heading')).toHaveText('1 January, before 3. a3');
     await expect(coachs.getByRole('link', { name: 'Open game' })).toBeVisible();
     await shot(page, `another-${width}`);
 

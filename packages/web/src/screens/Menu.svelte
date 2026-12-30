@@ -560,6 +560,7 @@
 
   @media (max-width: 760px) {
     .menu { margin: 0 auto; padding: 0 4.1vw; max-width: 600px; }
+    .status { padding-top: 12px; }
     nav { display: block; }
     .next { padding-block: 19px; border-bottom: 2px solid var(--text); grid-template-columns: 43% 1fr; grid-template-rows: auto auto 1fr auto; column-gap: clamp(12px,4.8vw,22px); }
     .art { grid-area: 1 / 1 / 5 / 2; margin: 0; }

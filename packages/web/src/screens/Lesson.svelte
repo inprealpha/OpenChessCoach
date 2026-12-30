@@ -21,7 +21,7 @@
   import type { GradedMove } from '@chess-coach/shared/analysis';
   import { isCheck, moveLabel, otherSide, outcomeOf, playLine, playUci, SIDE_NAMES } from '@chess-coach/shared/chess';
   import type { CoachRequest } from '@chess-coach/shared/coach/types';
-  import { canSkip, decisionsMade, LEVEL_NAMES, playedSays, suggestNext, TRACK_NAMES } from '@chess-coach/shared/content/course';
+  import { canSkip, decisionsMade, LEVEL_NAMES, suggestNext, TRACK_NAMES, yoursSays } from '@chess-coach/shared/content/course';
   import {
     BANDS,
     decisionAfter,
@@ -201,7 +201,7 @@
   /** The opponent's move that led to this decision. */
   const lastReply = $derived(node && node.ply > 0 ? line.moves[node.ply - 1] : undefined);
   /** A part where the Player changes sides from the part before it, so the board has turned round. */
-  const sideChanged = $derived(current !== undefined && current.partIndex > 0 && lesson?.parts[current.partIndex - 1]?.side !== current.part.side);
+  const sideChanged = $derived(current !== undefined && current.partIndex > 0 && lesson?.parts[current.partIndex - 1]?.side !== current.part.side && !/You are (White|Black)/.test(current.part.text ?? ''));
   /** "5 Best, 1 Good, 2 Mistakes, 1 after Show the move": the Player's first tries, in Move Grade order. */
   const tally = $derived.by(() => {
     const tries = Object.entries(firstGrades)
@@ -229,8 +229,8 @@
   /** The Lesson the app suggests next, counting this one as complete. */
   const suggestion = $derived(lesson ? suggestNext(lessonCatalogue, progressAfter, profile.level, { rating: profile.lichessRating, ...progress.known }) : undefined);
   const nextLesson = $derived(suggestion?.lesson);
-  /** An opening from their own games says so. */
-  const nextPlayed = $derived(suggestion?.why === 'yours' ? progress.known.openings?.find((o) => o.lessonId === suggestion.lesson.id) : undefined);
+  /** One that their own games ask for says so. */
+  const nextYours = $derived(suggestion?.why === 'yours' ? yoursSays(suggestion.lesson, progress.known) : undefined);
   const forSafeMoves = $derived(lesson?.id === SAFE_MOVES.lessonId);
   /** The next unfinished Lesson in this one's track, in the course order, whatever its level. */
   const nextInTrack = $derived.by(() => {
@@ -864,7 +864,7 @@
               <p class="lead">Lesson complete</p>
               {#if tally}<p class="muted">{tallyLead}: {tally}.</p>{/if}
               {#if nextLesson}
-                <p>Next: <strong>{nextLesson.name}</strong>{#if nextPlayed}. {playedSays(nextPlayed, nextLesson.side)}{/if}</p>
+                <p>Next: <strong>{nextLesson.name}</strong>{#if nextYours}. {nextYours}{/if}</p>
               {:else}
                 <p>You have done every Lesson. Go over any of them again, or practise with <a href="#/puzzles">Puzzles</a>.</p>
               {/if}

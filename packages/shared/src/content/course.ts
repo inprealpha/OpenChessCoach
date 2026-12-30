@@ -2,6 +2,7 @@
 // Lesson the app suggests next. Nothing is locked; the suggestion only orders what to do first.
 import { SIDE_NAMES, type Side } from '../chess.ts';
 import type { LessonProgress, PlayerLevel } from '../protocol.ts';
+import type { HowItWasBroughtHome } from '../lone-king.ts';
 import type { CourseLevel, LessonKind, Track } from './lessons.ts';
 
 /** One Lesson in `data/lessons/index.json`, which lists them in the course's suggested order. */
@@ -36,6 +37,8 @@ export interface PlayedOpening {
 export interface KnownPlayer {
   rating?: number;
   openings?: readonly PlayedOpening[];
+  /** Lessons on mating a lone king and on stalemate, where the Player's last game that came to it shows they need it, the newest first. */
+  mates?: readonly Required<HowItWasBroughtHome>[];
 }
 
 /**
@@ -82,7 +85,7 @@ export interface Suggestion {
   /**
    * Why this Lesson, so the screen can say so in a line:
    * - `unfinished`: the Player started it and has not finished it;
-   * - `yours`: it is an opening from their own games;
+   * - `yours`: their own games ask for it: a lone king they couldn't mate, a stalemate they gave, or an opening they play;
    * - `habit`: it is one of the `HABITS`, for a Player past the first Lessons;
    * - `first`: the Player has finished no Lesson yet, so this is where to start;
    * - `ready`: it builds on other Lessons, and the Player has finished every one of them;
@@ -94,14 +97,15 @@ export interface Suggestion {
 /**
  * The Lesson to suggest next:
  * 1. the Lesson the Player most recently worked on without finishing it;
- * 2. otherwise the opening they get most in their own games. Somebody who plays it needs no Lesson before
+ * 2. otherwise the mate that a game of theirs lacked, whatever they have done before: half a point went, or nearly;
+ * 3. otherwise the opening they get most in their own games. Somebody who plays it needs no Lesson before
  *    it, except the very first ones;
- * 3. otherwise the next of the `HABITS`, once they are past the first Lessons, or went straight to one of these;
- * 4. otherwise the first Lesson in the course order that is not finished, is not below the Player's
+ * 4. otherwise the next of the `HABITS`, once they are past the first Lessons, or went straight to one of these;
+ * 5. otherwise the first Lesson in the course order that is not finished, is not below the Player's
  *    level, and whose prior knowledge is all finished (or below the Player's level). Openings that they
  *    don't play come after everything else at their level;
- * 5. otherwise the first of those Lessons not finished;
- * 6. otherwise the first Lesson not finished. Undefined when every Lesson is finished.
+ * 6. otherwise the first of those Lessons not finished;
+ * 7. otherwise the first Lesson not finished. Undefined when every Lesson is finished.
  * Prior knowledge that names no Lesson in the catalogue counts as known: nothing is locked, and a
  * Lesson must not drop out of the suggestions because one it built on was taken out.
  */
@@ -109,7 +113,7 @@ export function suggestNext(
   catalogue: readonly CatalogueItem[],
   progress: readonly LessonProgress[],
   level: PlayerLevel,
-  { rating = 0, openings }: KnownPlayer = {},
+  { rating = 0, openings, mates = [] }: KnownPlayer = {},
 ): Suggestion | undefined {
   const levelOf = new Map(catalogue.map((l) => [l.id, l.level]));
   const finished = new Set(progress.filter((p) => p.completed && levelOf.has(p.lessonId)).map((p) => p.lessonId));
@@ -128,6 +132,8 @@ export function suggestNext(
   const basicsBehind = pastBasics || ([...HABITS].some((id) => finished.has(id)) && [...BASICS].some((id) => !finished.has(id)));
   const open = catalogue.filter((l) => !finished.has(l.id));
   const builtUpTo = (l: CatalogueItem) => l.priorKnowledge.every(met);
+  const mate = mates.flatMap((m) => open.find((l) => l.id === m.lessonId) ?? [])[0];
+  if (mate) return { lesson: mate, why: 'yours' };
   const own = (openings ?? []).flatMap((o) => open.find((l) => l.id === o.lessonId) ?? []).find((l) => pastBasics || builtUpTo(l));
   if (own) return { lesson: own, why: 'yours' };
   const inOrder = open.filter((l) => !canSkip(l, level) && !(basicsBehind && BASICS.has(l.id)));
@@ -143,7 +149,14 @@ export function suggestNext(
   return { lesson, why: lesson === ready && builtOn.length > 0 && builtOn.every((id) => finished.has(id)) ? 'ready' : 'next' };
 }
 
-/** Why an opening of their own comes next, from their games. The Lesson's move there is still theirs to find. */
-export function playedSays({ games, of, instead }: PlayedOpening, side: Side): string {
+/** Why a Lesson that their own games ask for comes next. An opening's move is still theirs to find. */
+export function yoursSays({ id, side }: Pick<CatalogueItem, 'id' | 'side'>, { openings, mates }: KnownPlayer): string | undefined {
+  const mate = mates?.find((m) => m.lessonId === id);
+  if (mate) return `From your last game that came to this: ${mate.trouble[0]!.toLowerCase()}${mate.trouble.slice(1)}`;
+  const opening = openings?.find((o) => o.lessonId === id);
+  return opening && playedSays(opening, side);
+}
+
+function playedSays({ games, of, instead }: PlayedOpening, side: Side): string {
   return `${games} of your last ${of} games as ${SIDE_NAMES[side]} began this way.${instead ? ` In ${instead.games} of them you chose ${instead.move}, where this Lesson plays another move.` : ''}`;
 }

@@ -32,6 +32,16 @@ it('keeps a move missed by the top candidates, taking its reply from the next se
   expect(chances(review, 5, 'white')).toBeUndefined();
 });
 
+it('calls a mate they played the best move, whatever other mate the Engine names first', () => {
+  const fen = '6k1/5ppp/8/8/8/8/8/K2RR3 w - - 0 1';
+  const mate = (...pv: string[]) => ({ depth: 10, score: { mate: 1 }, pv });
+  for (const lines of [[mate('d1d8'), mate('e1e8')], [mate('d1d8')]]) {
+    const played = gradeFromAnalyses(1, 'e1e8', { fen, depth: 10, lines }, assessed(playUci(fen, 'e1e8')!.fenAfter, 0));
+    const shown = options({ ...review, moves: [played], moments: [] }, played, 'white');
+    expect(shown.filter((o) => o.best).map((o) => o.moves[0]?.san)).toEqual(['Re8#']);
+  }
+});
+
 it('goes on with a saved line only from its own position and moves', () => {
   const lines = options(review, first, 'white');
   const [m, answer] = lines[0]!.moves;

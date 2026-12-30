@@ -2,6 +2,7 @@ import type { LessonProgress } from '@chess-coach/shared/protocol';
 import { iso, madeAt } from '../clock.ts';
 import { all, one } from '../db.ts';
 import { AppError } from '../errors.ts';
+import { matesToLearn } from '../mates-to-learn.ts';
 import { playedOpenings } from '../played-openings.ts';
 import { getPuzzleStats } from '../profile.ts';
 import { playedInLesson } from '../second-chances.ts';
@@ -10,6 +11,7 @@ import type { HandlerMap } from './index.ts';
 export const lessonHandlers: HandlerMap<'lessons.progress' | 'lessons.update' | 'lessons.played' | 'puzzles.record' | 'puzzles.progress'> = {
   'lessons.progress': async (_req, { app }) => ({
     ...playedOpenings(app.db),
+    mates: matesToLearn(app.db),
     lessons: all<{ lesson_id: string; step: number; completed: number; updated_at: string }>(
       app.db,
       'SELECT * FROM lesson_progress ORDER BY lesson_id',

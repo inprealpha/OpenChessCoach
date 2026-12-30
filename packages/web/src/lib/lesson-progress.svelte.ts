@@ -87,11 +87,11 @@ function withUnsent(list: readonly LessonProgress[]): LessonProgress[] {
 }
 
 /** What the Player's own games say about which Lesson comes next, kept for when the desktop is away. */
-type Known = Pick<KnownPlayer, 'openings'>;
+type Known = Pick<KnownPlayer, 'openings' | 'mates'>;
 const KNOWN = 'lesson-openings';
 let known = $state.raw<Known>({});
 void store.get<Known>(KNOWN).then((kept) => {
-  if (kept && !known.openings) known = kept;
+  if (kept && !known.openings && !known.mates) known = kept;
 });
 
 /** Call it as the screen is created. */
@@ -105,7 +105,7 @@ export function lessonProgress(): { readonly list: LessonProgress[]; readonly kn
         .then(() => api.request('lessons.progress', {}))
         .then((r) => {
           fetched = r.lessons;
-          known = r.openings ? { openings: r.openings } : {};
+          known = { ...(r.openings ? { openings: r.openings } : {}), mates: r.mates };
           return store.set(KNOWN, known);
         })
         .catch(() => undefined);

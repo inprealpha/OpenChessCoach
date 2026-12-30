@@ -139,7 +139,7 @@
       <section class="side panel" aria-label="Play it out">
         <div class="panel-body">
           <h2>{playOut.title}</h2>
-          <p>You play {SIDE_NAMES[playOut.side]} against the Engine at full strength. Use what the Lesson showed you.</p>
+          <p>You play {SIDE_NAMES[playOut.side]} against the Engine at full strength.</p>
           <p role="status" class:won={status === 'won'}>{message}</p>
           <p class="muted" aria-live="polite">{!thinking ? `${playerMoves} ${playerMoves === 1 ? 'move' : 'moves'} played` : engineStatus.error ? 'Engine unavailable' : engineStatus.ready ? 'The Engine is thinking…' : 'Loading the Engine…'}</p>
           <p><a href={`#/lesson/${lesson.id}`}>Back to the Lesson</a></p>

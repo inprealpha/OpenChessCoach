@@ -3,6 +3,7 @@
 // Engine plays that move, so the game never stops.
 import { legalMoves } from '@chess-coach/shared/chess';
 import { drawMove, isRatedOpponent, stockfishLevel, temperature } from '@chess-coach/shared/opponent';
+import { theirReply, type Replies } from '@chess-coach/shared/own-openings';
 import { offeredOpponent } from '@chess-coach/shared/player-level';
 import { towardsAFork } from '@chess-coach/shared/practise-forks';
 import { api } from './api.svelte.ts';
@@ -62,11 +63,14 @@ async function personLikeMove(rating: number, fen: string, game: PlayedBefore, f
     if (move) return move;
   }
   if (api.state !== 'online') return undefined;
-  return (await inTime(api.request('opponent.move', { ...game, rating }), DESKTOP_MS))?.move ?? undefined;
+  return (await inTime(api.request('opponent.move', { startFen: game.startFen, moves: game.moves, rating }), DESKTOP_MS))?.move ?? undefined;
 }
 
-/** The opponent's move in `fen`, the position `game` leads to. `forks`: it brings one about where it can, which only the model on this device can do. */
-export async function opponentMove(strength: number, fen: string, game: PlayedBefore, { forks = false } = {}): Promise<string> {
+/** The opponent's move in `fen`, the position `game` leads to. `forks`: it brings one about where it can, which only the model on this device can do.
+ * `replies`: it answers as the Player's own opponents did, as long as they have been here. */
+export async function opponentMove(strength: number, fen: string, game: PlayedBefore, { forks = false, replies }: { forks?: boolean; replies?: Replies | undefined } = {}): Promise<string> {
+  const theirs = theirReply(replies, fen, api.engine.singleThread ? 0 : Math.random());
+  if (theirs) return theirs;
   const person = isRatedOpponent(strength) ? await personLikeMove(strength, fen, game, forks) : undefined;
   if (person) return person;
   const { skill, depth, slip } = stockfishLevel(strength);

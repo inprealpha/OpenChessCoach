@@ -289,7 +289,7 @@ test('offline, a Review says it needs the desktop, and opens once the desktop is
     await expect(connection(page)).toHaveText(/Desktop offline/);
     await expect(page.getByRole('note')).toHaveText('Reviews live on your desktop, which can’t be reached right now. This one opens here once it is back.');
     // The game as this device kept it, so the Player knows which one it is.
-    await expect(page.getByText('You had White · Lost 0-1 · vs ikatsca · Italian Game: Giuoco Piano, Greco\'s Attack · 2013-01-05')).toBeVisible();
+    await expect(page.getByText('You had White · Lost 0-1 · vs ikatsca · Italian Game: Giuoco Piano, Greco\'s Attack · 5 Jan 2013')).toBeVisible();
     await expect(page.getByText('Loading the game…')).toHaveCount(0);
 
     app = await startVerifyInstance({ dataDir, port });
@@ -451,38 +451,42 @@ test('the device keeps only the Engine it uses, and downloads it once', async ({
   expect(asked).toEqual(['/engine/stockfish-18-lite-single.wasm']);
 });
 
-test('the multi-threaded Engine starts on a page the offline app shell controls', async ({ paired, browserName }) => {
-  test.skip(browserName === 'webkit', 'this build crashes in WebKit, and the app falls back to the single-threaded one (board.spec.ts)');
-  // The build's thread workers load the Engine script with a URL fragment that tells them they
-  // are threads. A cached response must not lose it, or every thread starts a whole new Engine.
-  await paired.evaluate(() => navigator.serviceWorker.ready);
-  await paired.reload();
-  await expect.poll(() => paired.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
-  expect(await paired.evaluate(() => crossOriginIsolated)).toBe(true);
+test.describe('at the Engine settings Players get', () => {
+  test.use({ appOptions: { engine: { depth: 14, multiPv: 5, singleThread: false } } });
 
-  const result = await paired.evaluate(
-    () =>
-      new Promise<string>((resolve) => {
-        const worker = new Worker('/engine/stockfish-18-lite.js');
-        const timer = setTimeout(() => {
-          worker.terminate();
-          resolve('no answer');
-        }, 20_000);
-        worker.onmessage = (e: MessageEvent) => {
-          const line = String(e.data);
-          if (line === 'uciok') worker.postMessage('setoption name Threads value 4');
-          if (line === 'uciok') worker.postMessage('isready');
-          if (line === 'readyok') worker.postMessage('go depth 8');
-          if (line.startsWith('bestmove')) {
-            clearTimeout(timer);
+  test('the multi-threaded Engine starts on a page the offline app shell controls', async ({ paired, browserName }) => {
+    test.skip(browserName === 'webkit', 'this build crashes in WebKit, and the app falls back to the single-threaded one (board.spec.ts)');
+    // The build's thread workers load the Engine script with a URL fragment that tells them they
+    // are threads. A cached response must not lose it, or every thread starts a whole new Engine.
+    await paired.evaluate(() => navigator.serviceWorker.ready);
+    await paired.reload();
+    await expect.poll(() => paired.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+    expect(await paired.evaluate(() => crossOriginIsolated)).toBe(true);
+
+    const result = await paired.evaluate(
+      () =>
+        new Promise<string>((resolve) => {
+          const worker = new Worker('/engine/stockfish-18-lite.js');
+          const timer = setTimeout(() => {
             worker.terminate();
-            resolve(line.split(' ')[1] ?? '');
-          }
-        };
-        worker.postMessage('uci');
-      }),
-  );
-  expect(result).toMatch(/^[a-h][1-8][a-h][1-8]/);
+            resolve('no answer');
+          }, 20_000);
+          worker.onmessage = (e: MessageEvent) => {
+            const line = String(e.data);
+            if (line === 'uciok') worker.postMessage('setoption name Threads value 4');
+            if (line === 'uciok') worker.postMessage('isready');
+            if (line === 'readyok') worker.postMessage('go depth 8');
+            if (line.startsWith('bestmove')) {
+              clearTimeout(timer);
+              worker.terminate();
+              resolve(line.split(' ')[1] ?? '');
+            }
+          };
+          worker.postMessage('uci');
+        }),
+    );
+    expect(result).toMatch(/^[a-h][1-8][a-h][1-8]/);
+  });
 });
 
 test.describe('a tab left open across an update', () => {
@@ -584,7 +588,7 @@ test.describe('a desktop that goes silent', () => {
     await expect(question).toHaveValue('Why e4?');
   });
 
-  test('on a phone, a Player Profile save the silent desktop never answers says so beside Save, and the greyed-out buttons say why', async ({ page, app }) => {
+  test('on a phone, a Player Profile save the silent desktop never answers says so beside Save, and the greyed-out buttons say why', { tag: '@browsers' }, async ({ page, app }) => {
     let silent = false;
     await page.routeWebSocket(/\/ws\b/, (ws) => {
       const server = ws.connectToServer();
@@ -596,7 +600,8 @@ test.describe('a desktop that goes silent', () => {
       });
     });
     await page.route(/\/api\//, (route) => (silent ? route.abort('connectionrefused') : route.continue()));
-    await page.setViewportSize({ width: 390, height: 844 });
+    // So high that the error first stands just above the bottom, and the note that comes in above it pushes it out.
+    await page.setViewportSize({ width: 390, height: 760 });
     await page.clock.install();
     await page.goto(`${app.url}/#pair=${app.code}`);
     await expect(connection(page)).toHaveText(/Desktop connected/);
@@ -614,6 +619,9 @@ test.describe('a desktop that goes silent', () => {
     const error = card.getByRole('alert');
     await expect(error).toHaveText('Not saved: your desktop can’t be reached right now. Save again once it’s back.');
     await expect(error).toBeInViewport();
+    // What comes in above still later doesn't push it out either.
+    await card.evaluate((c) => { c.style.marginTop = '200px'; });
+    await expect(error).toBeInViewport({ ratio: 0.9 });
     await expect(page.getByRole('alert')).toHaveCount(1);
     // The form keeps what the Player typed.
     await expect(card.getByLabel('Username')).toHaveValue('CoachVerify');
@@ -773,4 +781,29 @@ test('a sync of progress kept on this device never moves a Lesson back after the
   await expect.poll(() => asked).toBeGreaterThan(0);
   expect(await step()).toBe(2);
   await expect.poll(() => storedOnDevice(paired, 'lessonProgressUnsent')).toEqual([]);
+});
+
+test('another tab asleep in the middle of a write doesn’t keep the app from opening', { tag: '@browsers' }, async ({ paired, app }) => {
+  // Sooner, a busy desktop has none yet, and the card offers a Lesson instead.
+  await expect.poll(async () => (await app.rows('game_scans')).length).toBe(1);
+  await paired.reload();
+  await expect(paired.getByRole('link', { name: 'Choose your move' })).toBeVisible();
+  // iOS puts a tab in the background to sleep where it is. Its transaction then never ends.
+  await paired.evaluate(() => new Promise<void>((held) => {
+    const opening = indexedDB.open('ai-chess-coach', 1);
+    opening.onsuccess = () => {
+      const kv = opening.result.transaction('kv', 'readwrite').objectStore('kv');
+      const again = () => {
+        kv.get('held').onsuccess = again;
+        held();
+      };
+      again();
+    };
+  }));
+
+  const second = await paired.context().newPage();
+  await second.goto(`${app.url}/#/`);
+  await expect(second.getByRole('link', { name: 'Choose your move' })).toBeVisible({ timeout: 10_000 });
+  await second.getByRole('main').getByRole('link', { name: /Puzzles/ }).click();
+  await expect(second.getByText('Find the best move', { exact: false })).toBeVisible({ timeout: 10_000 });
 });

@@ -7,26 +7,29 @@
   // The board is free: a move on it starts a variation, which Back to the Review drops.
   import { onDestroy, tick, untrack } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
-  import { otherSide, outcomeOfLine, playUci, positionKey, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
+  import { INITIAL_FEN, otherSide, outcomeOfLine, playUci, positionKey, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
   import { isBadGrade } from '@chess-coach/shared/grader';
+  import { moveAskedAbout } from '@chess-coach/shared/coach/moves-named';
   import { wonButNotWon } from '@chess-coach/shared/overview';
   import { sideOf } from '@chess-coach/shared/pgn';
-  import type { GameDetail, GameSummary, Review, ReviewWords } from '@chess-coach/shared/protocol';
+  import type { GameDetail, GameSummary, Review, ReviewWords, SecondChances } from '@chess-coach/shared/protocol';
   import Scoresheet from '../score/Scoresheet.svelte';
   import { AutoReply } from '../score/auto-reply.svelte.ts';
   import Board from '../components/Board.svelte';
   import CoachPanel from '../components/CoachPanel.svelte';
+  import TalkBoardView from '../components/TalkBoard.svelte';
   import TryFirst from '../components/TryFirst.svelte';
   import { api, ApiError } from '../lib/api.svelte.ts';
   import { coachArrows, reviewArrows, threatArrows } from '../lib/arrows.ts';
-  import { askAbout, askThought } from '../lib/ask.ts';
-  import { CoachThread, type WhyAsk } from '../lib/coach.svelte.ts';
-  import { openingMoment, partsToAsk } from '../lib/coach-parts.ts';
+  import { ABOUT_GAME, askAbout, askThought, LEARN_FROM_IT } from '../lib/ask.ts';
+  import { CoachThread, type Entry, type WhyAsk } from '../lib/coach.svelte.ts';
+  import { openingMoment, partsToAsk, wayThrough } from '../lib/coach-parts.ts';
   import { CoachWords } from '../lib/coach-words.svelte.ts';
-  import { dayPlayed } from '../lib/day-played.ts';
+  import { dayInWords } from '../lib/day-played.ts';
   import { threatOnDesktop } from '../lib/engine/engine.svelte.ts';
   import { Line } from '../lib/game.svelte.ts';
   import { gradeMark } from '../lib/grades.ts';
+  import { gradingHere, isHere, reviewHere } from '../lib/game-here.svelte.ts';
   import { keptGames } from '../lib/kept-games.ts';
   import { chanceSeen } from '../lib/kept-chances.svelte.ts';
   import { forgetReview, keepReview, keptReviews } from '../lib/kept-review.ts';
@@ -36,9 +39,12 @@
   import { profile } from '../lib/profile.svelte.ts';
   import { desktopBack, droppedConnection, runningReview, startReview, type ReviewRun } from '../lib/review-runs.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
+  import { ANOTHER } from '@chess-coach/shared/coach/types';
+  import { TalkBoard } from '../lib/talk-board.svelte.ts';
   import { threatSetting, ThreatView } from '../lib/threat.svelte.ts';
   import { stepLine, stepShowing, Variation, type Step } from '../lib/variation.svelte.ts';
   import { Visit } from '../lib/visit.svelte.ts';
+  import { workInGame } from '../lib/work.svelte.ts';
 
   let { gameId, onutility, paused }: { gameId: number; onutility: (e: MouseEvent, from?: Visit<unknown>) => void; paused: boolean } = $props();
 
@@ -51,11 +57,15 @@
   let phase = $state<'loading' | 'ready' | 'running' | 'done'>('loading');
   /** The Player's moves in this game they could try again before the Review explains them. */
   let toTry = $state(0);
+  let tries = $state.raw<SecondChances>();
+  /** The desktop has said whether there are any, or how far it is. */
+  let triesKnown = $state(false);
   let error = $state('');
   // One step above the game: its summary.
   type Page = 'summary';
   const visits = new Visit<Page>('visit');
-  const questionStep = new Visit<boolean>('question');
+  /** On a phone the question has a step of its own: about the move on the board, or the whole game from its summary. */
+  const questionStep = new Visit<'move' | 'game'>('question');
   const page = $derived(visits.shown);
   let desk = $state<ReturnType<typeof Scoresheet>>();
   /** The side at the bottom of the board: the Player's, until they flip it. */
@@ -64,6 +74,8 @@
   const offersTry = $derived(toTry > 0 && (phase === 'ready' || !!run));
   const line = new Line();
   const coach = new CoachThread();
+  /** What the Coach shows, in the place of the Review's own board: a position of this game, of another or of an opening. */
+  const talk = new TalkBoard();
   /** The board shows the position before the selected move, where the decision was made. */
   let beforeMove = $state(false);
   const drafts = $state<Record<string, string>>({});
@@ -132,19 +144,25 @@
     const id = gameId;
     untrack(() => void load(id));
   });
+  workInGame.follow(() => gameId);
   // Back or Forward to the Review puts back the Player's place once the game has loaded.
   const contentShown = router.loadsLater();
   $effect(() => {
-    if (phase !== 'loading' || error) contentShown();
+    if (error || (phase === 'ready' && api.state === 'online' ? triesKnown : phase !== 'loading')) contentShown();
   });
 
   let cached = $state(false);
-  /** The key moments open so far, by ply: Next leads to the others. */
+  /** The key moments open so far, by ply, and those just tried in Second chances, which has told them the answer: Next leads to the others. */
   const opened = new SvelteSet<number>();
+  /** Those just tried, where the way through the others starts. */
+  let justTried = $state.raw<ReadonlySet<number>>(new Set());
   $effect(() => {
     const ply = line.cursor;
     if (phase === 'done' && review?.moments.some((m) => m.ply === ply)) untrack(() => opened.add(ply));
   });
+  /** The Player asked for the key moments the Review doesn't lead with. */
+  let allMoments = $state(false);
+  const way = $derived(review ? wayThrough(review, allMoments, justTried) : []);
   let words = $state.raw(new CoachWords());
 
   /** The move a link leads to. */
@@ -183,10 +201,8 @@
       detailsOpen = true;
       return;
     }
-    // Keep the sample walkthrough on its bishop sacrifice at both Engine depths.
-    const example = game.source === 'sample' && saved.moments.find((m) => m.san === 'Bxf7+');
     // Where no move cost the Player a won game, as when their time ran out, it opens on the summary, which says so.
-    const first = example || (wonButNotWon(game, saved)?.byMove === false ? undefined : openingMoment(saved));
+    const first = wonButNotWon(game, saved)?.byMove === false ? undefined : openingMoment(saved);
     goto(first ? first.ply : 0, true);
   }
 
@@ -203,10 +219,25 @@
     kept = null;
     run = null;
     toTry = 0;
+    tries = undefined;
     review = null;
     cached = false;
     opened.clear();
+    justTried = new Set(router.route.query.tried?.split(',').map(Number));
+    for (const ply of justTried) opened.add(ply);
+    allMoments = false;
     words = new CoachWords();
+    if (isHere(id)) {
+      const here = await reviewHere(id).catch(() => undefined);
+      if (disposed || id !== gameId) return;
+      if (!here) {
+        error = 'This device no longer keeps that game. Look for it in your games.';
+        return;
+      }
+      prepare(here.game);
+      showReview(here.review, true, true);
+      return;
+    }
     while (id === gameId && !disposed) {
       try {
         if (!game && api.state !== 'online') {
@@ -249,7 +280,8 @@
         return;
       } catch (err) {
         if (droppedConnection(err)) {
-          await desktopBack();
+          // Once it counts as lost, what this device keeps shows meanwhile.
+          if (api.state === 'online') await desktopBack();
           continue;
         }
         if (err instanceof ApiError && err.code === 'not-found') {
@@ -268,7 +300,7 @@
   const SETTLED = 400;
   $effect(() => {
     if (paused || phase !== 'done' || cached || !review?.commentaryPending || api.state !== 'online' || !api.coachReady) return;
-    const { open, ahead } = partsToAsk(review, line.cursor, page === 'summary', opened);
+    const { open, ahead } = partsToAsk(review, way, line.cursor, page === 'summary', opened);
     const asking = words;
     const parts = [open, asking.busy ? undefined : ahead].filter((p) => p !== undefined && !asking.state(p));
     if (!parts.length) return;
@@ -347,8 +379,12 @@
   // A reply about the position we left belongs behind Earlier, even if it
   // is still arriving. Its arrows and estimates must not follow the board.
   function leavePosition(): void {
+    left++;
+    talk.close();
     coach.settle({ includeStreaming: true });
   }
+  /** Counts the times the board went on, so that a late answer doesn't take its place. */
+  let left = 0;
 
   function leaveVariation(): void {
     opponent.stop();
@@ -483,6 +519,7 @@
 
   function goto(cursor: number, before = false): void {
     const from = draftKey;
+    talk.close();
     leaveVariation();
     line.goTo(cursor);
     beforeMove = before && line.cursor > 0;
@@ -541,7 +578,44 @@
     };
   }
 
+  /** Under the summary the question is about the whole game, or about what the Coach has put on the board since. */
+  const underSummary = $derived(phase === 'done' && !variation.active && reviewingOwnSide
+    && (questionStep.shown ? questionStep.shown === 'game' : page === 'summary' || !line.cursor));
+  const asksGame = $derived(underSummary || !!talk.shown);
+  let wasUnder = false;
+  $effect(() => {
+    const now = underSummary;
+    if (now !== wasUnder) untrack(leavePosition);
+    wasUnder = now;
+  });
+
+  const show = ({ position, arrows }: NonNullable<Entry['board']>): void => talk.put(position, arrows);
+
+  /** A move of this game that an answer names, with how the game went on. */
+  function showOwn(ply: number): void {
+    const moves = line.moves.map((m) => m.uci);
+    const played = moves[ply - 1];
+    if (!game || !played) return;
+    const position = { startFen: line.startFen, moves: moves.slice(0, ply - 1), side: game.playerSide, title: '', gameId, line: moves.slice(ply - 1, ply + 5) };
+    show({ position, arrows: [{ from: played.slice(0, 2), to: played.slice(2, 4), brush: 'blue' }] });
+  }
+
+  async function askOfGame(question: string): Promise<void> {
+    const { onScreen, line: { fen } } = talk;
+    const since = left;
+    const reply = await coach.ask({ job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question, gameId, ...(onScreen ? { board: onScreen } : {}) }, question);
+    if (!reply || since !== left || disposed) return;
+    // They belong to the Coach's board, and would stay on the Review's after it.
+    coach.clearAnnotations();
+    if (reply.board) show({ position: reply.board, arrows: reply.arrows });
+    else talk.draw(reply.arrows, fen);
+  }
+
   async function why(question: string): Promise<void> {
+    if (asksGame) return askOfGame(question || LEARN_FROM_IT);
+    // "At the end I took with 29… Qxh5" was asked beside move 14, and the Engine looked at move 14: the board goes to the move they name.
+    const named = variation.active ? undefined : moveAskedAbout(line.moves.map((m) => m.san), question);
+    if (named !== undefined && named !== line.cursor - 1) goto(named + 1, beforeMove);
     const about = whyAbout();
     if (about) await coach.why(about, question);
   }
@@ -572,7 +646,7 @@
   const shownIndex = $derived(momentFen ? line.cursor - 1 : line.cursor);
   // The same move can follow different replies. Keep each question with
   // its exact path, including the distinction between Before and After.
-  const draftKey = $derived(variation.active
+  const draftKey = $derived(asksGame ? 'game' : variation.active
     ? `line ${variation.from} ${variation.line.sansUntilCursor().join(' ')}`
     : `${momentFen ? 'before' : 'after'} ${line.cursor}`);
   const restoreDraft = $derived.by(() => {
@@ -620,16 +694,14 @@
 </script>
 
 {#snippet tryFirst(making: boolean)}
-  <TryFirst {gameId} {making} onfound={(n) => (toTry = n)} onnothing={openUnasked} />
+  <TryFirst {gameId} {making} bind:found={tries} onfound={(n) => ([toTry, triesKnown] = [n, true])} onnothing={openUnasked} />
 {/snippet}
 
 {#snippet pendingNotice()}
-  {#if review && (cached || api.state === 'offline' || (review.commentaryPending && !api.coachReady))}
+  {#if review && (cached || api.state === 'offline' || (review.commentaryPending && api.coach.provider !== 'off' && !api.coachReady))}
     <div class="pending-review" role="status">
       {#if cached || api.state === 'offline'}
         <span>Offline copy · Grades saved</span>
-      {:else if api.coach.provider === 'off'}
-        <span>Grades saved · Engine only</span>
       {:else}
         <span>Grades saved · Explanations pending</span>
         <a href="#/settings" onclick={onutility}>Settings</a>
@@ -674,6 +746,10 @@
   </div>
 {/snippet}
 
+{#snippet coachsBoard()}
+  <TalkBoardView board={talk} onclose={() => talk.close()} onanother={api.coachReady && !coach.busy ? () => void askOfGame(ANOTHER) : undefined} here={{ gameId, go: (ply) => void desk?.goTo(ply) }} />
+{/snippet}
+
 {#if paused}
   <!-- App renders the selected utility. The board and shortcuts unmount. -->
 {:else if game}
@@ -682,7 +758,8 @@
     onpick={goto} onstep={step} ongoto={showVariationMove} ontry={tryLine} onmove={trialMove} onreply={askForReply} {opponent} onreturn={backToGame}
     {onutility} onask={why} onflip={() => flipped = !flipped}
     movable={canPlayOn} {opened} {page} onpage={visit} onclose={() => visits.close()}
-    bind:bookmark bind:expanded={detailsOpen} bind:lineExpanded={branchOpen}
+    {way} onall={() => (allMoments = true)} bind:bookmark bind:expanded={detailsOpen} bind:lineExpanded={branchOpen}
+    talking={talk.shown ? coachsBoard : undefined} ontalked={() => talk.close()}
     {coach} {questionStep} writing={(part) => words.state(part)} onwrite={askFor}
   >
     {#snippet diagram(onwarning, onplay)}
@@ -701,20 +778,24 @@
         bind:question={() => drafts[draftKey] ?? '', (text) => (drafts[draftKey] = text)}
         onrestore={restoreDraft}
         onwhy={why}
-        {whyAbout}
+        whyAbout={() => (asksGame ? undefined : whyAbout())}
+        onboard={show} onBoard={talk.shown} here={{ gameId, show: showOwn }} aboutPlayer={asksGame}
         online={showChecked}
-        placeholder={ownMistake ? askThought(ownMistake, narrow.on) : askAbout(askedMove, narrow.on)}
-        closed={askedMove || variation.active ? undefined : 'Choose a move to ask why about it'} />
+        placeholder={asksGame ? ABOUT_GAME : ownMistake ? askThought(ownMistake, narrow.on) : askAbout(askedMove, narrow.on)}
+        closed={asksGame || askedMove || variation.active ? undefined : 'Choose a move to ask why about it'} />
     {/snippet}
   </Scoresheet>
 {:else}
   <section class="screen">
     <h1>Review</h1>
-    {#if kept}<p>{[summaryOf(kept), kept.opening, kept.date && dayPlayed(kept.date)].filter(Boolean).join(' · ')}</p>{/if}
+    {#if kept}<p>{[summaryOf(kept), kept.opening, kept.date && dayInWords(kept.date)].filter(Boolean).join(' · ')}</p>{/if}
     {#if error}
       <!-- The game couldn't be loaded, for example after it was deleted from the game list. -->
       <p class="error" role="alert">{error}</p>
       <p><a href="#/">Back to the menu</a></p>
+    {:else if isHere(gameId)}
+      <p role="status">Grading the game on this device{gradingHere.total ? `: ${gradingHere.done} of ${gradingHere.total} positions` : ''}.</p>
+      <progress max={gradingHere.total || 1} value={gradingHere.done}></progress>
     {:else if api.state === 'offline'}
       <p class="card" role="note">Reviews live on your desktop, which can’t be reached right now. This one opens here once it is back.</p>
     {:else}

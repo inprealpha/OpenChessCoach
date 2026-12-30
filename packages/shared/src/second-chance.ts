@@ -45,8 +45,10 @@ export const SWEEP_LOSS = GRADE_THRESHOLDS.Inaccuracy;
  * 18: right after a game only a move that is refuted asks for the opponent's answer, and one that five or more moves put right isn't taken for too hard.
  * 19: so it is on every other day: a move that works gets its verdict at once. The move that decided a game is asked last where it is too hard, instead of never.
  * 20: only the Player's own. Other people's positions are a set among the Puzzles, where one gone wrong comes back at every rating.
+ * 21: a move judged wrong there on an earlier day too is named, and its reason asked for.
+ * 22: a piece left to be taken, found on two days, comes back the third time as a position the Player never saw.
  */
-export const CHANCE_RULES = 20;
+export const CHANCE_RULES = 22;
 
 /**
  * Below this rating a short look at every likely move gets over half of what the Engine's choice gets,
@@ -94,12 +96,20 @@ export function asksReply(good: readonly boolean[], turn: number): boolean {
  */
 export const asksReplyInPlay = (good: readonly boolean[]): boolean => asksReply(good, 1);
 
+/** The opponent's answer and their next move after it. */
+const ANSWER_AND_NEXT = 3;
+
 /**
- * Whether the opponent has an answer worth looking for: one that is better than others. After a move that only
- * misses a chance, any calm move will do, and "a good answer to that" would send the Player looking for nothing.
+ * Whether the opponent has an answer worth looking for: one that is better than others, and that takes something or gives
+ * check, at once or with the move after it. After a move that only misses a chance, any calm move will do. And where the best
+ * answer is a quiet one, as after a third of real mistakes, "a good answer to that" sent the Player looking for a tactic that
+ * wasn't there: in two simulated weeks it was where they came nearest to closing the app. `fen` is the position after the move.
  */
-export const hasAnswerToFind = (replies: readonly Pick<Candidate, 'score'>[]): boolean =>
-  replies.some((r, i) => !isSoundGrade(gradeMove({ best: replies[0]!.score, played: r.score, isTopMove: !i, givesMate: false, ending: undefined }).grade));
+export function hasAnswerToFind(fen: string, replies: readonly Pick<Candidate, 'score' | 'pv'>[]): boolean {
+  const [best] = replies;
+  if (!best || !replies.some((r, i) => !isSoundGrade(gradeMove({ best: best.score, played: r.score, isTopMove: !i, givesMate: false, ending: undefined }).grade))) return false;
+  return playLine(fen, best.pv.slice(0, ANSWER_AND_NEXT)).some(({ san }, i) => i !== 1 && /[x+#=]/.test(san));
+}
 
 /** One answer to a position. Only the first of a sitting says whether the Player knew it. */
 export interface Try {
@@ -138,6 +148,17 @@ export function failedBefore(tries: readonly (Try & { uci: string | null })[], u
   if (at < 0) return undefined;
   const end = tries.slice(at + 1).find((t) => t.sound || t.shown);
   return { days: daysUntil(now, tries[at]!.at), found: !!end?.sound && practiceDay(end.at) === practiceDay(tries[at]!.at) };
+}
+
+/**
+ * The last earlier day on which the Player was wrong about each of three moves, by the move: see `SecondChance.misjudged`.
+ */
+export function misjudgedBefore(three: readonly AnsweredMove[], tries: readonly (Try & { uci: string | null })[], now: number): { uci: string; days: number }[] {
+  const earlier = tries.filter((t) => judgedWrong(t) && t.at < practiceDay(now));
+  return three.flatMap((m) => {
+    const last = earlier.findLast((t) => t.uci!.split(' ').includes(m.move.uci) !== losesSomething(m));
+    return last ? [{ uci: m.move.uci, days: daysUntil(now, last.at) }] : [];
+  });
 }
 
 /** Whole days from now until `due`: 0 today, 1 tomorrow. */
@@ -251,6 +272,8 @@ export interface Waiting {
   level?: number | undefined;
   /** The Lesson in which the Player's first move here went wrong. It counts as one that came back, and found at once it is over. */
   lesson?: string | undefined;
+  /** Somebody else's position in place of the Player's own mistake, which would have been asked again at `due`. Found at once it is over. */
+  standsFor?: { due: number } | undefined;
 }
 
 /** Players at the Player's rating go wrong here at least this often: a position worth holding. */
@@ -306,6 +329,15 @@ export interface Today<T> {
   backIn: number | null;
 }
 
+/** Asked before its first try here: in the Lesson, or as the Player's own mistake that it stands for. So it is never one of the day's new ones. */
+const cameBack = (e: Waiting): boolean => !!e.lesson || !!e.standsFor;
+
+/** When a position comes back. Only the Player's own mistakes need finding more than once. */
+export function planOf(e: Waiting, now: number): Schedule {
+  if (cameBack(e) && !e.tries.length) return { done: false, due: e.standsFor?.due ?? now };
+  return schedule(e.tries, e.held || cameBack(e) || e.level !== undefined);
+}
+
 /**
  * The next position: the one left after a wrong move, then in turns a new one until the day's share is
  * done (or on, with `more`) and one that has come back. With all that came back first, a Player who stops after
@@ -315,8 +347,7 @@ export interface Today<T> {
  * What another position of its game has shown today waits until tomorrow: finding it would prove nothing.
  */
 export function chooseToday<T extends Waiting>(all: readonly T[], now: number, { more = false, asked, inOrder = false }: { more?: boolean; asked?: string | undefined; inOrder?: boolean } = {}): Today<T> {
-  // A Lesson's question was asked in the Lesson, so it has come back before its first try here.
-  const plans = new Map(all.map((e) => [e, e.lesson && !e.tries.length ? { due: now } : schedule(e.tries, e.held || !!e.lesson || e.level !== undefined)]));
+  const plans = new Map(all.map((e) => [e, planOf(e, now)]));
   const dueAt = (e: T) => plans.get(e)!.due;
   const last = (e: T) => e.tries.at(-1)?.at ?? 0;
   const start = practiceDay(now);
@@ -325,10 +356,10 @@ export function chooseToday<T extends Waiting>(all: readonly T[], now: number, {
   const isTold = (e: T) => shownToday.some((s) => shows(s, e));
   // Back in the order they were tried, which keeps two of one game in the game's order.
   const due = all.filter((e) => dueAt(e) !== null && dueAt(e)! <= now && !isTold(e)).sort((a, b) => dueAt(a)! - dueAt(b)! || last(a) - last(b) || b.worth - a.worth);
-  const triedToday = (e: Waiting) => !e.lesson && !!e.tries[0]?.first && e.tries[0].at >= start;
+  const triedToday = (e: Waiting) => !cameBack(e) && !!e.tries[0]?.first && e.tries[0].at >= start;
   const newToday = all.filter(triedToday).length;
   const today = all.flatMap((e) => e.tries.filter((t) => t.first).map((t, i) => ({ ...t, again: i > 0 || !!e.lesson }))).filter((t) => t.at >= start);
-  const untried = all.filter((e) => !e.tries.length && !e.lesson && e.inReach);
+  const untried = all.filter((e) => !e.tries.length && !cameBack(e) && e.inReach);
   // Planned with the new ones tried today still in it, so the order stays the same as the day goes on.
   // Going wrong twice in one position is rare and certain, so it comes first.
   const planned = inOrder ? untried : mix(all.filter((e) => untried.includes(e) || triedToday(e))
@@ -367,33 +398,4 @@ export function freshFor<T extends Waiting>(known: readonly T[], now: number, da
 /** The Player's own moves a proper search should look at, from a quick pass over the game. */
 export function suspects(moves: readonly GradedMove[], side: Side): GradedMove[] {
   return moves.filter((m) => m.side === side && (m.winLoss >= SWEEP_LOSS || isBadGrade(m.grade)) && !isDecided(m));
-}
-
-/** One game's count: decisions made while it was still open, and how many were Mistakes or Blunders. */
-export interface GameCount {
-  decisions: number;
-  mistakes: number;
-}
-
-export interface MistakeRate {
-  games: number;
-  /** Mistakes and Blunders in every 40 of the Player's moves while the game was open. */
-  per40: number;
-}
-
-/** Fewer games than this say too little to show a rate. */
-export const RATE_GAMES = 5;
-/** The newest games the rate is counted over. */
-export const RATE_OVER = 40;
-
-/**
- * How often the Player goes wrong, from their games, newest first; null while there are too few. It
- * says nothing about change: 20 games beside the 20 before them notice a real fall of a fifth one time
- * in five. The Player's rating answers that (rating.ts).
- */
-export function mistakeRate(all: readonly GameCount[]): MistakeRate | null {
-  const games = all.filter((g) => g.decisions > 0).slice(0, RATE_OVER);
-  if (games.length < RATE_GAMES) return null;
-  const sum = (of: keyof GameCount) => games.reduce((n, g) => n + g[of], 0);
-  return { games: games.length, per40: (40 * sum('mistakes')) / sum('decisions') };
 }

@@ -10,7 +10,7 @@ import { decisions, TRACKS, type LessonData } from '../../packages/shared/src/co
 import { ideaShown, whyItFails } from '../../packages/shared/src/content/idea-puzzles.ts';
 import { LEVEL_PUZZLE_RATING, pickPuzzles, type PuzzleFile } from '../../packages/shared/src/content/puzzles.ts';
 import { toYou } from '../../packages/web/src/lib/to-you.ts';
-import { coachIdle, connection, expect, fenOf, openQuestion, play, storedOnDevice, test } from '../fixtures/app.ts';
+import { boxOf, coachIdle, connection, expect, fenOf, openQuestion, play, settled, storedOnDevice, test } from '../fixtures/app.ts';
 
 const load = (file: string) => (JSON.parse(readFileSync(new URL(`../../data/${file}`, import.meta.url), 'utf8')) as PuzzleFile).puzzles;
 const puzzles = [...load('puzzles.json'), ...load('theme-puzzles.json')];
@@ -23,6 +23,7 @@ const BOARD = 'Puzzle board';
 async function current(page: Page, previous?: string) {
   // Exact: the region `No more Puzzles` also has "Puzzle" in its name, and shows until the next Puzzle replaces it.
   const region = page.getByRole('region', { name: 'Puzzle', exact: true });
+  await settled(page);
   // Wait for a Puzzle (a new one, after `previous`) before reading its id.
   await expect(region).toHaveAttribute('data-puzzle-id', /.+/);
   if (previous) await expect(region).not.toHaveAttribute('data-puzzle-id', previous);
@@ -188,8 +189,8 @@ for (const { set, name, idea, someFail } of FAILING) for (const [width, height] 
     await paired.setViewportSize({ width, height });
     await paired.goto(`${app.url}/#/puzzles/${set}`);
     const region = paired.getByRole('region', { name: 'Puzzle', exact: true });
-    // The way back is to the choice, as from Safe moves: the Lesson is named once a Puzzle is over.
-    await expect(paired.locator('a.back')).toHaveAttribute('href', '#/puzzles');
+    // The way back is to the menu they came from: the Lesson is named once a Puzzle is over.
+    await expect(paired.locator('a.back')).toHaveText('Menu');
     const right = pickPuzzles(puzzles.filter((p) => p.idea === idea), LEVEL_PUZZLE_RATING.beginner, { count: 9 }).map((p) => p.id);
     await doneOnDevice(paired, right.slice(0, 7));
     const eighth = await current(paired);
@@ -314,8 +315,6 @@ test('when a Lesson’s Puzzles run out, an offline miss still counts after a su
   await expect(paired.getByText(`Two Knights Defence: 1 of ${count} done.`)).toBeVisible();
   // Off the missed list on this device, so the desktop has been told.
   await expect.poll(() => storedOnDevice(paired, 'puzzlesMissed')).not.toContain(again.id);
-  await paired.goto(`${app.url}/#/profile`);
-  await expect(paired.getByRole('region', { name: 'Lesson progress' })).toContainText(`Puzzles: 0 of ${count} solved at the first try, without a Hint.`);
 });
 
 test('the Player chooses what to practise: every Lesson mixed, or one Theme, opening or endgame', async ({ paired, app }) => {
@@ -539,8 +538,7 @@ test('a Puzzle solved with a Hint isn’t counted as solved alone, and can be tr
   await paired.getByRole('button', { name: 'Next Puzzle' }).click();
   await solveStepwise(paired, (await current(paired, puzzle.id)).moves);
   await expect(paired.getByText('Solved without a wrong move.')).toBeVisible();
-  await paired.goto(`${app.url}/#/profile`);
-  await expect(paired.getByText('Puzzles: 1 of 2 solved at the first try, without a Hint.')).toBeVisible();
+  await expect.poll(async () => (await app.rows<{ solved: number }>('puzzle_attempts')).map((r) => r.solved)).toEqual([0, 1]);
 });
 
 test('on a phone the progress line shares the choice’s row, so the board starts right under it', { tag: '@browsers' }, async ({ paired, app }) => {
@@ -565,14 +563,14 @@ test('on a phone the progress line shares the choice’s row, so the board start
         const where = `${route} at ${width}×${height}${font ? ' in a wide font' : ''}`;
         await paired.setViewportSize({ width, height });
         await expect(progress).toBeVisible();
-        const [c, p, b] = [await choice.boundingBox(), await progress.boundingBox(), await board.boundingBox()];
+        const [c, p, b] = [await boxOf(choice), await boxOf(progress), await boxOf(board)];
         // One row: the progress line's middle is inside the choice's box, and the board starts under that row.
-        expect(p!.y + p!.height / 2, where).toBeGreaterThan(c!.y);
-        expect(p!.y + p!.height / 2, where).toBeLessThan(c!.y + c!.height);
-        expect(b!.y - (c!.y + c!.height), where).toBeLessThan(12);
-        expect(b!.y, where).toBeLessThanOrEqual(144);
+        expect(p.y + p.height / 2, where).toBeGreaterThan(c.y);
+        expect(p.y + p.height / 2, where).toBeLessThan(c.y + c.height);
+        expect(b.y - (c.y + c.height), where).toBeLessThan(12);
+        expect(b.y, where).toBeLessThanOrEqual(144);
         // The choice keeps its tap target.
-        expect(c!.height, where).toBeGreaterThanOrEqual(44);
+        expect(c.height, where).toBeGreaterThanOrEqual(44);
         // The count shows whole, and the page never scrolls sideways.
         await expect(progress).toHaveText(/\d+ (of \d+ done|Puzzles)/);
         expect(await progress.evaluate((el) => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight), where).toBe(true);

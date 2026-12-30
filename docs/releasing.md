@@ -1,7 +1,8 @@
 # Releasing OpenChessCoach
 
 Use **Actions → Release → Run workflow** on the default branch when you intend to publish.
-A pull request runs the same package checks without publishing.
+A pull request runs the same package checks without publishing, on an Intel Mac only. Every night `main` is
+checked on Apple silicon too, and so is a branch when you run the workflow by hand on it.
 
 1. Choose a new version with `npm version 1.0.0-beta.2 -w packages/backend`, substituting the
    intended version. Commit both the manifest and lockfile. Every release becomes the latest one
@@ -14,7 +15,7 @@ A pull request runs the same package checks without publishing.
    Node.js 22.19.0 and 24, runs the npm tarball on Windows, macOS and Linux, and builds
    six standalone archives. The npm check also fills a data folder with the version npm
    offers today, updates it to the candidate and checks that nothing is lost. The native
-   installer checks run on Windows x64, macOS arm64 and Linux x64. They install with the
+   installer checks run on Windows x64, macOS arm64 and x64, and Linux x64. They install with the
    lines in `INSTALL.md` from a local copy of the release, open the desktop without system
    Node or a terminal, open it again from its icon, save the sample Review, stop it to
    update, remove, reinstall and reopen the Review.

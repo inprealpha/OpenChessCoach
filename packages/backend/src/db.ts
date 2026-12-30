@@ -486,6 +486,18 @@ export const MIGRATIONS: string[] = [
   `,
   // A Review no longer asks which of a few good moves is hardest to answer.
   'DROP TABLE IF EXISTS testing_moves;',
+  // Whether the best answer to a wrong try takes something that the try left to be taken: how often that
+  // happened this week is said to a Player who works on it (work.ts). Null for tries from before.
+  `
+  ALTER TABLE chance_tries ADD COLUMN left_taken INTEGER;
+  `,
+  // Other people's positions that are asked in place of one the Player found twice, and which: see `withStandIns` in second-chances.ts.
+  `
+  CREATE TABLE IF NOT EXISTS stand_ins (
+    position TEXT PRIMARY KEY,
+    stands_for TEXT NOT NULL UNIQUE
+  );
+  `,
 ];
 
 /** Tables `coachctl db get` may read. */
@@ -509,6 +521,7 @@ export const READABLE_TABLES = [
   'game_scans',
   'second_chances',
   'chance_tries',
+  'stand_ins',
   'chance_opens',
   'day_counts',
   'game_turns',

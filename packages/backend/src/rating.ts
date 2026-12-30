@@ -30,6 +30,9 @@ export function ratingStories(db: Db): RatingStory[] {
   return inRatingOrder(ratedGames(db).flatMap(({ of, games }) => ratingStory(of, games) ?? []));
 }
 
+/** Rated games that say what the Player plays now. */
+const LATELY = 50;
+
 /**
  * Keeps the linked account's rating what it is after its newest games. The site was only asked for it when
  * the account was linked, and Maia-3, the next Lesson and the opponent's strength go by it.
@@ -40,9 +43,13 @@ export function followRating(db: Db): void {
   if (!account || !linked?.pool) return;
   const own = ratedGames(db).filter((r) => r.of.site === account.site && r.name === account.username.trim().toLowerCase());
   const now = (pool: string) => own.find((r) => r.of.pool === pool)?.games.at(-1)?.rating;
-  const rating = now(linked.pool) ?? getProfile(db).rating;
+  // Somebody who had only played blitz when they linked their account, and now plays rapid.
+  const rapid = account.site === 'lichess' ? 'rapid' : 'chess_rapid';
+  const lately = own.flatMap(({ of, games }) => games.map(({ at }) => ({ at, pool: of.pool }))).sort((a, b) => b.at - a.at).slice(0, LATELY);
+  const pool = lately.filter((g) => g.pool === rapid).length > LATELY / 2 ? rapid : linked.pool;
+  const rating = now(pool) ?? getProfile(db).rating;
   const blitz = now(account.site === 'lichess' ? 'blitz' : 'chess_blitz') ?? linked.blitz;
-  if (rating) updateProfile(db, { rating: { ...account, rating, pool: linked.pool, ...(blitz ? { blitz } : {}) } });
+  if (rating) updateProfile(db, { rating: { ...account, rating, pool, ...(blitz ? { blitz } : {}) } });
 }
 
 function ratedGames(db: Db): Rated[] {

@@ -26,11 +26,54 @@ function open(): Promise<IDBDatabase> {
 /** Safari can drop the connection while the app is in the background, sometimes without saying so: then it is opened once more. */
 async function begin(mode: IDBTransactionMode, options?: IDBTransactionOptions): Promise<IDBTransaction> {
   try {
-    return (await open()).transaction(STORE, mode, options);
+    return inTurn((await open()).transaction(STORE, mode, options));
   } catch {
     dbPromise = undefined;
-    return (await open()).transaction(STORE, mode, options);
+    return inTurn((await open()).transaction(STORE, mode, options));
   }
+}
+
+/** How long a transaction may wait for its turn. */
+const TURN_MS = 2_000;
+/** Once one has waited in vain, the next ones give up sooner, or a screen that reads five things waits ten seconds. */
+const TURN_AGAIN_MS = 250;
+let inVain = false;
+/** Transactions of this tab that have started: what waits behind them gets its turn. */
+let underWay = 0;
+
+/**
+ * Gives a transaction up when it can't start. An iPhone puts a tab in the background to sleep, even
+ * while it writes, and every other tab then waits for that write: a second tab stood at “Connecting
+ * to your desktop…” until the first was closed. Given up, it counts as storage that is turned off.
+ */
+function inTurn(tx: IDBTransaction): IDBTransaction {
+  let waited = 0;
+  const watch = setInterval(() => {
+    // Asleep or behind its own tab's write, nothing is wrong. Counted in steps, as a tab that wakes finds all its time gone.
+    if (underWay || document.visibilityState === 'hidden') return;
+    waited += TURN_AGAIN_MS;
+    if (waited < (inVain ? TURN_AGAIN_MS : TURN_MS)) return;
+    clearInterval(watch);
+    inVain = true;
+    tx.abort();
+    // Safari makes the page wait for this event too, until the other tab is done.
+    tx.dispatchEvent(new Event('abort'));
+  }, TURN_AGAIN_MS);
+  let started = false;
+  const over = () => {
+    clearInterval(watch);
+    if (started) underWay--;
+  };
+  tx.addEventListener('complete', over);
+  tx.addEventListener('abort', over);
+  // Asked first, and answered once the transaction has its turn, however long its own work then takes.
+  tx.objectStore(STORE).get('').onsuccess = () => {
+    clearInterval(watch);
+    inVain = false;
+    started = true;
+    underWay++;
+  };
+  return tx;
 }
 
 async function run<T>(mode: IDBTransactionMode, fn: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
@@ -125,16 +168,23 @@ export const store = {
       // A full disk or private browsing can refuse it.
     }
   },
+  /** Drops every entry whose key starts with `start`, except those that start with `keep`. */
+  async forget(start: string, keep: string): Promise<void> {
+    const keys = await run<IDBValidKey[]>('readonly', (s) => s.getAllKeys()).catch(() => []);
+    for (const key of keys.map(String)) if (key.startsWith(start) && !key.startsWith(keep)) await run('readwrite', (s) => s.delete(key)).catch(() => undefined);
+  },
 };
 
 // Private to one pairing in this browser, so replaced atomically with it, including when this
 // origin is used by a new desktop: the Reviews kept for reading offline, the second chances, the
-// Player's rating on the opponents' scale and what is known about their level.
+// Player's rating on the opponents' scale, what is known about their level and the openings they get.
 const KEPT_REVIEWS = 'saved-reviews';
 /** The Player's second chances kept for when the desktop can't be reached, and the tries it doesn't have yet. */
 export const KEPT_CHANCES = 'chances';
 export const CHANCE_TRIES = WORK.chances;
-const PRIVATE_KEYS = [KEPT_REVIEWS, KEPT_CHANCES, CHANCE_TRIES, 'opponentScaleRating', 'levelRecord'];
+/** The newest game, where this device fetched it by itself. */
+export const GAME_HERE = 'game-here';
+const PRIVATE_KEYS = [KEPT_REVIEWS, KEPT_CHANCES, CHANCE_TRIES, GAME_HERE, 'opponentScaleRating', 'levelRecord', 'ownOpenings', 'somebody'];
 const TOKEN_KEY = 'chess-coach.token';
 
 function clearPrivate(s: IDBObjectStore): void {
@@ -232,7 +282,7 @@ export async function openKeptReviews(paired: string | null) {
     row === undefined ? undefined : typeof row?.revision === 'string' ? row.revision : null;
   function access(next?: { expected: string | null | undefined; value: Snapshot }): Promise<Snapshot | undefined> {
     return new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE, next ? 'readwrite' : 'readonly');
+      const tx = inTurn(db.transaction(STORE, next ? 'readwrite' : 'readonly'));
       const kv = tx.objectStore(STORE);
       const device = kv.get('token');
       const current = kv.get(KEPT_REVIEWS);

@@ -6,7 +6,7 @@ import type { RatingSite, ResponseBody } from '@chess-coach/shared/protocol';
 import { transaction } from '../db.ts';
 import { importSiteGame, playingGames, setPlaying } from '../games.ts';
 import type { AppContext } from '../handlers/index.ts';
-import { fetchGamesSince, type SiteGame } from './sites.ts';
+import { fetchGamesSince, KEPT_ANSWER_MS, type SiteGame } from '@chess-coach/shared/sites';
 
 export type ImportCounts = ResponseBody<'games.importUser'>;
 
@@ -26,9 +26,12 @@ export interface ImportRun {
    * up to and the ids of the games that are new to the list.
    */
   saved: (through: number, ids: number[]) => void;
+  /** Called for each game that somebody is playing against the clock at this moment. */
+  playing?: () => void;
 }
 
-export async function importGames(app: AppContext, run: ImportRun): Promise<void> {
+/** Saves the games as they come, and gives the time since when one can still be missing (see `fetchGamesSince`). */
+export async function importGames(app: AppContext, run: ImportRun): Promise<number | undefined> {
   const { db, clock } = app;
   const { site, username, since, counts } = run;
   let fetched = 0;
@@ -49,6 +52,8 @@ export async function importGames(app: AppContext, run: ImportRun): Promise<void
         if (!g.finished) {
           // Never import a game that is still going (no help in live games).
           skippedUnfinished++;
+          // Without one, a game goes on for days.
+          if (/^\d+\+\d+$/.test(g.game.headers.TimeControl ?? '')) run.playing?.();
           // Lichess can be asked for it again by id, so the import moves past it; chess.com
           // can't, so the import stops just before it.
           if (g.site === 'lichess') {
@@ -76,7 +81,9 @@ export async function importGames(app: AppContext, run: ImportRun): Promise<void
     fetched += batch.length + unread;
     run.progress?.(fetched, 0);
   };
-  await fetchGamesSince({ fetch: app.fetch, signal: run.signal, ...(run.until === undefined ? {} : { until: run.until }) }, site, username, since, onBatch, playingGames(db, site, username));
+  // A game that came from chess.com's PGN file comes once more from its real answer, which says more.
+  const from = site === 'chesscom' ? Math.max(0, since - KEPT_ANSWER_MS) : since;
+  return fetchGamesSince({ fetch: app.fetch, signal: run.signal, now: () => clock.now().getTime(), ...(run.until === undefined ? {} : { until: run.until }) }, site, username, from, onBatch, playingGames(db, site, username));
 }
 
 function escapePgnTag(value: string): string {

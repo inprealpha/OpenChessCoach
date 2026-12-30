@@ -21,6 +21,8 @@ if ($env:CHESS_COACH_DATA_DIR -match '^(?:[A-Za-z]:\\|\\\\)') { $DataDir = $env:
 if (([IO.Path]::GetFullPath($DataDir) + '\').StartsWith("$InstallDir\", [StringComparison]::OrdinalIgnoreCase)) {
   throw 'Choose an install folder separate from your saved games.'
 }
+# Windows' own list, under Settings, Apps. Its button removes the app.
+$ListedKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\OpenChessCoach'
 if (-not $NoShortcut) { $ShortcutPath = Join-Path ([Environment]::GetFolderPath('Programs')) 'OpenChessCoach.lnk' }
 
 function Remove-FromUserPath([string]$Dir) {
@@ -144,6 +146,9 @@ if ($Uninstall) {
       }
     }
   }
+  if (-not $NoShortcut -and (Get-ItemProperty $ListedKey -ErrorAction SilentlyContinue).InstallLocation -eq $InstallDir) {
+    Remove-Item $ListedKey -Recurse
+  }
   if (-not $NoPath -and $OwnPath) {
     Remove-FromUserPath $InstallDir
     Write-Host 'Removed the OpenChessCoach PATH entry.'
@@ -257,7 +262,11 @@ try {
     $expectedLine = Get-Content -LiteralPath $SumsPath | Where-Object { $_ -match ("^([a-fA-F0-9]{64})\s+\*?" + [Regex]::Escape($ArchiveName) + "$") } | Select-Object -First 1
     if (-not $expectedLine) { throw "Could not find checksum for $ArchiveName in SHA256SUMS.txt." }
     $expectedHash = ($expectedLine -split '\s+')[0]
-    if ((Get-FileHash -LiteralPath $ZipPath -Algorithm SHA256).Hash -ne $expectedHash) {
+    # Not Get-FileHash: Windows PowerShell can't find it when a program that PowerShell 7 started runs this.
+    $sha = [Security.Cryptography.SHA256]::Create()
+    $file = [IO.File]::OpenRead($ZipPath)
+    try { $hash = [BitConverter]::ToString($sha.ComputeHash($file)) -replace '-' } finally { $file.Dispose() }
+    if ($hash -ne $expectedHash) {
       throw "Checksum mismatch for $ArchiveName. Check the release and retry."
     }
   }
@@ -327,6 +336,17 @@ try {
       Write-Host 'Open it from the Start Menu: OpenChessCoach.'
     } catch {
       Write-Warning 'Could not create the Start Menu shortcut. Use the command below.'
+    }
+    # Versions before this list was used don't bring their own copy of this script.
+    $remover = Join-Path $InstallDir 'install.ps1'
+    if (Test-Path -LiteralPath $remover) {
+      New-Item $ListedKey -Force | Out-Null
+      foreach ($entry in @{
+        DisplayName = 'OpenChessCoach'; DisplayVersion = "$New"; Publisher = 'OpenChessCoach'; InstallLocation = $InstallDir
+        DisplayIcon = Join-Path $InstallDir 'icon.ico'
+        UninstallString = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$remover`" -Uninstall -InstallDir `"$InstallDir`""
+      }.GetEnumerator()) { New-ItemProperty $ListedKey -Name $entry.Key -Value $entry.Value | Out-Null }
+      foreach ($no in 'NoModify', 'NoRepair') { New-ItemProperty $ListedKey -Name $no -Value 1 -PropertyType DWord | Out-Null }
     }
   }
   if ($NoStart) {

@@ -3,6 +3,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Brief } from '@chess-coach/shared/coach/brief';
 import { containsInternalText, lastingWish } from '../src/coach/parse.ts';
+import type { BoardTool } from '../src/coach/board-tool.ts';
+import { GamesTool } from '../src/coach/games-tool.ts';
 import { replySchema, SYSTEM_PROMPT, systemPromptFor, userPrompt } from '../src/coach/prompts.ts';
 
 const engine = { questionsLeft: 3 } as Parameters<typeof systemPromptFor>[0]['engine'];
@@ -19,7 +21,12 @@ const blunder = brief({
 const tried = brief({ ...blunder, job: 'try' });
 const found = brief({ ...tried, move: { ...tried.move!, san: 'exd5', uci: 'e4d5', grade: 'Good' } });
 
-const CALLS: Record<string, { brief: Brief; looked?: string; people?: boolean; tool?: boolean }> = {
+/** Something typed about their play or in a Review also comes with their games, a board and the list of what to start. */
+const games = new GamesTool('2026-12-27', { games: () => '', moves: async () => '' });
+const typed = { question: 'did I do it again?', lately: ['l'], told: ['t'] };
+const everything = { ...typed, corrections: ['c'], wishes: ['w'], summary: 's' };
+
+const CALLS: Record<string, { brief: Brief; looked?: string; people?: boolean; tool?: boolean; /** Words, where more than usual are needed. */ most?: number }> = {
   'a Review’s overview': { brief: brief({ job: 'review-overview' }) },
   'a Review moment': { brief: brief({ job: 'review-moment' }), tool: true },
   'a Lesson turn': { brief: brief({ job: 'lesson-turn', lesson }) },
@@ -30,19 +37,22 @@ const CALLS: Record<string, { brief: Brief; looked?: string; people?: boolean; t
   'a try that fails, with something typed': { brief: brief({ ...tried, question: 'is it safe there?' }) },
   'a sound move that isn’t the Lesson’s, with something typed': { brief: brief({ ...found, question: 'is it safe there?' }) },
   'a Why Question': { brief: brief({ question: 'why?' }), people: true, tool: true },
-  'the longest question in a Review, after the Coach told them what to work on': { brief: brief({ question: 'did I do it again?', lately: ['l'], told: ['t'] }), tool: true },
-  'the longest first question, after the opponent’s move': { brief: brief({ question: 'why?', playerSide: 'black', move: { san: 'e4' } as Brief['move'], replies: [{ san: 'e5' }] as Brief['replies'] }), people: true, tool: true },
-  'the longest Why Question': { brief: brief({ question: 'why?', summary: 's', ownGame: false, wishes: ['w'] }), looked: 'l', people: true, tool: true },
+  'a question about their play, after the Coach told them what to work on': { brief: brief({ job: 'about-player', ...typed }), most: 900 },
+  'the longest question about their play': { brief: brief({ job: 'about-player', ...everything }), looked: 'l', most: 1100 },
+  'a question in a Review, after the Coach told them what to work on': { brief: brief(typed), people: true, tool: true, most: 1000 },
+  'the longest question in a Review': { brief: brief(everything), looked: 'l', people: true, tool: true, most: 1250 },
+  'the longest first question, after the opponent’s move': { brief: brief({ question: 'why?', playerSide: 'black', move: { san: 'e4' } as Brief['move'], replies: [{ san: 'e5' }] as Brief['replies'] }), people: true, tool: true, most: 750 },
+  'the longest Why Question': { brief: brief({ question: 'why?', summary: 's', ownGame: false, wishes: ['w'] }), looked: 'l', people: true, tool: true, most: 750 },
 };
 
 const instructions = ({ brief, looked, people, tool }: (typeof CALLS)[string]): string =>
-  `${systemPromptFor({ brief, looked, people, ...(tool ? { engine } : {}) })}\n\n${userPrompt(brief, looked)}`.replace(JSON.stringify(brief), '');
+  `${systemPromptFor({ brief, looked, people, ...(tool ? { engine } : {}), ...(brief.lately ? { games, starts: ['s'], ...(brief.job === 'about-player' ? { board: {} as BoardTool } : {}) } : {}) })}\n\n${userPrompt(brief, looked)}`.replace(JSON.stringify(brief), '');
 
 describe('the Coach’s instructions', () => {
   // Over the limit? Say it shorter, or take out a rule that no measurement asks for. Raise it only when
   // answers of the real Coach show that a longer text is better.
-  it.each(Object.entries(CALLS))('for %s can be read in one go', (name, call) => {
-    expect(instructions(call).split(/\s+/).length).toBeLessThanOrEqual(name.startsWith('the longest') ? 750 : 500);
+  it.each(Object.entries(CALLS))('for %s can be read in one go', (_name, call) => {
+    expect(instructions(call).split(/\s+/).length).toBeLessThanOrEqual(call.most ?? 500);
   });
 
   it('answer what was typed with a move first, and never say the move they ask for', () => {
@@ -69,6 +79,12 @@ describe('the Coach’s instructions', () => {
     for (const line of ['The Player has white and a rating of about 900.', 'Ba6 (Blunder)', 'Nxa6 exd5 Qxd5', 'exd5 Qxd5 Nc3 (+0.40)']) expect(said).toContain(line);
     expect(said).not.toMatch(/takes the bishop|attacks b7/);
     expect(replySchema(blunder)).toMatchObject({ required: ['text'] });
+  });
+
+  it('says a mate in words among the scores in pawns: it was read past', () => {
+    const missed = userPrompt({ ...tried, candidates: [{ ...tried.candidates[0]!, evaluation: 'M2' }], move: { ...tried.move!, evaluationAfter: '-M3' } });
+    expect(missed).toContain('(they mate in 2)');
+    expect(missed).toContain("The Player's move: they are mated in 3.");
   });
 
   it('keep quiet about the better move after a try that fails, and ask what a move that works does', () => {

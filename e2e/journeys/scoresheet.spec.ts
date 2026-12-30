@@ -146,10 +146,8 @@ test('the summary button beside the moves is there only when it opens something'
   await page.keyboard.press('Home');
   await expect(summary).toBeVisible();
   await expect(open).toHaveCount(0);
-  await btn(page, 'Try this position').click();
-  await expect(page.getByText('What would you play as White?')).toBeVisible();
-  await expect(open).toHaveCount(0);
-  await btn(page, 'Back to Review').click();
+  // Nobody wants to try the first move of the game there.
+  await expect(btn(page, 'Try this position')).toHaveCount(0);
   await page.keyboard.press('ArrowRight');
   await expect(summary).toHaveCount(0);
   await btn(page, /^Try this position|^Try a move/).click();
@@ -203,7 +201,7 @@ test('change moments and explore another move without editing the Review', async
   const ask = page.getByLabel('Your Why Question');
   await ask.fill('Could I still take the knight?');
   await openSummary(page);
-  await expect(ask).toHaveValue('Could I still take the knight?');
+  await expect(page.getByLabel('Your question')).toHaveValue('');
   await btn(page, /^Back to 12\. Bg5/).click();
   await expect(ask).toHaveValue('Could I still take the knight?');
   expect(await fenOf(page)).toBe(after);

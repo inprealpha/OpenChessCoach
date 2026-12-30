@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { INITIAL_FEN, moveLabel, playLine } from '@chess-coach/shared/chess';
+import { INITIAL_FEN, moveLabel, otherSide, playLine } from '@chess-coach/shared/chess';
+import { isBadGrade } from '@chess-coach/shared/grader';
 import type { RequestBody } from '@chess-coach/shared/protocol';
 import { findGames } from '../src/find-games.ts';
 import { latelyLines } from '../src/lately.ts';
@@ -37,8 +38,40 @@ it('tells the Coach of the other games and of the whole of this one, when the Pl
   expect(brief.wholeGame!.moves).toMatch(/^1\. e4 e5 2\. /);
   const mistakes = review.moves.filter((m) => m.grade === 'Mistake');
   expect(mistakes).not.toEqual([]);
-  for (const { san } of mistakes) expect(brief.wholeGame!.moves).toContain(`${san}? `);
+  // With the move the Review shows as better: asked about another moment, the Coach said that it can't tell which one it was.
+  const best = mistakes.map((m) => `${m.san}? [best: ${m.candidates[0]!.san}]`);
+  for (const said of best) expect(brief.wholeGame!.moves).toContain(said);
   expect(brief.wholeGame!.story).toBe(review.overview!.text);
+  // On a screen that keeps answers back, only that they went wrong, while they wait to be tried.
+  await c.request('coach.ask', typed({ hideWinningChances: true }));
+  const { moves } = app.coach.lastBrief!.wholeGame!;
+  expect(moves).toContain(`${mistakes[0]!.san}? [waits in Second chances`);
+  expect(moves).not.toContain('best:');
+});
+
+it('tells the Coach how the game went, in Second chances once the answer is shown', async () => {
+  const { app, c } = await twoEvenings();
+  await c.request('coach.ask', typed({ gameId: undefined, hideWinningChances: true }));
+  expect(app.coach.lastBrief!.wholeGame).toBeUndefined();
+  await c.request('coach.ask', typed({ gameId: undefined, hideWinningChances: true, fromGame: 1 }));
+  const { lately, wholeGame } = app.coach.lastBrief!;
+  expect(wholeGame!.moves).toMatch(/^1\. e4 e5 2\. /);
+  // Not told twice.
+  expect(lately!.filter((l) => /^(Today|Yesterday), /.test(l))).toHaveLength(1);
+});
+
+it('tells the Coach the moves of a game without a Review too, with the mistakes found so far', async () => {
+  const { app, c, review } = await twoEvenings();
+  app.app.db.prepare('DELETE FROM reviews WHERE game_id = 1').run();
+  await c.request('chances.next', {});
+  await scanIdle(app.app.context);
+  await c.request('coach.ask', typed());
+  const { ended, moves, story } = app.coach.lastBrief!.wholeGame!;
+  expect(ended).toContain('It has no Review yet');
+  expect(story).toBeUndefined();
+  expect(moves).toMatch(/^1\. e4 e5 2\. /);
+  const { san, candidates } = review.moves.find((m) => m.ply === review.moments[0]!.ply)!;
+  expect(moves).toMatch(new RegExp(`${san.replace('+', '\\+')}\\?+ \\[best: ${candidates[0]!.san}\\]`));
 });
 
 it('tells the Coach that the Player’s time ran out in a game they were winning, which no move shows', async () => {
@@ -146,4 +179,30 @@ it('tells the Coach of the other games in Second chances too, but not of the mis
   await c.request('chances.answer', { position, uci: gameMoves(app, chance!.gameId)[ply - 1]! });
   await c.request('chances.answer', { position, uci: null });
   expect(await typedThere()).toContain(played);
+});
+
+it('tells the Coach which game’s summary the Player asks under, and where it turned', async () => {
+  const { app, c, review } = await twoEvenings();
+  const heard = async (gameId: number) => {
+    await c.request('coach.ask', { job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question: 'Where did I lose this?', gameId });
+    return app.coach.lastBrief!.thisGame;
+  };
+  const line = (await heard(1))!;
+  expect(line).toMatch(/^Today.*The Player asks from under its summary\./);
+  const [own, theirs] = line.split('They have just read')[0]!.split("The Player's ")[1]!.split("The opponent's ");
+  for (const [said, side] of [[own!, review.playerSide], [theirs!, otherSide(review.playerSide)]] as const) {
+    const moves = review.moves.filter((m) => m.side === side);
+    for (const m of moves) expect(said.includes(`${moveLabel(m.fenBefore, m.san)} `), m.san).toBe(isBadGrade(m.grade));
+    const bad = moves.filter((m) => isBadGrade(m.grade)).length;
+    expect(said).toMatch(bad ? new RegExp(`^${bad}: `) : /^none\./);
+  }
+  expect(line).toMatch(/ \d+→(\d+|White mates|Black mates)[,.]/);
+  expect(line).toContain(`They have just read there: “${review.overview!.text}”`);
+  // Its Review isn't made yet.
+  expect(await heard(2)).toMatch(/from under its summary\.$/);
+  // A game against the computer is theirs too, the sample game isn't.
+  app.app.db.prepare("UPDATE games SET source = 'engine' WHERE id = 1").run();
+  expect(await heard(1)).toContain(', against the computer. ');
+  app.app.db.prepare("UPDATE games SET source = 'sample' WHERE id = 1").run();
+  expect(await heard(1)).toBeUndefined();
 });

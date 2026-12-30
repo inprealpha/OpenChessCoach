@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { IdeaSeen } from '../src/ideas.ts';
-import { forksIn, ideaRecords, ideaSays, pictureLines, repeatSays, repeatState, stillOpen, traitsOf, workOn, type PlayerPicture, type Repeat, type Trait } from '../src/player-picture.ts';
+import { forksIn, ideaRecords, ideaSays, pictureLines, repeatSays, repeatState, SETTLED, traitsOf, workOn, type PlayerPicture, type Repeat, type Trait } from '../src/player-picture.ts';
 import type { ClockRecord } from '../src/move-times.ts';
 import type { RatingStory } from '../src/rating.ts';
 
@@ -13,13 +13,16 @@ describe('the same decision again', () => {
   });
   const repeat: Repeat = { positions: ['p'], state: 'again', opening: 'Italian Game', moves: [{ move: '5. Nc3', times: 4 }], times: 5, wrong: 4, since: 0, last: [], right: [], tryIt: 'p' };
   it('says what happened, and never the better move', () => {
-    expect(repeatSays(repeat)).toBe('You went wrong in the same position 4 of 5 times, each time with 5. Nc3.');
-    expect(repeatSays({ ...repeat, moves: [{ move: '5. Nc3', times: 2 }, { move: '5. d3', times: 1 }, { move: '5. h3', times: 1 }] })).toBe('You went wrong in the same position 4 of 5 times, with 5. Nc3 (2), 5. d3 (1) and 5. h3 (1).');
-    expect(repeatSays({ ...repeat, state: 'over', times: 7, wrong: 3, since: 4 })).toBe('You went wrong in the same position 3 times, each time with 5. Nc3. You haven’t in the 4 times since.');
-    expect(repeatSays({ ...repeat, times: 6, since: 1 })).toBe('You went wrong in the same position 4 of 6 times, each time with 5. Nc3. The last time you got it right.');
+    expect(repeatSays(repeat)).toBe('You had this position 5 times and went wrong 4 times, each time with 5. Nc3.');
+    expect(repeatSays({ ...repeat, times: 4 })).toBe('You had this position 4 times and went wrong every time, with 5. Nc3.');
+    const moves = [{ move: '5. Nc3', times: 2 }, { move: '5. d3', times: 1 }, { move: '5. h3', times: 1 }];
+    expect(repeatSays({ ...repeat, moves })).toBe('You had this position 5 times and went wrong 4 times, twice with 5. Nc3, once with 5. d3 and once with 5. h3.');
+    expect(repeatSays({ ...repeat, times: 4, moves })).toBe('You had this position 4 times and went wrong every time, twice with 5. Nc3, once with 5. d3 and once with 5. h3.');
+    expect(repeatSays({ ...repeat, state: 'over', times: 7, wrong: 3, since: 4 })).toBe('You went wrong in this position 3 times, each time with 5. Nc3. You haven’t in the 4 times since.');
+    expect(repeatSays({ ...repeat, times: 6, since: 1 })).toBe('You had this position 6 times and went wrong 4 times, each time with 5. Nc3. The last time you got it right.');
     const several = { ...repeat, positions: ['p', 'q'], moves: [{ move: 'Bh5', times: 4 }] };
-    expect(repeatSays({ ...several, asked: 'h3' })).toBe('In 2 nearly identical positions after h3 you went wrong 4 of 5 times, each time with Bh5.');
-    expect(repeatSays({ ...several, state: 'over', since: 3 })).toBe('In 2 nearly identical positions you went wrong 4 times, each time with Bh5. You haven’t in the 3 times since.');
+    expect(repeatSays({ ...several, asked: 'h3' })).toBe('You had this position after h3, or one almost the same, 5 times and went wrong 4 times, each time with Bh5.');
+    expect(repeatSays({ ...several, state: 'over', since: 3 })).toBe('You went wrong in this position, or one almost the same, 4 times, each time with Bh5. You haven’t in the 3 times since.');
   });
 });
 
@@ -50,37 +53,45 @@ describe('knight forks that stand out', () => {
     expect(forks(s)).toEqual({ verdict, change: better === undefined ? null : { better }, says });
   });
   it.each(['', '---', '---+++++', '+-++-++-+', '++++++++++'])('says nothing where luck could be all of it: %s', (s) => expect(forks(s)).toBeNull());
-  it('never says beside them that there is no weakness', () => {
-    const traits: Trait[] = [{ topic: 'taken', verdict: 'no', because: [], again: null, last: [], change: null }];
-    expect(workOn({ traits, forks: { ...forks('------------')!, again: null, last: [] } })?.why).toMatch(/^Only knight forks stand out as a weakness so far\. But/);
-  });
 });
 
 describe('the one thing to work on', () => {
   const trait = (topic: Trait['topic'], verdict: Trait['verdict'], more: Partial<Trait> = {}): Trait => ({ topic, verdict, because: [], again: null, last: [], change: null, ...more });
   it.each<[string, Trait[], string | undefined, Trait['topic'] | undefined]>([
-    ['the weakness that is worth the most', [trait('opening-moves', 'more'), trait('time', 'more'), trait('taken', 'no')], 'Your time runs out too often.', 'time'],
-    ['how they leave pieces', [trait('time', 'more'), trait('taken', 'more', { mostly: 'already' })], 'Before each move, look at which of your pieces can be taken already.', 'taken'],
-    ['what got worse', [trait('taken', 'no'), trait('opening-moves', 'no', { change: { better: false, says: '' } })], 'Take care over the first ten moves.', 'opening-moves'],
-    ['what to do all the same where there is none', [trait('taken', 'no', { mostly: 'already' }), trait('time', 'few')], 'Before each move, look at which of your pieces can be taken already.', 'taken'],
-    ['no pieces beside it for somebody good at keeping them', [trait('taken', 'less')], 'No weakness stands out so far.', undefined],
-    ['no pieces either for somebody who may turn out good at keeping them', [trait('taken', 'unsure', { leansGood: true })], 'No weakness stands out so far.', undefined],
+    ['pieces, which cost nearly everybody the most, whatever stands out', [trait('opening-moves', 'more'), trait('time', 'more'), trait('taken', 'no')], 'Before each move: what can be taken?', 'taken'],
+    ['the clock where that costs more', [trait('time', 'more', { points: 17 }), trait('taken', 'no', { points: 12 })], 'Don’t run out of time', 'time'],
+    ['the clock to somebody who keeps their pieces well, though the pieces cost a little more', [trait('time', 'more', { points: 14 }), trait('taken', 'less', { points: 17 })], 'Don’t run out of time', 'time'],
+    ['pieces where the clock costs less', [trait('time', 'more', { points: 9 }), trait('taken', 'no', { points: 23 })], 'Before each move: what can be taken?', 'taken'],
+    ['pieces also to somebody who keeps them better than others', [trait('resigning', 'more'), trait('time', 'no'), trait('taken', 'less')], 'Before each move: what can be taken?', 'taken'],
     ['nothing after a few games', [trait('taken', 'few')], undefined, undefined],
   ])('says %s', (_, traits, says, topic) => {
-    const work = workOn({ traits, forks: null });
+    const work = workOn({ traits, agreed: null, looking: null });
     expect(work?.says).toBe(says);
     expect(work?.trait?.topic).toBe(topic);
+  });
+  it('waits for enough games, not for all of them: a first evening is over long before', () => {
+    const says = (looking: PlayerPicture['looking']) => workOn({ traits: [trait('taken', 'no')], agreed: null, looking })?.trait.topic;
+    expect(says({ done: SETTLED - 1, total: 300 })).toBeUndefined();
+    expect(says({ done: SETTLED, total: 300 })).toBe('taken');
+    expect(says(null)).toBe('taken');
+  });
+  it('stays with what the Player said yes to', () => {
+    expect(workOn({ traits: [trait('taken', 'more'), trait('time', 'no')], agreed: 'time', looking: { done: 1, total: 300 } })?.trait?.topic).toBe('time');
   });
 });
 
 it('tells the Coach only what is known, and that it is open where it is', () => {
   const traits = traitsOf({ games: [], looked: [], rating: 1500 }, []).map((t) => ({ ...t, again: null, last: [] }));
-  const picture: PlayerPicture = { games: 120, looking: null, traits, repeats: [], ideas: [], forks: null, clock: { kinds: [], moves: { of: 0, quick: 0 }, mistakes: { of: 0, quick: 0 } } };
+  const picture: PlayerPicture = { games: 120, looking: null, traits, repeats: [], ideas: [], ideasAgain: {}, forks: null, agreed: null, clock: { kinds: [], moves: { of: 0, quick: 0 }, mistakes: { of: 0, quick: 0 } } };
   expect(pictureLines(picture)).toEqual(["Counted in the Player's last 120 games."]);
+  expect(pictureLines({ ...picture, nextLevel: 'Players 200 points higher.' })).toContain('Players 200 points higher.');
   expect(pictureLines({ ...picture, traits: [{ topic: 'time', verdict: 'unsure', because: ['Numbers.'], again: null, last: [], change: null }, { topic: 'taken', verdict: 'more', because: ['More numbers.'], again: null, last: [], change: null }] }).slice(1))
-    .toEqual(["Counted in the Player's last 120 games.", 'Keeping your pieces safe: weak at. More numbers.', 'Keeping enough time: not settled. Numbers.']);
+    .toEqual(["Counted in the Player's last 120 games.", 'Keeping your pieces safe: weak at.', 'Keeping enough time: not settled. Numbers.']);
   expect(pictureLines({ ...picture, traits: [{ topic: 'taken', verdict: 'no', because: ['Like others.'], again: null, last: [], change: { better: true, says: 'Then and now.' } }] }).slice(1))
-    .toEqual(["Counted in the Player's last 120 games.", 'Keeping your pieces safe: better than before. Then and now.', 'Keeping your pieces safe: like other players. Like others.']);
+    .toEqual(["Counted in the Player's last 120 games.", 'Keeping your pieces safe: better than before. Then and now.', 'Keeping your pieces safe: like other players.']);
+  // The reasons stand with what to work on: with those of something else first, the Coach advised that instead.
+  expect(pictureLines({ ...picture, traits: [{ topic: 'taken', verdict: 'no', because: ['Numbers.'], costs: 'Half of it.', goal: { own: 'You: 11.', above: 'Others: 9.' }, again: null, last: [], change: null }] })[0])
+    .toBe('What to work on: Before each move: what can be taken? Half of it. Numbers. You: 11. Others: 9.');
   // Ideas come last, as a brief that is too long loses its end.
   expect(pictureLines({ ...picture, traits: [{ topic: 'time', verdict: 'no', because: ['Numbers.'], again: null, last: [], change: null }], ideas: [{ idea: 'fork', chances: ['took', 'took', 'took'], typical: 0.7, allowed: 0 }] }).slice(1))
     .toEqual(['Keeping enough time: like other players. Numbers.', 'Other forks: You found 3 of 3. Players of your strength find 7 in 10.']);
@@ -102,8 +113,3 @@ it('tells the Coach only what is known, and that it is open where it is', () => 
   ]);
 });
 
-it('holds the advice back while many games are still to be looked through, not for the few of a new evening', () => {
-  expect(stillOpen({ done: 37, total: 300 })).toBe(true);
-  expect(stillOpen({ done: 298, total: 300 })).toBe(false);
-  expect(stillOpen(null)).toBe(false);
-});

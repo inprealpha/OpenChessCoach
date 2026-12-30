@@ -4,7 +4,8 @@
 // for the Coach, who only puts it into words. It is counted again each time and never stored.
 import type { Did, Idea, IdeaSeen } from './ideas.ts';
 import { answerTopic, changeIn, luckApart, PLAY_TOPICS, TRAITS, typicallyFound, type Change, type LookedGame, type PlayAnswer, type PlayRecord, type PlayTopic } from './traits.ts';
-import { clockSays, type PlayerClock } from './move-times.ts';
+import { clockSays, leavingSays, type PlayerClock } from './move-times.ts';
+import { WORK } from './work.ts';
 import { ratingName, type RatingStory } from './rating.ts';
 
 /** One time the Player had a position in a game, with their move there. */
@@ -59,6 +60,9 @@ export interface Repeat {
   tryIt: string | null;
 }
 
+/** Twice is chance: of 20 real players, none who had gone wrong only twice did it again in their next hundred games. */
+export const keeps = ({ state, wrong }: Pick<Repeat, 'state' | 'wrong'>): boolean => state === 'again' && wrong > 2;
+
 /** A move in one of the Player's games, to look at. */
 export interface Seen {
   gameId: number;
@@ -101,7 +105,15 @@ export interface PlayerPicture {
   traits: Trait[];
   repeats: Repeat[];
   ideas: IdeaRecord[];
+  /** For each idea that has Puzzles of its own, the newest position where the Player missed it, to play again as a second chance. */
+  ideasAgain: Partial<Record<Idea, string>>;
   clock: PlayerClock;
+  /** What players a little higher do, for the Coach. */
+  nextLevel?: string | undefined;
+  /** How they do after a loss and late in a sitting, for the Coach. */
+  playingOn?: string | undefined;
+  /** What the Player said they work on. */
+  agreed: PlayTopic | null;
   /** Null unless the Player is clearly weak or good at them, or has clearly changed. */
   forks: (Forks & Pick<Trait, 'again' | 'last'>) | null;
 }
@@ -169,63 +181,49 @@ export function forksIn(ideas: readonly IdeaRecord[]): Forks | null {
   return null;
 }
 
-/** Told only of the last wrong move, the Coach said that it was the one they repeat, or that it couldn't tell. */
+const often = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
+
+/**
+ * Told only of the last wrong move, the Coach said that it was the one they repeat, or that it couldn't tell. It begins with
+ * how often they had the position: "In 3 nearly identical positions you went wrong 3 of 3 times" was clear to none of four readers.
+ */
 export function repeatSays({ state, positions, asked, times, wrong, since, moves }: Omit<Repeat, 'tryIt' | 'last' | 'right'>): string {
-  const played = moves.length === 1 ? `each time with ${moves[0]!.move}` : `with ${moves.map((m) => `${m.move} (${m.times})`).join(', ').replace(/, (?!.*, )/, ' and ')}`;
-  const where = positions.length === 1 ? 'You went wrong in the same position' : `In ${positions.length} nearly identical positions${asked ? ` after ${asked}` : ''} you went wrong`;
-  if (state === 'over') return `${where} ${count(wrong, 'time')}, ${played}. You haven’t in the ${since} times since.`;
-  return `${where} ${wrong} of ${times} times, ${played}.${since ? ` The last ${since === 1 ? 'time' : `${since} times`} you got it right.` : ''}`;
+  const alone = moves.length === 1 ? moves[0]!.move : undefined;
+  const played = alone ? `each time with ${alone}` : moves.map((m) => `${often(m.times)} with ${m.move}`).join(', ').replace(/, (?!.*, )/, ' and ');
+  const position = `this position${asked ? ` after ${asked}` : ''}${positions.length > 1 ? ', or one almost the same,' : ''}`;
+  if (state === 'over') return `You went wrong in ${position} ${count(wrong, 'time')}, ${played}. You haven’t in the ${since} times since.`;
+  const went = wrong === times ? `went wrong every time, ${alone ? `with ${alone}` : played}` : `went wrong ${count(wrong, 'time')}, ${played}`;
+  return `You had ${position} ${often(times)} and ${went}.${since ? ` The last ${since === 1 ? 'time' : `${since} times`} you got it right.` : ''}`;
 }
 
 // ---------- The one thing to work on ----------
-
-const LOOK = 'Before each move, look at what could be taken after it.';
-/** What to do about each weakness, the one worth the most first: most of what separates players 300 points apart is pieces left to be taken (docs/research/play-questions.md). */
-const WORK: [PlayTopic, string][] = [
-  ['taken', LOOK],
-  ['time', 'Your time runs out too often.'],
-  ['won-games', 'Finish the games you are winning.'],
-  ['mates', 'Look for a quick mate.'],
-  ['free', 'Take what is left for you to take.'],
-  ['opening-moves', 'Take care over the first ten moves.'],
-  ['resigning', 'Don’t resign before the game is lost.'],
-];
-const PIECES = {
-  already: 'Before each move, look at which of your pieces can be taken already.',
-  moved: 'Before you move a piece, look at what can take it where it lands.',
-};
 
 /** Somebody who got better at what others got better at too has no strength in it, and should hear of it all the same. */
 export const standsOut = ({ verdict, change }: Pick<Trait, 'verdict' | 'change'>): Trait['verdict'] =>
   (change && verdict !== 'more' && verdict !== 'less' ? (change.better ? 'less' : 'more') : verdict);
 
-/** So few games left to look through hardly change the advice. */
-const NEARLY_ALL = 10;
-
-/** Whether what to work on may still change as the desktop looks through more games: a test player read three different ones within a minute, and believed none. */
-export const stillOpen = (looking: PlayerPicture['looking']): boolean => !!looking && looking.total - looking.done > NEARLY_ALL;
+/**
+ * After so many games the advice hardly changes any more. A first evening ends after about a hundred of the 300: kept back until
+ * the end, it reached nobody then. Shown from the first game on, a test player read three different ones within a minute.
+ */
+export const SETTLED = 30;
 
 /**
- * What the Player should work on, for the Player Profile and the Coach alike, with the trait whose numbers belong to it.
- * Most people have no weakness that luck doesn't explain. They are told so, but under the thing to do: strangers who read
- * "No weakness stands out so far." in its place took it for "nothing to say", and found what to do in the small print.
- * Null while too few games say anything.
+ * The one thing the Player works on, for every screen and the Coach alike, with the trait whose numbers belong to it: what
+ * they said yes to, else what costs them the most. That is pieces left to be taken, or games lost on time for a few, and
+ * also for somebody who leaves fewer than others: led by what stands out beside other players, the page named something else
+ * within a month to 6 of 19 people, and to 10 of them not the costliest (docs/research/play-questions.md). Null while too
+ * few games say anything.
  */
-export function workOn({ traits, forks }: Pick<PlayerPicture, 'traits' | 'forks'>): { says: string; why?: string; trait?: Trait } | null {
-  for (const [topic, says] of WORK) {
-    const trait = traits.find((t) => t.topic === topic && standsOut(t) === 'more');
-    if (trait) return { says: topic === 'taken' ? piecesSay(trait) : says, trait };
-  }
-  const pieces = traits.find((t) => t.topic === 'taken');
-  if (!pieces || pieces.verdict === 'few') return null;
-  const none = forks?.verdict === 'more' ? 'Only knight forks stand out as a weakness so far.' : 'No weakness stands out so far.';
-  // Told to work on it, somebody who does it half as often as others found it under "What goes well" four days later.
-  if (standsOut(pieces) === 'less' || pieces.leansGood) return { says: none };
-  return { says: piecesSay(pieces), why: `${none} But what stronger players do better, most of all, is to leave less to be taken.`, trait: pieces };
-}
-
-function piecesSay({ mostly }: Pick<Trait, 'mostly'>): string {
-  return mostly ? PIECES[mostly] : LOOK;
+export function workOn({ traits, agreed, looking }: Pick<PlayerPicture, 'traits' | 'agreed' | 'looking'>): { says: string; trait: Trait } | null {
+  const of = (topic: PlayTopic | null) => traits.find((t) => t.topic === topic);
+  const [pieces, time] = [of('taken'), of('time')];
+  // Who leaves fewer pieces than others has less to win there: the Coach sent somebody who lost 102 of 300 games on time to their clock, past a page about pieces.
+  const toWin = (pieces?.points ?? 0) * (pieces?.verdict === 'less' ? 0.5 : 1);
+  const late = time && standsOut(time) === 'more' && (time.points ?? 0) > toWin;
+  const early = looking && looking.done < SETTLED;
+  const trait = of(agreed) ?? (early ? undefined : late ? time : pieces?.verdict === 'few' ? undefined : pieces);
+  return trait ? { says: WORK[trait.topic], trait } : null;
 }
 
 // ---------- For the Coach ----------
@@ -255,23 +253,31 @@ function ratingLine(s: RatingStory): string {
   return `${name}, ${moved} ${since}, ${s.games} rated games ago. ${RATING[s.verdict]}${s.sure || s.verdict === 'same' ? '' : ', probably'}.`;
 }
 
+/** What a trait costs, its numbers and what to get to. */
+const reasons = (t: Trait) => [t.costs, ...t.because, t.goal?.own, t.goal?.above].filter(Boolean).join(' ');
+/** A trait with its verdict and its numbers; undefined where too few games say anything. */
+export const traitSays = (t: Trait): string | undefined => (t.verdict === 'few' ? undefined : `${TRAITS[t.topic]}: ${VERDICT[t.verdict]}. ${reasons(t)}`);
+
 /** Everything the app has counted about the Player, a sentence or two each, for a question about themselves. What matters most comes first: a brief that is too long loses its end. */
 export function pictureLines(picture: PlayerPicture, ratings: readonly RatingStory[] = []): string[] {
   const { traits, repeats, ideas, forks, games, clock } = picture;
   const work = workOn(picture);
   const kinds = clock.kinds.filter((k) => k.looked);
   const told = (state: RepeatState) => repeats.filter((r) => r.state === state).slice(0, TOLD_REPEATS);
-  const traitLines = (...verdicts: (keyof typeof VERDICT)[]) => verdicts.flatMap((v) => traits.filter((t) => t.verdict === v).map((t) => `${TRAITS[t.topic]}: ${VERDICT[v]}. ${t.because.join(' ')}`));
+  const leaving = leavingSays(clock);
+  const traitLines = (...verdicts: (keyof typeof VERDICT)[]) => verdicts.flatMap((v) => traits.filter((t) => t.verdict === v).map((t) => `${TRAITS[t.topic]}: ${VERDICT[v]}.${t === work?.trait ? '' : ` ${reasons(t)}`}`));
   return [
-    ...(work ? [`What to work on: ${[work.says, work.why].filter(Boolean).join(' ')}`] : []),
+    ...(work ? [`What to work on: ${work.says}${work.says.endsWith('?') ? '' : '.'} ${reasons(work.trait)}`.trim()] : []),
     ...ratings.map(ratingLine),
     `Counted in the Player's last ${count(games, 'game')}${kinds.length ? ` (${kinds.map((k) => `${k.looked} ${k.name}`).join(', ')})` : ''}. ${withoutBullet(clock)}`.trim(),
     ...traits.flatMap(({ topic, change }) => (change ? [`${TRAITS[topic]}: ${change.better ? 'better' : 'worse'} than before. ${change.says}`] : [])),
     ...traitLines('more', 'less'),
+    ...(picture.nextLevel ? [picture.nextLevel] : []),
+    ...(picture.playingOn ? [picture.playingOn] : []),
     ...(forks ? [`${LISTED_IDEAS['knight-fork']}: ${forks.change ? (forks.change.better ? 'better than before' : 'worse than before') : VERDICT[forks.verdict]}. ${forks.says}`] : []),
     ...told('again').map((r) => `Keeps happening (${r.opening}): ${repeatSays(r)} ${lastDays(r)}`),
     ...told('over').map((r) => `Got over (${r.opening}): ${repeatSays(r)} ${lastDays(r)}`),
-    ...clockSays(clock).map((says) => `The clock: ${says}`),
+    ...[...clockSays(clock), ...(leaving ? [leaving] : [])].map((says) => `The clock: ${says}`),
     ...traitLines('no', 'unsure'),
     ...ideas.filter((i) => !forks || i.idea !== 'knight-fork').map(ideaLine),
   ];

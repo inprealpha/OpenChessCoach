@@ -14,17 +14,20 @@
   import { onDestroy, tick, untrack } from 'svelte';
   import { candidatesFrom, type GradedMove } from '@chess-coach/shared/analysis';
   import { expecting } from '@chess-coach/shared/chance-answer';
-  import { INITIAL_FEN, legalMoves, otherSide, outcomeOfLine, playUci, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
+  import { INITIAL_FEN, legalMoves, otherSide, outcomeOfLine, playLine, playUci, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
   import type { Analysis, Score } from '@chess-coach/shared/engine';
   import { isDecided } from '@chess-coach/shared/key-moments';
   import { goesAnyway, losesQueen } from '@chess-coach/shared/material-down';
-  import { GRADE_THRESHOLDS, GRADE_WORDS, isBadGrade, MATERIAL_FLOOR_CP, negateScore, onlyMissesAChance, scoreToCp, winningChances } from '@chess-coach/shared/grader';
-  import { FULL_STRENGTH, isRatedOpponent, OPPONENT_RATINGS, opponentName, RATING_FOR_LEVEL, whyNextOpponent, type NextOpponent } from '@chess-coach/shared/opponent';
+  import { GRADE_THRESHOLDS, GRADE_WORDS, isBadGrade, isSoundGrade, MATERIAL_FLOOR_CP, negateScore, onlyMissesAChance, scoreToCp, winningChances } from '@chess-coach/shared/grader';
+  import { besideYou, FULL_STRENGTH, isRatedOpponent, nearestOpponent, OPPONENT_RATINGS, opponentName, RATING_FOR_LEVEL, whyNextOpponent, type NextOpponent } from '@chess-coach/shared/opponent';
+  import { numberedMoves } from '@chess-coach/shared/engine-lines';
+  import type { OwnOpening, Somebody } from '@chess-coach/shared/own-openings';
   import { offeredOpponent, type LevelRecord } from '@chess-coach/shared/player-level';
   import { ENOUGH_FORKS, forkIn } from '@chess-coach/shared/practise-forks';
   import type { BlunderLook, EngineGameRecord } from '@chess-coach/shared/protocol';
   import { movePoints, whyFails, whyWorks, type LinePoint, type SoundPoint } from '@chess-coach/shared/second-chance-why';
   import Board from '../components/Board.svelte';
+  import BoardBar from '../components/BoardBar.svelte';
   import CoachPanel from '../components/CoachPanel.svelte';
   import ConfirmDialog from '../components/ConfirmDialog.svelte';
   import ForksInGame from '../components/ForksInGame.svelte';
@@ -33,6 +36,7 @@
   import Diagram from '../score/Diagram.svelte';
   import MoveList from '../components/MoveList.svelte';
   import StepButtons from '../components/StepButtons.svelte';
+  import SomebodyYouKnow from '../components/SomebodyYouKnow.svelte';
   import Icon from '../score/Icon.svelte';
   import Mast from '../components/Mast.svelte';
   import VariationBar from '../components/VariationBar.svelte';
@@ -41,7 +45,7 @@
   import { api } from '../lib/api.svelte.ts';
   import { punishingArrow, type BoardArrow } from '../lib/arrows.ts';
   import { CoachThread } from '../lib/coach.svelte.ts';
-  import { analyse, analyseForCoach, engineStatus, gradeInPlay, quickLine } from '../lib/engine/engine.svelte.ts';
+  import { analyse, analyseForCoach, engineStatus, gradeInPlay, gradeMove, quickLine } from '../lib/engine/engine.svelte.ts';
   import { hintFor } from '../lib/hint.ts';
   import { landIfLost } from '../lib/screen-focus.ts';
   import { Line } from '../lib/game.svelte.ts';
@@ -56,6 +60,7 @@
   import { opponentMove } from '../lib/opponent.ts';
   import { scoreFromAnalysis } from '../lib/position-score.ts';
   import { playerFirst, positionAfter, type PlayOnFrom } from '../lib/play-on.ts';
+  import { planToPlay } from '../lib/review-words.ts';
   import { profile } from '../lib/profile.svelte.ts';
   import { randomId } from '../lib/random-id.ts';
   import { router } from '../lib/router.svelte.ts';
@@ -67,7 +72,9 @@
   import { whatIsLeft } from '../lib/wrong-try.ts';
 
   /** The position of the Player's own game to play on from; the form then asks only for the opponent. */
-  let { from }: { from?: PlayOnFrom | undefined } = $props();
+  let { from, asked }: { from?: PlayOnFrom | undefined; /** The Player's own opening that the form begins with. */ asked?: { name: string; side: Side } | undefined } = $props();
+  /** They came here to play somebody they know. */
+  const askWho = untrack(() => router.route.query.somebody === '1');
 
   const slot = currentSlot();
   let closed = false;
@@ -84,7 +91,7 @@
   let loaded = $state(false);
   /** Playing on takes the place of the game in progress on this device. */
   let replaces = $state(false);
-  let side = $state<Side>('white');
+  let side = $state<Side>(untrack(() => asked?.side) ?? 'white');
   /** What the desktop said about its opponents; null until it answers, and away from it. */
   let opponents = $state<{ human: boolean; rating: number | null } | null>(null);
   /** The Player's rating on the opponents' scale, kept on the device for when the desktop is away. */
@@ -140,9 +147,26 @@
     maiaOnDevice.start();
     return () => maiaOnDevice.stop();
   });
+  /** The openings the Player gets in their own games; kept on the device for when the desktop is away. */
+  let openings = $state.raw<OwnOpening[]>([]);
+  $effect(() => {
+    if (from) return;
+    if (api.state !== 'online') return void store.get<OwnOpening[]>('ownOpenings').then((o) => { if (o) openings = o; });
+    void api.request('play.openings', {}).then((r) => {
+      openings = r.openings;
+      void store.set('ownOpenings', r.openings);
+    }, () => undefined);
+  });
+  const ownHere = $derived(openings.filter((o) => o.side === side));
+  /** The name of the opening to practise with each colour; empty for any. */
+  let openingNames = $state<Record<Side, string>>({ white: '', black: '', ...untrack(() => asked && { [asked.side]: asked.name }) });
+  /** Somebody the Player knows, whose first moves the opponent plays. */
+  let somebody = $state.raw<Somebody | null>(null);
+  const opening = $derived(somebody ? undefined : ownHere.find((o) => o.name === openingNames[side]));
+  const openingFen = $derived(opening && playLine(INITIAL_FEN, opening.moves).at(-1)?.fenAfter);
   let wantsForks = $state(false);
   /** Only the model on this device can look for moves that bring a fork about. */
-  const canPractiseForks = $derived(!from && maiaOnDevice.ready && isRatedOpponent(strength));
+  const canPractiseForks = $derived(!from && !somebody && maiaOnDevice.ready && isRatedOpponent(strength));
   /** How the opponent picked in the form plays. */
   const opponentNote = $derived.by(() => {
     if (!isRatedOpponent(strength)) return 'The Engine at full strength.';
@@ -178,6 +202,7 @@
 
   const finished = $derived(Boolean(game?.result));
   const strengthName = $derived(opponentName(game?.strength ?? strength) ?? '');
+  const plays = $derived(game?.like ? `Begins like ${game.like.name}, ${strengthName}` : `Engine strength: ${strengthName}`);
   /** The Player turned the board; the Winning Chances bar turns with it. */
   let flipped = $state(false);
   const orientation = $derived<Side>(game ? (flipped ? otherSide(game.playerSide) : game.playerSide) : 'white');
@@ -351,11 +376,11 @@
       }
     }
     if (closed || game) return;
-    const started: Saved = { clientId: randomId(), playerSide: side, strength, moves: [], grades: [], live, startedAt: new Date().toISOString(), ...(wantsForks && canPractiseForks ? { forks: [] } : {}) };
+    const started: Saved = { clientId: randomId(), playerSide: side, strength, moves: [], grades: [], live, startedAt: new Date().toISOString(), ...(opening ? { opening: { name: opening.name, replies: $state.snapshot(opening.replies) } } : {}), ...(somebody ? { like: { name: somebody.name, replies: somebody.plays[otherSide(side)] } } : {}), ...(wantsForks && canPractiseForks ? { forks: [] } : {}) };
     if (from) {
       await slot.write(undefined).catch(() => undefined);
       // A game that can't be written stays with the slot, and its screen offers to try again.
-      await slot.write({ ...started, playerSide: from.side, from: { startFen: from.startFen, moves: from.moves } }).catch(() => undefined);
+      await slot.write({ ...started, playerSide: from.side, from: { startFen: from.startFen, moves: from.moves, ...(from.id ? { id: from.id } : {}) } }).catch(() => undefined);
       // The plain address opens the game, now and after a reload.
       location.replace('#/engine-game');
       return;
@@ -739,7 +764,7 @@
 
   /** `said`, and where the piece it names goes after the best move too, that. */
   const orAnyway = (g: GradedMove, replies: string[], said: string) =>
-    [said, goesToo(goesAnyway(g.side, g.fenBefore, [g.uci, ...replies], g.candidates[0]!.pv), 'the best move', [said])].filter(Boolean).join(' ');
+    [said, goesToo(g, goesAnyway(g.side, g.fenBefore, [g.uci, ...replies], g.candidates[0]!.pv), 'the best move', [said])].filter(Boolean).join(' ');
 
   /** Why the move fails, or the most that can be said. */
   async function whatWentWrong(g: GradedMove): Promise<string> {
@@ -830,16 +855,33 @@
       const uci = await opponentMove(playing.strength, line.fen, {
         startFen: playing.from?.startFen ?? line.startFen,
         moves: [...(playing.from?.moves ?? []), ...line.moves.map((m) => m.uci)],
-      }, { forks: Boolean(playing.forks && playing.forks.length < ENOUGH_FORKS) });
+      }, { forks: Boolean(playing.forks && playing.forks.length < ENOUGH_FORKS), replies: (playing.like ?? playing.opening)?.replies });
       if (game !== playing || game.result) return;
       line.play(uci);
       game.moves = line.moves.map((x) => x.uci);
       if (game.forks) void noteFork();
+      if (game.opening && !game.opening.planSaid) void sayPlan();
       await persist();
       if (outcomeOfLine(line.startFen, line.moves)) await grading;
       if (game === playing && !game.result) await checkEnd();
     } finally {
       if (game === playing) thinking = false;
+    }
+  }
+
+  /** Says once what strong players do in the opening the Player practises, at a turn when it wouldn't be a mistake to do it. */
+  async function sayPlan(): Promise<void> {
+    const playing = game!;
+    const { fen } = line;
+    const ply = line.moves.length;
+    const plan = planToPlay(line.moves, playing.playerSide);
+    for (const uci of plan?.now ?? []) {
+      const g = await gradeMove(ply + 1, fen, uci, playUci(fen, uci)!.fenAfter).catch(() => undefined);
+      if (game !== playing || playing.result || playing.opening!.planSaid || line.moves.length !== ply || line.fen !== fen) return;
+      if (!g || !isSoundGrade(g.grade)) continue;
+      playing.opening!.planSaid = true;
+      coach.say(plan!.text);
+      return persist();
     }
   }
 
@@ -1078,6 +1120,7 @@
   <button type="button" role="menuitem" onclick={askNewGame}>New game</button>
   {@render signsItem()}
 {/snippet}
+{#snippet who()}<SomebodyYouKnow bind:found={somebody} bind:side asked={askWho} onfound={(s) => { strength = nearestOpponent(s.rating); picked = true; }} />{/snippet}
 {#snippet signsItem()}<button type="button" role="menuitem" onclick={() => signs.show(() => mast?.focus())}>{SIGNS}</button>{/snippet}
 
 {#snippet hintButton()}
@@ -1096,8 +1139,8 @@
     <Mast bind:this={mast} title={narrow.on ? `You play ${SIDE_NAMES[game.playerSide]}` : 'Engine Game'} name="Engine Game" back={{ href: '#/', text: 'Menu', label: 'Main menu' }}
       menu={{ label: 'Game options', text: 'Game' }} items={finished ? signsItem : gameItems} onflip={() => (flipped = !flipped)}>
       {#snippet line()}
-        {#if narrow.on}<p class="head-line">Engine strength: {strengthName}</p>
-        {:else}<p class="head-line">You play {SIDE_NAMES[game!.playerSide]} · <span>Engine strength: {strengthName}</span></p>{/if}
+        {#if narrow.on}<p class="head-line">{plays}</p>
+        {:else}<p class="head-line">You play {SIDE_NAMES[game!.playerSide]} · <span>{plays}</span></p>{/if}
       {/snippet}
       {#snippet tools()}
         {#if finished && variation.active}<VariationBar place="header" back="Undo" label="Back to the game" onback={leaveLine} />{/if}
@@ -1107,12 +1150,12 @@
   {#if !loaded}
     <p class="muted">Loading…</p>
   {:else if !game}
-    <form class="setup" onsubmit={startGame} aria-label="New Engine Game" bind:this={setupForm}>
-      <div class="preview"><Diagram fen={from?.fen ?? INITIAL_FEN} side={from?.side ?? side} /></div>
+    <form class="setup" class:goes-on={Boolean(from)} onsubmit={startGame} aria-label="New Engine Game" bind:this={setupForm}>
+      <div class="preview"><Diagram fen={from?.fen ?? openingFen ?? INITIAL_FEN} side={from?.side ?? side} /></div>
       {#if from}
         <div class="colours">
-          <h2>You have {SIDE_NAMES[from.side]}, and {from.resigned ? 'it isn’t lost' : 'you are winning'}</h2>
-          <p>{from.resigned ? 'You resigned here.' : 'Now win it.'}</p>
+          <h2>You have {SIDE_NAMES[from.side]}{from.because === 'shown' ? '' : from.because ? ', and it isn’t lost' : ', and you are winning'}</h2>
+          <p>{from.because === 'shown' ? 'The game starts from this position.' : from.because === 'mistake' ? 'Your game went wrong here. This time it didn’t.' : from.because ? 'You resigned here.' : 'Now win it.'}</p>
           {#if replaces}<p class="muted">This takes the place of your game in progress.</p>{/if}
         </div>
       {:else}
@@ -1128,6 +1171,20 @@
             {/each}
           </div>
         </fieldset>
+        <!-- Further down it slid behind the button at the foot of a phone, as the openings came in above it. -->
+        {#if askWho}<div class="who">{@render who()}</div>{/if}
+        {#if ownHere.length && !somebody}
+          <div class="own-opening">
+            <label>
+              Opening
+              <select bind:value={openingNames[side]}>
+                <option value="">Any</option>
+                {#each ownHere as o (o.name)}<option value={o.name}>{o.name}</option>{/each}
+              </select>
+            </label>
+            {#if opening}<p class="muted">{opening.games} of your games{opening.moves.length ? `, most of them with ${numberedMoves(INITIAL_FEN, opening.moves).map((m) => m.label).join(' ')}` : ''}. Your opponent answers as people did there.</p>{/if}
+          </div>
+        {/if}
       {/if}
       <fieldset class="strength">
         <legend>Your opponent’s strength</legend>
@@ -1139,7 +1196,8 @@
             </label>
           {/each}
         </div>
-        <p class="opponent muted" role="status">{#if whyThisOne}<strong>{whyThisOne}</strong>{/if}{whyThisOne ? ' ' : ''}{opponentNote}{ownRating === null || whyThisOne ? '' : ` You are about ${ownRating} there.`}</p>
+        <p class="opponent muted" role="status">{#if whyThisOne}<strong>{whyThisOne}</strong>{/if}{whyThisOne ? ' ' : ''}{opponentNote}{ownRating === null || whyThisOne || !isRatedOpponent(strength) ? '' : ` ${besideYou(ownRating, strength)}`}</p>
+        {#if !from && !askWho}{@render who()}{/if}
       </fieldset>
       {#if canPractiseForks}
         <label class="practise">
@@ -1148,11 +1206,12 @@
         </label>
       {/if}
       {#if from}<p class="muted">{playerFirst(from) ? 'You move first.' : 'Your opponent moves first.'}</p>{/if}
-      <button type="submit">{from ? 'Play on' : 'Start the Engine Game'}</button>
+      <button type="submit">{from && from.because !== 'shown' ? 'Play on' : 'Start the Engine Game'}</button>
     </form>
   {:else}
     <div class="board-layout">
       <div class="board-col">
+        <BoardBar onflip={() => (flipped = !flipped)} onstep={awaitingChoice ? undefined : step} />
         <div class="board-and-bar">
           <div class="with-bar">
             {#if barShown}<WinningChancesBar score={position?.score ?? null} pov={position?.pov ?? 'white'} {orientation} />{/if}
@@ -1224,7 +1283,8 @@
                 <p class="turn"><strong>Take the move back, or {orElse}?</strong></p>
               {:else}
                 <p class="turn">
-                  <strong>{!thinking ? 'Your move' : ending(outcomeOfLine(line.startFen, line.moves)) || (engineStatus.error ? 'Engine unavailable' : engineStatus.ready ? 'The Engine is thinking…' : 'Loading the Engine…')}</strong>
+                  <!-- The Engine often answers at once: it is said to think only once it does. -->
+                  <strong>{#if !thinking && turnOf(line.fen) === game.playerSide}Your move{:else if ending(outcomeOfLine(line.startFen, line.moves)) || engineStatus.error}{ending(outcomeOfLine(line.startFen, line.moves)) || 'Engine unavailable'}{:else}<span class="soon" aria-hidden="true">Your move</span><span class="late">{engineStatus.ready ? 'The Engine is thinking…' : 'Loading the Engine…'}</span>{/if}</strong>
                 </p>
               {/if}
               {#if notice}<p>{notice}</p>{/if}
@@ -1242,7 +1302,7 @@
             {#if game.result}
               <!-- On the card but outside the status region, so a screen reader reads the result and the
                    summary once, and not the whole card again when the Review link arrives. -->
-              <div class="end-actions" bind:this={endActions}>
+              <div class="end-actions" class:late={!saved || saved === 'queued'} bind:this={endActions}>
                 {#if saveFailed}
                   <!-- Retry is above. Never confirm a write that aborted. -->
                 {:else if saved === 'queued'}
@@ -1254,7 +1314,12 @@
                 {:else if saved}
                   <a class="button" class:secondary={worstToTry !== null} href={`#/review/${saved.id}?view=score&start=1`}>Review this game</a>
                 {/if}
-                <button type="button" class="secondary" disabled={!saved || saveFailed} onclick={askNewGame}>New game</button>
+                <!-- Played on from a game of their own, the way on is what that game teaches. A new game starts from the main menu. -->
+                {#if game.from?.id}
+                  <a class="button secondary" href={`#/review/${game.from.id}?view=score&ply=0&tried=${game.from.moves.length}`}>Back to your own game</a>
+                {:else}
+                  <button type="button" class="secondary" disabled={!saved || saveFailed} onclick={askNewGame}>New game</button>
+                {/if}
               </div>
               {#if game.forks}<ForksInGame forks={game.forks} moves={line.moves} grades={game.grades} onshow={pickMove} />{/if}
             {/if}
@@ -1279,7 +1344,7 @@
           {/if}
         </div>
         <!-- Docked at the panel's foot, as beside every other board, with the step buttons either
-             side. Away from the latest position Hint is gone, so the panel doesn't suggest it. The
+             side on a phone. Away from the latest position Hint is gone, so the panel doesn't suggest it. The
              Blunder pause takes the bar for its two answers, offered while
              the reason is still looked for. Once the game is over the bar keeps the steps. -->
         {#if !finished && !variation.active && !(awaitingChoice && narrow.on)}<CoachPanel thread={coach} own empty={coachIntro} />{/if}
@@ -1289,11 +1354,11 @@
             <button type="button" onclick={carryOn}>{orElse[0]!.toUpperCase()}{orElse.slice(1)}</button>
             <button type="button" class="primary" onclick={takeBack}><Icon name="retry" /> Take the move back</button>
           </div>
-        {:else}
+        {:else if narrow.on || (!finished && !away) || (worstToTry !== null && !variation.active)}
           <div class="action-bar">
-            {@render stepsOf('back')}
+            {#if narrow.on}{@render stepsOf('back')}{/if}
             {#if !finished && !away}{@render hintButton()}{/if}
-            {@render stepsOf('on')}
+            {#if narrow.on}{@render stepsOf('on')}{/if}
             <!-- The Review and the Coach's words are made while the Player tries. -->
             {#if worstToTry !== null && !variation.active}<a class="button primary" href={`#/second-chances?game=${worstToTry}`} onclick={() => void startReview(worstToTry, line.moves.length).writeAhead().catch(() => undefined)}>Try your worst moment</a>{/if}
           </div>
@@ -1336,9 +1401,16 @@
   .strength input[type='radio'] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
   .strength label:has(:checked) { background: var(--primary); color: var(--primary-text); }
   .strength label:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; z-index: 1; }
-  @media (hover: hover) { .strength label:hover:not(:has(:checked)) { background: var(--inset); } }
+  .strength label:hover:not(:has(:checked)) { background: var(--inset); }
   /* Forced colours drop the ink: the system's own highlight marks the choice. */
   @media (forced-colors: active) { .strength label:has(:checked) { forced-color-adjust: none; background: Highlight; color: HighlightText; } }
+  /* A row more: from the top, so the way on stays in the first screen of a laptop. */
+  .setup:not(.goes-on) { grid-template-rows: auto; row-gap: min(var(--space), 20px); }
+  .setup:not(.goes-on) .preview { grid-row: 1 / 6; align-self: start; }
+  .setup:has(> .who) .preview { grid-row: 1 / 7; }
+  .own-opening label { display: flex; align-items: center; gap: 12px; font-weight: var(--weight-strong); }
+  .own-opening select { flex: 1; min-width: 0; min-height: var(--tap); }
+  .own-opening p { padding-top: 8px; }
   .practise { align-self: start; }
   .practise input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--text); }
   .setup .practise .words { margin: 0; width: auto; height: auto; flex: 1; filter: none; padding-block: 10px; }
@@ -1348,7 +1420,7 @@
   @media (max-width: 820px) {
     .engine-game.preparing { max-width: 35rem; padding-top: var(--space); }
     .setup { grid-template-columns: minmax(0, 47fr) minmax(0, 49fr); grid-template-rows: auto; column-gap: 4%; }
-    .preview { grid-row: auto; }
+    .preview, .setup:not(.goes-on) .preview, .setup:has(> .who) .preview { grid-row: auto; }
     .colours { align-self: center; }
     .setup > :not(.preview, .colours) { grid-column: 1 / -1; }
     .setup p { font-size: var(--type-14); }
@@ -1392,15 +1464,15 @@
   .toggle input:checked::before { background: var(--primary-text); transform: translateX(13px); }
   @media (forced-colors: active) { .toggle input[type='checkbox'] { appearance: auto; } .toggle input::before { content: none; } }
   .turn { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.25rem; }
+  .turn strong:has(.soon) { display: inline-grid; }
+  .turn strong > span { grid-area: 1 / 1; }
   .turn strong { font-size: var(--type-20); letter-spacing: var(--space-tighter); line-height: 1.2; }
   /* Leave room for two graded moves side by side on a small laptop. */
   .engine-game :global(.moves button) { flex-wrap: wrap; }
   @media (min-width: 821px) {
-    .engine-game { --board-max: min(var(--board-cap), calc(var(--frame-h) - 3rem), calc(var(--usable-width) - 27rem)); }
     .engine-game .head-line { white-space: normal; line-height: 1.2; }
     .head-line span { white-space: nowrap; }
     .turn strong { font-size: var(--type-lead); }
-    .engine-game .side.panel > .panel-body { padding-inline: 1.25rem; padding-block: 1.25rem; }
     /* The moves scroll under the status, in a box of their own: the newest one shows, and so does whose move it is or how the game ended. */
     .engine-game .side.panel .panel-body > :global(ol.moves:not(.strip)) { flex: 0 1 auto; min-height: 5.25rem; overflow-y: auto; }
   }

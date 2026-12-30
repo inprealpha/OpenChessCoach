@@ -23,7 +23,7 @@ export interface DaysOptions {
 export interface Day {
   day: number;
   games: number;
-  /** The positions in order: n is new, b came back. */
+  /** The positions in order: n is new, b came back, s stands in for one found twice. */
   sitting: string;
   found: number;
   /** After the sitting: those that wait to come back today, and new ones not tried yet. */
@@ -85,7 +85,7 @@ export async function liveDays(client: CoachClient, advance: (ms: number) => Pro
         break;
       }
       seen.add(position);
-      sitting += tried ? 'b' : 'n';
+      sitting += next.chance.standsFor ? 's' : tried ? 'b' : 'n';
       const times = (asked.get(position) ?? 0) + 1;
       asked.set(position, times);
       if (times > ASKED_AT_MOST) problems.push(`${where}: asked on day number ${times}.`);
@@ -99,6 +99,8 @@ export async function liveDays(client: CoachClient, advance: (ms: number) => Pro
           problems.push(`${where}: the Engine's best move ${best} was refused.`);
           await client.request('chances.answer', { position, uci: null });
         }
+      } else if (next.chance.standsFor) {
+        await client.request('chances.answer', { position, uci: null });
       } else {
         const own = (await client.request('games.get', { gameId })).moves[ply - 1]!;
         const answer = await client.request('chances.answer', { position, uci: own });

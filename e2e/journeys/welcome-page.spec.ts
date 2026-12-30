@@ -27,12 +27,14 @@ test('a phone visitor can solve both sides before setup and choose a desktop sys
   await expect(page.getByText(/^Choose the system on your desktop/)).toBeVisible();
   await expect(page.getByRole('tab')).toHaveText(['Windows', 'macOS', 'Linux']);
   await page.getByRole('tab', { name: 'Windows' }).click();
-  await expect(page.locator('#commands')).toContainText('releases/latest/download/install.ps1');
+  await expect(page.getByRole('link', { name: 'Download for Windows' })).toHaveAttribute('href', /releases\/latest\/download\/OpenChessCoach-Setup\.exe$/);
+  await expect(page.locator('#commands')).toBeHidden();
   await page.keyboard.press('ArrowRight');
   await expect(page).toHaveURL(url + '#macos');
   await page.reload();
   await expect(page.getByRole('tab', { name: 'macOS' })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.locator('#terminal')).toContainText('Open Terminal on macOS');
+  await expect(page.locator('#terminal')).toContainText('Open the app called Terminal');
+  await expect(page.getByRole('link', { name: 'Download for Windows' })).toBeHidden();
   await expect(page.locator('#commands')).toContainText('releases/latest/download/install.sh');
   await expect(page.getByRole('tabpanel')).toContainText('Try a sample Review');
   await page.getByText('How do I remove it or report a bug?').click();

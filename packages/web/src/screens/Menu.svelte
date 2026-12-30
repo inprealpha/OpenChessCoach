@@ -1,6 +1,6 @@
 <script lang="ts">
-  // The main menu: a Continue card that follows the Player (an Engine Game in progress, a position
-  // from their own games worth another try, a game once the day's positions are done, or their next Lesson; a game left for half a day comes
+  // The main menu: a Continue card that follows the Player (an Engine Game in progress, the game they lost this
+  // evening, else the one they have just won, a position from their own games worth another try, a game once the day's positions are done, or their next Lesson; a game left for half a day comes
   // after the position), then everything there is to do, each row saying what waits there, and a prompt to
   // import games while the Player has none (with a sample Review to try first). The Board, Settings
   // and the Player Profile are in the header.
@@ -13,8 +13,10 @@
   import { store } from '../lib/storage.ts';
   import { decisionsMade, suggestNext } from '@chess-coach/shared/content/course';
   import { opponentName } from '@chess-coach/shared/opponent';
-  import type { GameSummary, NewGames, SecondChance, SecondChances } from '@chess-coach/shared/protocol';
+  import type { GameSummary, NewGames, ResponseBody, SecondChance, SecondChances } from '@chess-coach/shared/protocol';
   import { NEW_PER_DAY } from '@chess-coach/shared/second-chance';
+  import LossNotice from '../components/LossNotice.svelte';
+  import PlayOnPhone from '../components/PlayOnPhone.svelte';
   import NewerVersion from '../components/NewerVersion.svelte';
   import ShareUsage from '../components/ShareUsage.svelte';
   import { ApiError, api } from '../lib/api.svelte.ts';
@@ -24,21 +26,29 @@
   import { offersGame } from '../lib/next-game.ts';
   import { opponentToOffer } from '../lib/opponent.ts';
   import { engineStatus } from '../lib/engine/engine.svelte.ts';
-  import { outcome } from '../lib/game-words.ts';
+  import { gameAt, outcome } from '../lib/game-words.ts';
+  import { keptApp } from '../lib/keep-app.svelte.ts';
   import { newGames } from '../lib/new-games.svelte.ts';
   import { playOnLink } from '../lib/play-on.ts';
+  import { chanceLink, startLink } from '../lib/starts.ts';
   import { nextChance, sync } from '../lib/kept-chances.svelte.ts';
   import { keptGames } from '../lib/kept-games.ts';
   import { lessonCatalogue, loadLesson } from '../lib/content.ts';
   import { lessonProgress } from '../lib/lesson-progress.svelte.ts';
   import { profile } from '../lib/profile.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
+  import { SETTLED } from '@chess-coach/shared/player-picture';
+  import { PRACTISE, WORK } from '@chess-coach/shared/work';
+  import { keptWork } from '../lib/work.svelte.ts';
+  import { choiceOf, rememberChoice } from '../lib/folds.ts';
 
   /**
    * Which games the Player has: none, only the sample game (which isn't theirs), or games of their
    * own; from the desktop, else from the list this device kept; null while unknown.
    */
   let games = $state<'none' | 'sample' | 'own' | null>(null);
+
+  let gamesRead = $state(false);
 
   let latest = $state<GameSummary>();
   let total = $state(0);
@@ -53,6 +63,11 @@
   }
 
   async function checkForGames(): Promise<void> {
+    await readGames();
+    gamesRead = true;
+  }
+
+  async function readGames(): Promise<void> {
     if (api.state === 'online') {
       try {
         games = whichGames(await api.request('games.list', { limit: 1 }));
@@ -74,18 +89,17 @@
   });
 
   /** Games that came in from the linked account by themselves, until they have a Review. */
-  const fresh = $derived(api.state === 'online' ? newGames.found : undefined);
+  const fresh = $derived(newGames.now);
   $effect(() => {
     void api.changes;
-    if (api.state === 'online') void newGames.refresh().then(() => newGames.look());
+    if (api.state === 'online' || api.state === 'offline') void newGames.refresh().then(() => newGames.look());
   });
 
-  const news = $derived(fresh?.count ? `${fresh.count.toLocaleString()} new ${fresh.count === 1 ? 'game' : 'games'}` : '');
+  const news = $derived(fresh.count ? `${fresh.count.toLocaleString()} new ${fresh.count === 1 ? 'game' : 'games'}` : '');
 
   const offline = $derived(api.state === 'offline');
-  // A plain Wi-Fi address has no service worker. The installed worker
-  // controls this page only after caching all the assets in this build.
-  const cached = $derived(offline && Boolean(navigator.serviceWorker?.controller));
+  // The installed worker controls this page only after caching all the assets in this build.
+  const cached = $derived(offline && (Boolean(navigator.serviceWorker?.controller) || keptApp.whole));
   /** Importing needs the desktop: offline, the import links are greyed out instead of leading to a screen where nothing works. */
   const importLink = $derived(
     offline ? { role: 'link', 'aria-disabled': 'true' as const } : { href: '#/games/import' },
@@ -107,18 +121,31 @@
   /** Games have just arrived, and the desktop hasn't said yet what it makes of them. */
   let stale = $state(false);
   /**
-   * What the card offers, from when it first offers something: the game the Player has just lost, a position, a game for
+   * What the card offers, from when it first offers something: the game the Player has just lost or won, a position, a game for
    * today, or a Lesson or a game in progress. It stays what it was: what is found later waits in its row. Only a position
    * that is gone makes room.
    */
-  let card = $state<'loss' | 'position' | 'game' | 'other'>();
+  let card = $state<'loss' | 'win' | 'position' | 'game' | 'other'>();
   const settled = $derived(card === 'game' || card === 'other');
-  const lost = $derived(api.state === 'online' && (!card || card === 'loss') ? newGames.found.lost : null);
+  /** How far the desktop is with the Player's games; null once it is through them. */
+  let looking = $state.raw<ResponseBody<'play.looking'>>(null);
+  $effect(() => {
+    void api.changes;
+    void api.playerPicture;
+    if (api.state === 'online') void api.request('play.looking', {}).then((l) => (looking = l), () => undefined);
+  });
+  /** Said beside "Your games", while the card doesn't count them itself: two counts at once ("4 of 40", "2 of 120") made it look like two jobs. */
+  const through = $derived(looking && `${looking.done} of ${looking.total} looked through${looking.minutes ? `, about ${looking.minutes} min left` : ''}.`);
+  keptWork.follow();
+  const lost = $derived(!card || card === 'loss' ? newGames.now.lost : null);
   /** It stays the one shown, also when the desktop finds a costlier mistake or the game gets its Review on another device. */
   let led = $state.raw<NewGames['lost']>(null);
   const loss = $derived(card === 'loss' ? led : lost?.chance || lost?.resigned ? lost : null);
   /** The game they lost is one they resigned and weren't losing: they can play it on. */
   const resigned = $derived(loss?.resigned);
+  /** The game they won, until they have opened its Review: whoever has only won wants to see that game, not a mistake first. */
+  let ledWin = $state.raw<NewGames['won']>();
+  const won = $derived(loss ? undefined : card === 'win' ? ledWin : card ? undefined : newGames.now.won);
   const chance = $derived(card === 'other' ? null : found);
   // Neither wait may keep a Player from starting: a slow answer, or games that take long to look through.
   let slow = $state(false);
@@ -129,17 +156,23 @@
   });
   let chances = $state.raw<SecondChances>();
   /** Enough second chances for a day without a game: the card offers one before more positions or the next Lesson. */
-  const wantsGame = $derived(loss ? false : settled ? card === 'game' : Boolean(looked && games && chances && lastHere !== undefined && offersGame(chances, latest, lastHere ?? undefined)));
+  const wantsGame = $derived(loss || won ? false : settled ? card === 'game' : Boolean(looked && games && chances && lastHere !== undefined && offersGame(chances, latest, lastHere ?? undefined)));
   /** The position the card may show. */
-  const offered = $derived(loss ? loss.chance : wantsGame ? null : chance);
+  const offered = $derived(loss ? loss.chance : won || wantsGame ? null : chance);
   /** The Engine Game the card offers: one the Player is in the middle of, or an older one when no position is due. */
-  const playing = $derived(inProgress && (!inProgress.old || (looked && !offered && !resigned)) ? inProgress : null);
+  const playing = $derived(inProgress && (!inProgress.old || (looked && !offered && !resigned && !won)) ? inProgress : null);
+  /** The new games below the card, without the one it leads to already. */
+  const others = $derived(playing || !won ? fresh.games : fresh.games.filter((g) => g.id !== won.id));
   /** The site the Player's games come from by themselves. */
   const site = $derived(profile.profile?.ratingSource && (profile.profile.ratingSource.site === 'lichess' ? 'Lichess' : 'chess.com'));
   /** Their first games are on the way: asking them to import some would be asking for the same thing. */
   const coming = $derived(games === 'none' && Boolean(site) && newGames.looking);
   /** Until the first answer about a position is in, and for a Player who has practised today, which games they have. */
-  const undecided = $derived(!playing && (newGames.waiting && !coming ? newGames.waiting === 'site' || !lost : !slow && (!looked || (games === null && Boolean(chances?.today.tried)))));
+  const undecided = $derived(!playing && (newGames.waiting && !coming ? newGames.waiting === 'site' || !lost : !slow && (!looked || (api.state === 'online' && keptWork.now === undefined) || (games === null && Boolean(chances?.today.tried)))));
+  const contentShown = router.loadsLater();
+  $effect(() => {
+    if (gamesRead && !undecided) contentShown();
+  });
   let arrived = newGames.arrived;
   $effect(() => {
     void api.changes;
@@ -154,7 +187,7 @@
     let left = false;
     const ask = async () => {
       // A game tried or reviewed since the menu was last open is no longer news.
-      const [r] = await Promise.all([nextChance({}).catch(() => undefined), untrack(() => newGames.found.count) ? newGames.refresh() : undefined]);
+      const [r] = await Promise.all([nextChance({}).catch(() => undefined), untrack(() => newGames.now.count) ? newGames.refresh() : undefined]);
       if (left) return;
       found = (keep ? found : null) ?? r?.chance ?? null;
       looked = true;
@@ -170,6 +203,7 @@
     };
   });
   const shownFen = $derived.by(() => {
+    if (won) return won.fen;
     const from = resigned ?? offered;
     return from && new Line(from.startFen, from.moves).fen;
   });
@@ -178,7 +212,7 @@
   const searching = $derived.by(() => {
     if (undecided) return false;
     if (newGames.waiting && lost && !playing) return true;
-    if (offline || playing || offered || resigned || settled || long) return false;
+    if (offline || playing || offered || resigned || won || settled || long) return false;
     const scan = chances?.scan;
     return coming || stale || Boolean(scan && scan.done < Math.min(scan.total, 10));
   });
@@ -186,8 +220,9 @@
   // Somebody who comes back from another app has nothing under their finger: the card is chosen anew.
   $effect(() => {
     if (newGames.waiting) card = undefined;
-    else if (card === 'loss' || settled || undecided || searching) return;
+    else if (card === 'loss' || card === 'win' || settled || undecided || searching) return;
     else if (loss) [led, card] = [loss, 'loss'];
+    else if (won) [ledWin, card] = [won, 'win'];
     else if (offered) card = 'position';
     else if (lastHere === undefined) return;
     else if (playNext) card = 'game';
@@ -204,11 +239,12 @@
     if (playNext) void opponentToOffer().then((o) => (opponent = o));
   });
   const waiting = $derived.by(() => {
-    if (!chances || (!chances.scan.total && !today)) return 'Your mistakes come back here.';
+    const empty = 'Your mistakes come back here.';
+    if (!chances || (!chances.scan.total && !today)) return empty;
     if (playNext && today) return `${today > PLENTY ? 'Plenty' : today} more, if you like.`;
     if (today > PLENTY) return 'Plenty to try today.';
-    if (today && !counting) return `${today} ${today === 1 ? 'position' : 'positions'} to try today.`;
-    if (chances.scan.running) return `Looking through your games: ${chances.scan.done} of ${chances.scan.total}.`;
+    if (today && !counting) return `${today} of your mistakes to try today.`;
+    if (counting) return empty;
     if (playNext) return 'New ones come from the games you play.';
     return chances.fresh ? 'Done for today.' : 'Nothing left for today.';
   });
@@ -231,18 +267,30 @@
   }
 
   const progress = lessonProgress();
-  const nextLesson = $derived(suggestNext(lessonCatalogue, progress.list, profile.level));
+  const nextLesson = $derived(suggestNext(lessonCatalogue, progress.list, profile.level, { rating: profile.lichessRating, ...progress.known }));
+  /**
+   * The Coach counts in the Player's own games what they ask or believe about their play. Players found that box only by
+   * chance, halfway down the Player Profile. With fewer games there is nothing to count.
+   */
+  const asks = $derived(api.coachReady && games === 'own' && total >= SETTLED);
+  /** Until that is known, as it was last time, so that the row doesn't come in and move those below it from under the finger. */
+  const askedLast = choiceOf('menu-ask', ['yes', 'no'], 'no') === 'yes';
+  const asksKnown = $derived(offline || (api.state === 'online' && games !== null));
+  $effect(() => {
+    if (asksKnown && !offline) rememberChoice('menu-ask', asks ? 'yes' : 'no');
+  });
   /** Everything there is to do, under the names the header uses. What the card above shows already isn't said again: a second chance there, the search for one, or a new game leaves its row out. */
   const choices = $derived(([
     { href: '#/second-chances', title: 'Second chances', role: 'queen', text: waiting, works: Boolean(offline && (chances?.scan.total || today)) },
+    { href: '#/profile?ask=1', title: 'Ask about your play', role: 'pawn', text: 'What costs you most? Your games can tell.', works: false },
     { href: '#/lessons', title: 'Lessons', role: 'rook', works: cached,
-      text: nextLesson && (playing || offered || resigned || playNext) ? `Next: ${nextLesson.lesson.name}.` : 'Themes, openings and endgames.' },
+      text: nextLesson && (playing || offered || resigned || won || playNext) ? `Next: ${nextLesson.lesson.name}${nextLesson.why === 'yours' ? ', from your games' : ''}.` : 'Themes, openings and endgames.' },
     { href: '#/puzzles', title: 'Puzzles', role: 'knight', text: 'Find the move in a real game.', works: cached },
     { href: '#/engine-game', title: 'Play a game', role: 'king', works: cached || engineStatus.ready,
-      text: inProgress && !playing && !undecided ? `Your game waits at move ${inProgress.moveNumber}.` : 'Play the Engine at your level.' },
+      text: inProgress && !playing && !undecided ? `Your game waits at move ${inProgress.moveNumber}.` : 'At your level, or like somebody you know.' },
     { href: '#/games', title: 'Your games', role: 'bishop', works: false,
-      text: games === 'own' ? `${total.toLocaleString()} ${total === 1 ? 'game' : 'games'} so far.` : 'From Lichess, chess.com or a PGN.' },
-  ] as const).filter((c) => (c.href !== '#/second-chances' || playing || !(offered || searching || undecided)) && (c.href !== '#/engine-game' || !playNext)));
+      text: through && !searching ? through : games === 'own' ? `${total.toLocaleString()} ${total === 1 ? 'game' : 'games'} so far.` : 'From Lichess, chess.com or a PGN.' },
+  ] as const).filter((c) => (c.href !== '#/second-chances' || playing || !(offered || searching || undecided)) && (c.href !== '#/engine-game' || !playNext) && (c.href !== '#/profile?ask=1' || (asksKnown ? asks : askedLast))));
   let decision = $state.raw<Decision>();
 
   // Show the actual position they're about to reach, oriented for that part of the Lesson.
@@ -264,12 +312,13 @@
   });
 </script>
 
-{#snippet game(g: GameSummary, moments: number | null = null)}
+{#snippet game(g: GameSummary, moments?: number | null)}
   <a href={`#/review/${g.id}?view=score`}>
     <div>
       <strong>{g.opponent}</strong>
       <span class="muted">{outcome(g)}{g.opening ? ` · ${g.opening}` : ''}</span>
-      {#if moments}<span class="moments">{moments} {moments === 1 ? 'moment' : 'moments'} worth another try</span>{/if}
+      <!-- Its place is kept, as the count comes seconds later and would move what is below from under a finger. -->
+      {#if moments !== undefined}<span class="moments">{#if moments}{moments} {moments === 1 ? 'moment' : 'moments'} worth another try{:else}&nbsp;{/if}</span>{/if}
     </div>
     {g.hasReview ? 'Open Review' : 'Review'} <Icon name="arrow" />
   </a>
@@ -296,18 +345,18 @@
         <div class="art" aria-hidden="true"><Diagram fen={undefined} side="white" /></div>
         <p class="name">{lost ? `You lost to ${lost.opponent}` : coming ? 'Bringing in your games' : 'Looking through your games'}</p>
       </section>
-    {:else if playing || resigned || offered || playNext || nextLesson}
+    {:else if playing || resigned || won || offered || playNext || nextLesson}
       {@const resume = nextLesson?.why === 'unfinished'}
-      {@const side = playing?.playerSide ?? resigned?.playerSide ?? offered?.playerSide ?? (playNext ? 'white' : (decision?.part.side ?? nextLesson!.lesson.side))}
+      {@const side = playing?.playerSide ?? resigned?.playerSide ?? won?.playerSide ?? offered?.playerSide ?? (playNext ? 'white' : (decision?.part.side ?? nextLesson!.lesson.side))}
       {@const lesson = nextLesson?.lesson}
       <section class="next" aria-labelledby="continue-heading">
-        <h2 id="continue-heading">{playing || (resume && !resigned && !offered && !playNext) ? 'Continue' : resigned ? { winning: 'You were winning', better: 'You stood better', level: 'It was level' }[resigned.stood] : offered ? 'Second chance' : playNext ? 'Your next game' : 'Your next Lesson'}</h2>
+        <h2 id="continue-heading">{playing || (resume && !resigned && !won && !offered && !playNext) ? 'Continue' : won ? 'Your newest game' : resigned ? { winning: 'You were winning', better: 'You stood better', level: 'It was level' }[resigned.stood] : offered ? 'Second chance' : playNext ? 'Your next game' : 'Your next Lesson'}</h2>
         {#if !playing && offered}
-          <span class="measure">{SIDE_NAMES[side]} to play{!loss && today > 1 && today <= PLENTY && !counting ? ` · ${today} to try today` : ''}</span>
+          <span class="measure">{SIDE_NAMES[side]} to play{loss ? ` · move ${Math.ceil(offered.ply / 2)}` : today > 1 && today <= PLENTY && !counting ? ` · ${today} to try today` : ''}</span>
         {:else if playNext}
           <span class="measure">{opponent ? opponentName(opponent)?.replace(/^a/, 'A') : ''}</span>
-        {:else if !playing && !resigned && lesson}
-          <span class="measure">{SIDE_NAMES[side]} <span>to play</span> · {lesson.decisions} {lesson.decisions === 1 ? 'decision' : 'decisions'}</span>
+        {:else if !playing && !resigned && !won && lesson}
+          <span class="measure">{SIDE_NAMES[side]} <span>to play</span> · {nextLesson?.why === 'yours' ? 'from your games' : `${lesson.decisions} ${lesson.decisions === 1 ? 'decision' : 'decisions'}`}</span>
         {/if}
         <div class="art">
           <Diagram fen={playing?.fen ?? shownFen ?? (playNext ? INITIAL_FEN : decision?.node.fen)} {side} />
@@ -317,10 +366,13 @@
           <a class="button" href="#/engine-game">Continue your game <Icon name="arrow" /></a>
         {:else if resigned}
           <p class="name" class:long={loss!.opponent.length > 12}>You resigned against {loss!.opponent}</p>
-          <a class="button" href={playOnLink(resigned, resigned.playerSide, true)}>Play on from there <Icon name="arrow" /></a>
+          <a class="button" href={playOnLink(resigned, resigned.playerSide, 'resigned')}>Play on from there <Icon name="arrow" /></a>
+        {:else if won}
+          <p class="name" class:long={won.opponent.length > 12}>You beat {won.opponent}</p>
+          <a class="button" href={gameAt({ gameId: won.id, ply: 0 })}>See how you won <Icon name="arrow" /></a>
         {:else if offered}
-          <p class="name" class:long={offered.opponent.length > 12}>{offered.lesson ? 'Missed in a Lesson' : `${loss ? 'You lost to' : 'Your game against'} ${offered.opponent}`}</p>
-          <a class="button" href={`#/second-chances?${loss ? `game=${offered.gameId}&` : ''}position=${encodeURIComponent(offered.position)}`}>Choose your move <Icon name="arrow" /></a>
+          <p class="name" class:long={offered.opponent.length > 12 || !!offered.standsFor}>{offered.lesson ? 'Missed in a Lesson' : offered.standsFor ? 'From somebody else’s game' : `${loss ? 'You lost to' : 'Your game against'} ${offered.opponent}`}</p>
+          <a class="button" href={chanceLink(offered.position, loss ? offered.gameId : undefined)}>Choose your move <Icon name="arrow" /></a>
         {:else if playNext}
           <p class="name">Done for today</p>
           <a class="button" href="#/engine-game">Play a game <Icon name="arrow" /></a>
@@ -332,6 +384,18 @@
     {/if}
     <div class="activities">
       <h1>Main menu</h1>
+      {#if keptWork.shown}
+        {@const { topic, changed = '' } = keptWork.shown}
+        {@const practise = PRACTISE[topic] && startLink(PRACTISE[topic])}
+        <!-- Whoever presses what they work on expects to practise it. What only can be kept in mind leads to how it goes. -->
+        <div class="agreed">
+          <a class="does" href={practise?.href ?? '#/profile'} aria-label="You are working on: {WORK[topic]} {changed} {practise?.text ?? ''}">
+            <span><strong>{WORK[topic]}</strong> {#if changed}<span class="muted">{changed}</span>{/if}</span>
+            <Icon name="right" size={19} />
+          </a>
+          {#if practise}<a class="more" href="#/profile" aria-label="Progress: How you play">Progress</a>{/if}
+        </div>
+      {/if}
       <ul>
         {#each choices as c (c.href)}
           <li>
@@ -373,21 +437,29 @@
             <button type="button" class="secondary" onclick={trySample} disabled={offline || trying}>{trying ? 'Opening the sample…' : 'Try a sample Review'}</button>
           </div>
         </section>
-      {:else if fresh?.count}
-        <section class="latest" aria-labelledby="new-games">
-          <h2 id="new-games">{news}</h2>
-          {#each fresh.games as g (g.id)}{@render game(g, g.moments)}{/each}
-          {#if fresh.count > fresh.games.length}<a class="all" href="#/games">All your games</a>{/if}
-        </section>
+      {:else if fresh.count}
+        {#if others.length}
+          <section class="latest" aria-labelledby="new-games">
+            <h2 id="new-games">{others.length < fresh.games.length ? 'Also new' : news}</h2>
+            {#each others as g (g.id)}{@render game(g, g.moments)}{/each}
+            {#if fresh.count > fresh.games.length}<a class="all" href="#/games">All your games</a>{/if}
+          </section>
+        {/if}
       {:else if games === 'own' && latest}
         <section class="latest">
           <h2>Latest game</h2>
-          {@render game(latest)}
+          <!-- Whoever has just played one took the one from two days ago for it. -->
+          {#if newGames.waiting === 'site' && site}<p class="muted">Asking {site} for new ones…</p>{:else}{@render game(latest)}{/if}
         </section>
       {/if}
-      <!-- Always here, so a screen reader hears the games arrive. -->
+      <!-- Always here, as the line below it, so a screen reader hears the games arrive or that one may be missing. -->
+      <p class="muted late" role="status">
+        {#if newGames.late && !offline}chess.com can take half an hour to show a game you just finished. You can <a href="#/games/paste">paste it</a> meanwhile.{/if}
+      </p>
       <p class="visually-hidden" role="status">{news}</p>
       {#if sampleError}<p class="error" role="alert">{sampleError}</p>{/if}
+      <LossNotice />
+      <PlayOnPhone />
       <NewerVersion />
       <ShareUsage />
     </div>
@@ -402,7 +474,7 @@
   h1, h2, p, ul { margin: 0; }
   h1, h2 { font-size: var(--type-23); letter-spacing: var(--space-tighter); font-weight: var(--weight-heavy); }
   a:where(:not(.button)) { text-decoration: none; color: var(--text); }
-  @media (hover: hover) { a:not(.button):hover { color: var(--accent); } }
+  a:not(.button):hover { color: var(--accent); }
   .next { position: relative; align-self: start; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
   .next h2, h1 { display: flex; align-items: center; border-bottom: 2px solid var(--text); min-height: 46px; font-size: var(--type-20); }
   .next h2 { grid-area: 1 / 1 / 2 / -1; }
@@ -418,6 +490,10 @@
   ul { list-style: none; padding: 0; }
   li { display: flex; border-bottom: 1px solid var(--line); align-items: center; }
   .main, .latest a { display: flex; flex: 1; gap: 14px; align-items: center; min-height: 88px; padding: 12px 0; }
+  .agreed { display: flex; align-items: center; border-bottom: 1px solid var(--line); }
+  .does { display: flex; flex: 1; min-width: 0; align-items: center; gap: 12px; min-height: var(--tap); padding: 9px 0; font-size: var(--type-15); line-height: 1.3; }
+  .does > span { flex: 1; }
+  .does > span > * { display: block; text-wrap: balance; }
   .piece { width: 45px; height: 45px; flex: none; }
   .main div, .latest div { display: flex; flex-direction: column; gap: 4px; flex: 1; }
   .main .muted, .import p, .latest .muted { font-size: var(--type-16); line-height: 1.3; font-weight: var(--weight-text); letter-spacing: var(--space-text); }
@@ -434,6 +510,8 @@
   .latest .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .latest .moments { color: var(--accent); font-size: var(--type-14); }
   .latest a + a { border-top: 1px solid var(--line); }
+  .late { font-size: var(--type-15); line-height: 1.4; }
+  .late a { color: var(--accent); font-weight: var(--weight-strong); }
   .latest a.all { min-height: var(--tap); padding: 0; color: var(--accent); }
   .buttons { display: flex; gap: 8px; padding-top: 6px; }
   .buttons > * { flex: 1; padding-inline: 4px; }
@@ -466,6 +544,8 @@
     .buttons > * { font-size: var(--type-15); }
   }
   @media (max-width: 355px) {
+    .does { padding: 4px 0; font-size: var(--type-14); line-height: 1.25; }
+    .agreed .more { width: auto; }
     .name, .name.game { font-size: var(--type-18); }
     .name.long { font-size: var(--type-16); }
     .measure { font-size: var(--type-12); }
@@ -473,7 +553,7 @@
     .next .button :global(svg) { display: none; }
     .more { margin-left: 4px; padding-left: 8px; font-size: var(--type-13); width: 64px; }
   }
-  @media (max-width: 760px) and (max-height: 660px) {
+  @media (max-width: 760px) and (max-height: 670px) {
     .next, .import { padding-block: 12px; }
     .main { min-height: 64px; padding-block: 7px; }
   }

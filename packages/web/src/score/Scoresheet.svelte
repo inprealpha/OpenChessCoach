@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { flushSync, tick, untrack, type Snippet } from 'svelte';
+  import { flushSync, onDestroy, tick, untrack, type Snippet } from 'svelte';
   import { moveLabel, moveNumberOf, otherSide, outcomeOfLine, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
   import { REVIEW_REFLECTIONS } from '@chess-coach/shared/coach/types';
-  import type { GameDetail, Review } from '@chess-coach/shared/protocol';
+  import type { GameDetail, KeyMoment, Review } from '@chess-coach/shared/protocol';
   import { scoreAfterPly } from '@chess-coach/shared/position-score';
   import { winningChancesFor } from '@chess-coach/shared/winning-chances';
   import FlipButton from '../components/FlipButton.svelte';
@@ -13,6 +13,8 @@
   import ThreatButton from '../components/ThreatButton.svelte';
   import type { Visit } from '../lib/visit.svelte.ts';
   import { api } from '../lib/api.svelte.ts';
+  import { router } from '../lib/router.svelte.ts';
+  import { wayBack } from '../lib/way-back.ts';
   import type { CoachThread } from '../lib/coach.svelte.ts';
   import type { Line } from '../lib/game.svelte.ts';
   import { MediaQuery } from 'svelte/reactivity';
@@ -31,13 +33,15 @@
   import { chances, continuation, gameInfo, material, notation, options, ranOutWith, resignedWith, scoreMoves, value, valueSpoken, worstMoment } from './score.ts';
   import { boardNote, recaptureMate, shortMate } from '../lib/review-words.ts';
   import { moveTrace } from '../lib/move-trace.ts';
+  import { endingMove } from '@chess-coach/shared/how-it-ended';
+  import { resignedEarly } from '@chess-coach/shared/resigning';
   import { leftOut, winningDecision } from '@chess-coach/shared/key-moments';
   import { isSoundGrade } from '@chess-coach/shared/grader';
   import { gameTimes, timeSays } from '@chess-coach/shared/move-times';
   import { wonButNotWon } from '@chess-coach/shared/overview';
   import { goWrongWhereHeld, wentWrongToo } from '@chess-coach/shared/how-common';
   import CoachWriting from '../components/CoachWriting.svelte';
-  import { nextMoment, OVERVIEW } from '../lib/coach-parts.ts';
+  import { nextMoment, OVERVIEW, wayThrough } from '../lib/coach-parts.ts';
   import { movePointsStore } from '../lib/move-points.svelte.ts';
   import { heldMovesStore } from '../lib/held-moves.svelte.ts';
   import { toYou } from '../lib/to-you.ts';
@@ -51,7 +55,7 @@
   let {
     reviewingOwnSide, game, review, line, variation, orientation, boardFen, shownIndex, coach, diagram, conversation, pending, starting, begin, threats,
     onpick, onstep, ongoto, ontry, onmove, onreply, opponent, oninspect, stored, onreturn, onask, onflip, movable, onutility,
-    questionStep: questions, writing, onwrite, opened,
+    questionStep: questions, talking, ontalked, writing, onwrite, opened, way, onall,
     bookmark = $bindable(), expanded = $bindable(false), lineExpanded = $bindable(false), page, onpage, onclose,
   }: {
     reviewingOwnSide: boolean; game: GameDetail; review: Review; line: Line; variation: Variation; orientation: Side; boardFen: string;
@@ -66,11 +70,15 @@
     onreply: () => void; opponent: AutoReply; onreturn: () => void;
     stored: Variation | undefined; oninspect: (cursor?: number) => void;
     onutility: (e: MouseEvent) => void;
-    questionStep: Visit<boolean>;
+    questionStep: Visit<'move' | 'game'>;
+    /** The Coach's board, in the place of the game's while it shows something; and the way back. */
+    talking?: Snippet; ontalked: () => void;
     /** Whether the Coach is writing about a key moment, by its ply, or the overview; and asks for it again. */
     writing: (part: number) => 'writing' | 'failed' | undefined; onwrite: (part: number) => void;
-    /** The key moments opened so far, by ply. */
+    /** The key moments opened so far or just tried, by ply. */
     opened: ReadonlySet<number>;
+    /** The key moments the Review leads through, in its order, and what asks for the others. */
+    way: readonly KeyMoment[]; onall: () => void;
     bookmark: { ply: number; top: number; pawns: boolean; compare: boolean };
     expanded: boolean; lineExpanded: boolean;
     /** What is open one step above the game. */
@@ -86,8 +94,6 @@
   const side = $derived(game.playerSide);
   const player = $derived(SIDE_NAMES[side]);
   const own = $derived(variation.active);
-  /** With the Coach off there is nobody to ask (the same rule as AskDock), and before the first move nothing to ask about. */
-  const askable = $derived(api.coach.provider !== 'off' && (own || line.cursor > 0));
   const path = $derived(variation.line);
   const current = $derived(line.cursor);
   const moves = $derived(scoreMoves(line.moves, review));
@@ -104,10 +110,16 @@
   const through = $derived(!current && win ? win.ply - 1 : undefined);
   const moment = $derived(review.moments.find((m) => m.ply === current));
   const ownMoments = $derived(reviewingOwnSide ? review.moments.map((m) => m.ply).filter((ply) => review.moves[ply - 1]?.side === side) : []);
+  /** The Player's own, of those the Review leads with. */
+  const leading = $derived(wayThrough(review, false).map((m) => m.ply).filter((ply) => ownMoments.includes(ply)));
   const worst = $derived(!!moment && moment.ply === worstMoment(review)?.ply);
-  const index = $derived(review.moments.findIndex((m) => m.ply === current));
-  const prev = $derived(review.moments.findLast((m) => m.ply < current));
-  const next = $derived(nextMoment(review.moments, current, opened) ?? (current ? undefined : review.moments[0]));
+  const index = $derived(way.findIndex((m) => m.ply === current));
+  /** Reached with Next, though it was played before the one just looked at: without a word, three of three simulated beginners thought the numbers ran backwards. */
+  const earlier = $derived(index > 0 && way[index]!.ply < way[index - 1]!.ply);
+  const prev = $derived(index < 0 ? review.moments.findLast((m) => m.ply < current) : way[index - 1]);
+  const next = $derived(nextMoment(way, current, opened) ?? (current ? undefined : way[0]));
+  /** Whether they know another key moment already: `opened` can hold a move of theirs that isn't one. */
+  const further = $derived(way.some((m) => m !== next && opened.has(m.ply)));
   const label = $derived(here ? moveLabel(here.fenBefore, here.san) : 'Start');
   const played = $derived(focus ? chances(review, current, side) : undefined);
   const choices = $derived(focus ? options(review, focus, side) : []);
@@ -124,15 +136,17 @@
   const explained = $derived(focus && explainMove(review.moves, current, points));
   // The checked reason is there at once. The Coach's words say the same and more, so they take its place.
   const reason = $derived(moment?.explanation || toYou(explained?.fails ?? '', side) || undefined);
+  /** The words are about to be better ones: their place is kept, and they show once. */
+  const unsettled = $derived(!own && !!explained && !moment?.explanation && movePointsStore.soon(review, current));
   /** Why the better move's piece can't just be taken, unless it has been said. */
   const free = $derived.by(() => {
     const answer = points?.free;
     return answer && !saysOfTaking(moment?.explanation || (explained?.works ?? ''), answer) ? whyNotTaken(answer) : undefined;
   });
-  /** The mistake most players at this level make too. Known once all of the Player's own key moments have been looked at. */
+  /** The mistake most players at this level make too, of those the Review leads with. Known once these have been looked at. */
   const commonest = $derived.by(() => {
     if (!reviewingOwnSide) return;
-    const all = ownMoments.map((ply) => ({ ply, common: movePointsStore.of(review, ply)?.common ?? 0, known: !!movePointsStore.of(review, ply) }));
+    const all = leading.map((ply) => ({ ply, common: movePointsStore.of(review, ply)?.common ?? 0, known: !!movePointsStore.of(review, ply) }));
     return all.every((m) => m.known) ? all.reduce<typeof all[number] | undefined>((most, m) => (m.common > (most?.common ?? 0) ? m : most), undefined) : undefined;
   });
   /** Said at the last key moment, where the count ends. */
@@ -142,11 +156,18 @@
    * One line more, at most, beside why the move failed and what was better. A second kind
    * of line goes after this one, for where it says nothing, and not beside it. `free` is one such line.
    */
-  const more = $derived((current === review.moments.at(-1)?.ply ? others : undefined) ?? (free ? undefined
+  const more = $derived((way.length === review.moments.length && current === way.at(-1)?.ply ? others : undefined) ?? (free ? undefined
     : (focus && ownMoments.includes(current) ? timeSays(times, focus) : undefined) ?? (commonest?.ply === current ? wentWrongToo(commonest.common) : undefined)));
   $effect(() => {
-    if (!own && api.state === 'online') void movePointsStore.ask(review, [...(explained ? [current] : []), ...ownMoments]);
+    // One that the saved lines say nothing about can still get its words.
+    movePointsStore.reading(review, reason || explained?.works ? current : undefined);
+    if (own || api.state !== 'online') return;
+    if (explained) void movePointsStore.ask(review, current);
+    // What else has words of this kind, the next ones first: a Player who steps through the game meets them all.
+    const rest = review.moves.flatMap((m, i) => (isSoundGrade(m.grade) ? [] : [i + 1]));
+    movePointsStore.askAhead(review, [...leading, ...rest.filter((ply) => ply > current), ...rest]);
   });
+  onDestroy(() => movePointsStore.reading());
   $effect(() => {
     if (!reviewingOwnSide || starting || !review.createdAt || api.state !== 'online') return;
     void heldMovesStore.ask(review);
@@ -180,6 +201,7 @@
   const stamp = $derived(outcome || (opponent.waiting ? `${turn} is thinking…` : `${turn} to play`));
   const ready = $derived(own && !path.moves.length);
   const trialTitle = $derived(stored ? 'In the game' : ready ? 'Try a move' : 'Your line');
+  const from = $derived(wayBack(router.route, router.trail, { href: '#/games', text: 'Games' }));
   const cameFrom = $derived(ready && history.length ? history.at(-1) : undefined);
   const reply = $derived(own && opponent.isReply(path.lastMove) ? path.lastMove : undefined);
   const retryAt = $derived(Math.max(0, path.cursor - (reply ? 2 : 1)));
@@ -249,11 +271,18 @@
   // The start of the game has no move to explain, so it shows the summary.
   const summarisable = $derived(!own && !starting);
   const summarising = $derived(summarisable && (page === 'summary' || !current));
+  /** The summary, with no key moment on the way left to open: the Review is over. */
+  const finished = $derived(summarising && !next);
   const waiting = $derived(!own && !!starting);
+  /** Under the summary of their own game the Player asks about all of it. */
+  const asksGame = $derived(summarising && reviewingOwnSide);
+  /** With the Coach off there is nobody to ask (the same rule as AskDock), and before the first move of somebody else's game nothing to ask about. */
+  const askable = $derived(api.coach.provider !== 'off' && (own || line.cursor > 0 || asksGame));
   const full = $derived(phone && (own ? lineExpanded : waiting || expanded || page === 'summary') && !asking);
   const question = $derived(phone && asking);
+  const coachs = $derived(!phone || question ? talking : undefined);
   const prompt = $derived(own ? path.lastMove : here);
-  const about = $derived(prompt ? moveLabel(prompt.fenBefore, prompt.san) : 'this position');
+  const about = $derived(questions.shown === 'game' ? 'this game' : prompt ? moveLabel(prompt.fenBefore, prompt.san) : 'this position');
   const openNote = $derived.by(() => {
     if (warning) return warning;
     if (own) {
@@ -303,7 +332,7 @@
     if (focus) return toYou(explained?.works ?? '', side);
     if (here) return 'This saved Review has no grade for this move. Try a move or ask the Coach about it.';
     if (win) return 'You found a winning combination. Try it again with the next moves hidden.';
-    const ended = ranOutWith(game, review) ?? wonButNotWon(game, review)?.text ?? resignedWith(game, review);
+    const ended = ranOutWith(game, review) ?? wonButNotWon(game, review)?.text ?? (resignedEarly(game, review) ? resignedWith(game, review) : undefined);
     if (ended) return ended;
     if (review.overview) return review.overview.text;
     return review.moments.length ? 'Step through the game or go straight to a key moment.' : 'Play a move here or step through the game.';
@@ -323,6 +352,7 @@
   /** What a look at the screen shows beside a move once it is on the board, for a Player who hears it: its grade and the reason. */
   const spoken = $derived.by(() => {
     if (warning) return warning;
+    if (unsettled) return '';
     if (own) return ready || stored || opponent.waiting || tried === undefined ? '' : [tried && `${decisionLabel}, ${tried.grade}.`, openNote].filter(Boolean).join(' ');
     return (moment || praise) && !summarising && !waiting && focus ? `${label}, ${focus.grade}. ${openNote}`.trim() : '';
   });
@@ -334,10 +364,30 @@
     if (details) details.scrollTop = 0;
   }
 
+  let toBoard = $state(false);
+  // With large text the page itself scrolls, and the board would open at the summary's place, its top cut off.
+  $effect(() => {
+    if (!toBoard || summarising) return;
+    toBoard = false;
+    void tick().then(() => scrollTo(0, 0));
+  });
+
   /** A move picked in the summary: on a phone the board and its choices come back with it. */
   function pickFromSummary(ply: number): void {
     expanded = false;
-    pick(ply, ply === held?.ply || review.moments.some((m) => m.ply === ply));
+    toBoard = true;
+    pick(ply, ply === held?.ply || ply === endingMove(review)?.ply || review.moments.some((m) => m.ply === ply));
+  }
+
+  /** A move of this game that the Coach shows: on a phone the question and the summary it was asked from close first. */
+  export async function goTo(ply: number): Promise<void> {
+    if (question) {
+      const closed = new Promise((done) => window.addEventListener('hashchange', done, { once: true }));
+      questions.close();
+      await closed;
+      await tick();
+    }
+    pickFromSummary(ply);
   }
 
   function summarise(source?: string): void {
@@ -408,7 +458,7 @@
 
   function openQuestion(): void {
     opponent.stop();
-    flushSync(() => questions.open(true));
+    flushSync(() => questions.open(asksGame ? 'game' : 'move'));
     ask?.querySelector('input')?.focus({ preventScroll: true });
   }
 
@@ -423,39 +473,20 @@
     const closed = asked && !question;
     asked = question;
     // The arrows belong to the answer, which is no longer on the screen.
-    if (closed) coach.clearAnnotations();
+    if (closed) { coach.clearAnnotations(); ontalked(); }
     if (closed && (!document.activeElement || document.activeElement === document.body)) askButton?.focus({ preventScroll: true });
   });
 
   function escape(e: KeyboardEvent): void {
     if (e.defaultPrevented || e.key !== 'Escape' || document.querySelector('dialog[open], [role="menu"]')) return;
-    if (question) closeQuestion();
+    if (coachs) ontalked();
+    else if (question) closeQuestion();
     else if (page === 'summary' || (full && !waiting)) closeNote();
     else if (stored) oninspect();
     else if (own) back();
   }
 
   $effect(() => void threatSetting.load());
-
-  // iOS can pan the visual viewport when focusing an input without changing
-  // the layout viewport. Use the visible rectangle only while asking.
-  let visible = $state<number>();
-  let offset = $state(0);
-  $effect(() => {
-    const v = window.visualViewport;
-    if (!question || !v) return;
-    function resize() {
-      visible = v?.height;
-      offset = v?.offsetTop ?? 0;
-    }
-    resize();
-    v.addEventListener('resize', resize);
-    v.addEventListener('scroll', resize);
-    return () => {
-      v.removeEventListener('resize', resize);
-      v.removeEventListener('scroll', resize);
-    };
-  });
 </script>
 
 {#snippet menu()}
@@ -505,7 +536,7 @@
       {#if own}
         <ReviewReturn onback={back} />
       {:else if phone}
-        <a href="#/games" class="games"><Icon name="left" /> Games</a>
+        <a href={from.href} class="games" aria-label={from.label} onclick={(e) => router.goBack(e, from.steps)}><Icon name="left" /> {from.text}</a>
       {/if}
       {#if phone}{@render title()}{:else}
         <Places route="review" onpractice={onutility} />
@@ -543,7 +574,7 @@
             {:else if unexplained}
               <button class="tool saved" type="button" onclick={read}>Grades saved · Coach options</button>
             {:else}
-              <span>{waiting ? `${game.white} · ${game.black}` : review.commentaryPending && api.coach.provider === 'off' ? 'Grades saved · Engine only' : [info.clock, info.result].filter(Boolean).join(' · ')}</span>
+              <span>{waiting ? `${game.white} · ${game.black}` : [info.clock, info.result].filter(Boolean).join(' · ')}</span>
             {/if}
           {:else}
             <span>{[info.code, info.clock, info.date].filter(Boolean).join(' · ')}</span>
@@ -627,7 +658,7 @@
   {:else if win}
     <div class="start"><button type="button" onclick={findWin}>Find the win as {SIDE_NAMES[side]}</button></div>
   {:else}
-    <h2 class="start">{review.moments.length ? 'Start of the game' : resignedWith(game, review) ? 'Resigned too early' : ranOutWith(game, review) ? 'Lost on time' : 'No key moments'}</h2>
+    <h2 class="start">{review.moments.length ? 'Start of the game' : resignedEarly(game, review) ? 'Resigned too early' : ranOutWith(game, review) ? 'Lost on time' : 'No key moments'}</h2>
   {/if}
 {/snippet}
 
@@ -639,10 +670,10 @@
 
 {#snippet explanation()}
   {#if summarising}
-    <Summary {game} {review} {moves} {current} {through} withMoves={phone} onpick={pickFromSummary} onwin={win && !current ? findWin : undefined} {held}
+    <Summary {game} {review} {way} {onall} {moves} {current} {through} withMoves={phone} onpick={pickFromSummary} onwin={win && !current ? findWin : undefined} {held}
       writing={writing(OVERVIEW)} onwrite={() => onwrite(OVERVIEW)} />
   {:else if focus && played}
-    <section class="words" aria-label="Move comparison">
+    <section class="words" class:unsettled aria-label="Move comparison">
       {#if !phone}
         <div class="point game-move">
           <button type="button" class="tool played" aria-label={`${label}${notation(focus.grade)}, Show the move played`} onclick={() => pick(current, false)}>{label}{notation(focus.grade)}</button>
@@ -698,13 +729,16 @@
   {/if}
 {/snippet}
 
+<!-- The main menu leads with what is worth doing next. -->
+{#snippet menuNext()}<a class="button primary" href="#/">Main menu <Icon name="arrow" /></a>{/snippet}
+
 {#snippet actions()}
   <div class="actions">
     {#if waiting && begin}
       {@render begin()}
     {:else}
     {#if phone && !ready && askable}
-      <button type="button" class="light ask" bind:this={askButton} onclick={openQuestion}>Ask why</button>
+      <button type="button" class="light ask" bind:this={askButton} onclick={openQuestion}>{asksGame ? 'Ask' : 'Ask why'}</button>
     {/if}
     {#if stored}
       <button type="button" class="primary" onclick={() => oninspect()}>Back to your line</button>
@@ -725,10 +759,12 @@
         class="auto" class:light={!opponent.enabled} title={opponent.enabled ? 'Turn off to play both sides' : 'Turn on automatic replies'}
         onclick={toggleReplies}>Auto reply <i aria-hidden="true"></i></button>
     {:else if full && !waiting}
-      {#if summarising && current}
+      {#if finished}
+        {@render menuNext()}
+      {:else if summarising && current}
         <button type="button" class="primary" onclick={closeNote}>Back to {label}</button>
       {:else if summarising && next}
-        <button type="button" class="primary" onclick={() => pickFromSummary(next.ply)}>{opened.size ? 'Next' : 'First'} key moment <Icon name="arrow" /></button>
+        <button type="button" class="primary" onclick={() => pickFromSummary(next.ply)}>{further ? 'Next' : 'First'} key moment <Icon name="arrow" /></button>
       {:else if first && !best?.played}
         <button type="button" class="primary" data-trial="footer" onclick={() => tryMove(first!.uci)}>Try {first.san} <Icon name="arrow" /></button>
       {:else}
@@ -739,8 +775,8 @@
         <div class="moments" role="group" aria-label="Key moments">
           {@render walk('prev')}
           <span>
-            {index >= 0 ? 'Moment' : 'Moments'}
-            <b>{index >= 0 ? `${index + 1} / ${review.moments.length}` : review.moments.length}</b>
+            {index < 0 ? 'Moments' : earlier ? 'Earlier' : 'Moment'}
+            <b>{index >= 0 ? `${index + 1} / ${way.length}` : way.length}</b>
           </span>
           {@render walk('next')}
         </div>
@@ -753,15 +789,20 @@
         <button type="button" class={waiting ? 'light' : 'primary'} onclick={() => pick(current)}>Before</button>
       {/if}
     {:else}
-      {#if movable}
+      {#if coachs}<!-- Its board can be tried on as it stands; this button would start from the game's. -->
+      {:else if summarising}<!-- Under the summary nobody wants to try a move. -->
+        {#if finished && current}<button type="button" class="light" onclick={onclose}>Back to {label}</button>{/if}
+      {:else if movable}
         <button type="button" class="light" bind:this={trialButton} onclick={startTrial}><Icon name="retry" size={17} /> Try this position</button>
       {:else}
         <button type="button" class="light" onclick={() => pick(current)}>Before this move</button>
       {/if}
-      {#if waiting}{:else if page === 'summary'}
+      {#if waiting}{:else if finished}
+        {@render menuNext()}
+      {:else if page === 'summary'}
         <button type="button" onclick={onclose}>Back to {label}</button>
       {:else if next}
-        <button type="button" onclick={() => pick(next!.ply)}>{current || opened.size ? 'Next moment' : 'First key moment'} <Icon name="arrow" /></button>
+        <button type="button" onclick={() => pick(next!.ply)}>{current || further ? 'Next moment' : 'First key moment'} <Icon name="arrow" /></button>
       {:else if current}
         <button type="button" onclick={() => summarise()}>Game summary <Icon name="book" /></button>
       {/if}
@@ -823,20 +864,19 @@
 
 <svelte:window onkeydown={escape} />
 
-<FlipButton keysOnly {onflip} />
-{#if phone}
+{#if !coachs}<FlipButton keysOnly {onflip} />{/if}
+{#if phone && !coachs}
   <StepButtons only="keys" onfirst={() => step('first')} onprevious={() => step('previous')} onnext={() => step('next')} onlast={() => step('last')} />
 {/if}
-<section class="folio" class:full class:question class:own class:ready class:waiting class:small={short.current}
-  style:--visual-height={question && visible ? visible + 'px' : undefined}
-  style:--offset={question ? offset + 'px' : undefined}>
-  {@render heading()}
+<section class="folio" class:full class:question class:talking={coachs} class:own class:ready class:waiting class:small={short.current}>
+  {#if !(question && coachs)}{@render heading()}{/if}
   <div class="desk">
     {#if !phone}
       <Scores {review} {moves} {game} {current} through={ready || hideReply || hideGameMove ? history.length : through} result={info.result} onpick={pick} onsummary={() => summarise('.record .summary')} {summarisable} {title} />
     {/if}
 
     <div class="centre">
+      {#if coachs}{@render coachs()}{:else}
       {#if !full && !question && !short.current}
         <Players {game} {trying} side={otherSide(orientation)} {info} {taken} />
       {/if}
@@ -849,16 +889,17 @@
         <Players {game} {trying} side={orientation} {info} {taken} turn={stamp} before={!own && before && here ? moveNumberOf(here.fenBefore) : undefined} />
       {/if}
       {#if !phone}{@render steps()}{/if}
+      {/if}
     </div>
 
     <div class="commentary" class:desktop={!phone}>
       {#if !phone}
         <header class="subject">
-          <h2>{own ? trialTitle : waiting ? 'Review' : summarising ? 'Game summary' : worst ? 'Worst moment' : moment ? 'Key moment' : 'Move review'}</h2>
+          <h2>{own ? trialTitle : waiting ? 'Review' : summarising ? 'Game summary' : worst ? 'Worst moment' : earlier ? 'Earlier in the game' : moment ? 'Key moment' : 'Move review'}</h2>
           {#if own && path.moves[0]}
             <span>from move {moveNumberOf(path.moves[0].fenBefore)}</span>
           {:else if !own}
-            {#if index >= 0 && !summarising}<span>{index + 1} / {review.moments.length}</span>{/if}
+            {#if index >= 0 && !summarising}<span>{index + 1} / {way.length}</span>{/if}
             {#if review.moments.length}<div>{@render walk('prev')}{@render walk('next')}</div>{/if}
           {/if}
         </header>
@@ -875,7 +916,7 @@
           {/if}
           <div class="summary">
             <button type="button" class="tool caption" aria-expanded="false" bind:this={caption} onclick={read}>
-              <span class:warning={!!warning}>
+              <span class:warning={!!warning} class:unsettled={unsettled && !warning}>
                 {openNote || (own ? 'Your line in detail' : 'Compare moves')}
               </span>
               <Icon name="right" size={16} />
@@ -911,13 +952,13 @@
     --board-max: clamp(300px, min(calc(var(--viewport) - 200px), calc(var(--usable-width) - 532px), calc(66vw - 190px)), 760px);
     height: var(--viewport); letter-spacing: var(--space-tight); font-size: var(--type-16); font-weight: var(--weight-text);
   }
-  .mast, .mast a, .title, .title > span, nav, .tool, .transport, .subject, .subject div, .point, .actions, .actions button {
+  .mast, .mast a, .title, .title > span, nav, .tool, .transport, .subject, .subject div, .point, .actions, .actions :is(button, a) {
     display: flex; align-items: center;
   }
   a, .tool { color: var(--text); text-decoration: none; background: none; padding: 0; gap: 6px; font-weight: var(--weight-strong); }
   a:hover { text-decoration: underline; text-underline-offset: 3px; }
   .tool { justify-content: center; border-radius: var(--round-chip); }
-  .tool:focus-visible, .choice:focus-visible, .actions button:focus-visible { outline-offset: -2px; }
+  .tool:focus-visible, .choice:focus-visible, .actions :is(button, a):focus-visible { outline-offset: -2px; }
   .tool:hover:not(:disabled) { background: var(--inset); }
   .mast { height: var(--head); border-bottom: 1px solid var(--text); padding-inline: var(--edge) 8px; font-size: var(--type-14); gap: 16px; }
   .mast a { min-height: 44px; }
@@ -946,6 +987,9 @@
   }
   .centre { display: grid; align-self: center; grid-template-rows: var(--bar) var(--board-max) var(--bar) var(--foot); }
   .diagram { width: var(--board-max); place-self: center; }
+  /* The words under the Coach's board can take more lines than the strips they replace. */
+  .talking .centre { display: block; }
+  .centre :global(.talk-board) { width: calc(var(--board-max) - 36px); max-width: 100%; margin-inline: auto; }
   .warning { color: var(--danger); font-weight: var(--weight-strong); }
   .diagram :global(.under) { position: absolute; top: 100%; width: 100%; margin: 0; padding: 0; min-height: 0; z-index: 5; pointer-events: none; }
   .diagram :global(.legend), .diagram :global(.board-status) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -973,7 +1017,7 @@
   h2 { font-size: var(--type-18); margin: 0; font-weight: var(--weight-heavy); }
   .subject div { margin-left: auto; }
   .subject button { width: 40px; height: 38px; }
-  .detail { min-height: 0; flex: 1; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  .detail { position: relative; min-height: 0; flex: 1; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
   .detail:focus-visible { outline: none; }
   p { margin: 0; line-height: 1.4; overflow-wrap: anywhere; }
   .point { gap: 9px; min-height: 54px; padding-top: 6px; line-height: 1.1; }
@@ -983,6 +1027,7 @@
   .point .tool, .point small { align-self: baseline; }
   .point .tool { min-height: 42px; }
   .point small { font-size: var(--type-13); font-weight: var(--weight-strong); }
+  span.unsettled, .unsettled > p { visibility: hidden; }
   .words p { font-size: var(--type-16); line-height: 1.32; font-weight: var(--weight-text); text-wrap: pretty; }
   .words p.more { padding-block: 10px 14px; border-top: 1px solid var(--line); }
   .point + p { padding-bottom: 18px; }
@@ -1000,8 +1045,9 @@
   details { border-top: 1px solid var(--line); }
   details summary { padding-block: 10px; cursor: pointer; font-weight: var(--weight-strong); }
   .actions { min-height: 58px; flex: none; gap: 12px; }
+  .actions a.primary, .actions a.primary:hover { background: var(--primary); color: var(--primary-text); text-decoration: none; }
   .waiting .actions { align-items: flex-end; padding-bottom: 8px; }
-  .actions button { flex: 1; gap: 7px; justify-content: center; min-height: 41px; font-size: var(--type-14); white-space: nowrap; padding: 5px; }
+  .actions :is(button, a) { flex: 1; gap: 7px; justify-content: center; min-height: 41px; font-size: var(--type-14); white-space: nowrap; padding: 5px; }
   .light { background: var(--inset); color: var(--text); }
   .invitation { flex: 1; display: flex; flex-direction: column; justify-content: start; }
   .lead { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 48px; font-size: var(--type-15); color: var(--muted); border-bottom: 1px solid var(--line); }
@@ -1181,13 +1227,17 @@
       --board-max: min(var(--usable-width), 390px, max(80px, var(--viewport) - 104px - 1.25rem));
       /* When the keyboard pans the page, use the intersection of
          the visible rectangle and the cutout-free part of the screen. */
-      --top: max(var(--offset), var(--safe-top));
-      --bottom: min(100dvh - var(--safe-bottom), var(--offset) + var(--visual-height, 100dvh));
+      --top: max(var(--visible-top, 0px), var(--safe-top));
+      --bottom: min(100dvh - var(--safe-bottom), var(--visible-top, 0px) + var(--visible-height, 100dvh));
       --viewport: calc(var(--bottom) - var(--top));
       inset: var(--top) var(--safe-right) auto var(--safe-left);
       position: fixed; min-height: 0; background: var(--bg); z-index: 6;
     }
     .question:has(.answered) { --board-max: min(var(--usable-width), 390px, max(100px, calc(var(--viewport) - 260px))); }
+    .question.talking { --board-max: min(var(--usable-width), 390px, max(180px, calc(var(--viewport) - 20.6rem))); }
+    .talking .centre :global(.talk-board) { width: 100%; }
+    .talking .centre :global(.talk-board > .wrap) { width: var(--board-max); max-width: 100%; margin-inline: auto; }
+    .talking .centre :global(.talk-board > :not(.wrap)) { padding-inline: 14px; }
     /* Keep the same line box before the count appears, so the input and
        Ask stay under the player’s thumb as they type or erase a character. */
     .question .ask-panel :global(.chars-left[hidden]) { display: block; visibility: hidden; }
@@ -1233,6 +1283,11 @@
       --left: min(calc(var(--viewport) - 6px), 46vw, calc(var(--usable-width) - 323px));
       --board-max: var(--left); min-height: 0;
     }
+    .folio.question.talking { --left: min(46vw, calc(var(--usable-width) - 323px)); }
+    .question.talking .commentary { grid-row: 1 / -1; }
+    /* The column is wider than the board, so that the words under it take one line. */
+    .talking .centre :global(.talk-board > .wrap) { width: calc(var(--viewport) - 156px); }
+    .talking .centre :global(.talk-board > :not(.wrap)) { padding-inline: 4px; }
     .question .mast { padding: 0 3px; }
     .question .ask-panel { padding: 0; }
     .mast .state { display: none; }

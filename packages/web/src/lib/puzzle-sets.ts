@@ -4,8 +4,11 @@ import type { PuzzleData } from '@chess-coach/shared/content/puzzles';
 import { LISTED_IDEAS, type IdeaRecord } from '@chess-coach/shared/player-picture';
 import { lessonCatalogue } from './content.ts';
 
-/** Not in the Puzzle files, as a Puzzle has one answer: other people's positions, where the Player says which moves are mistakes (SecondChances.svelte). */
-export const SAFE_MOVES = { id: 'safe-moves', name: 'Safe moves' } as const;
+/**
+ * Not in the Puzzle files, as a Puzzle has one answer: other people's positions, where the Player says which moves are mistakes (SecondChances.svelte).
+ * Its Lesson is the one on what a move leaves to be taken. “Attack and defence” names the attacked piece in every question.
+ */
+export const SAFE_MOVES = { id: 'safe-moves', name: 'Safe moves', lessonId: 'blunder-check' } as const;
 
 export interface PuzzleSet {
   id: string;
@@ -17,11 +20,19 @@ export interface PuzzleSet {
   someFail?: string;
 }
 
+/** Kept for each Puzzle: it takes playing a move, and opening the screen asks it of every Puzzle several times. */
+const aloneIdeas = new WeakMap<PuzzleData, AloneIdea | null>();
+function aloneIdea(p: PuzzleData): AloneIdea | null {
+  let idea = aloneIdeas.get(p);
+  if (idea === undefined) aloneIdeas.set(p, (idea = failingIdea(p)));
+  return idea;
+}
+
 /** In the Lessons' order. A Lesson without Puzzles has a set too, with nothing in it. */
 export const puzzleSets: readonly PuzzleSet[] = lessonCatalogue.flatMap((lesson) => [
   { id: lesson.id, name: lesson.name, lesson, has: (p: PuzzleData) => p.lessonId === lesson.id },
   ...(Object.keys(ALONE) as AloneIdea[]).filter((idea) => ALONE[idea].lessonId === lesson.id)
-    .map((idea) => ({ ...ALONE[idea], lesson, has: (p: PuzzleData) => (failingIdea(p) ?? p.idea) === idea })),
+    .map((idea) => ({ ...ALONE[idea], lesson, has: (p: PuzzleData) => (aloneIdea(p) ?? p.idea) === idea })),
 ]);
 
 export const puzzleSet = (id: string | undefined): PuzzleSet | undefined => puzzleSets.find((s) => s.id === id);

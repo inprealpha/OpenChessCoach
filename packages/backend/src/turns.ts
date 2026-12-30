@@ -48,7 +48,10 @@ export function keepTurns(db: Db, gameId: number, swept: readonly GradedMove[], 
 /** What was kept of every game looked through. */
 export const keptTurns = (db: Db): Map<number, { turns: Turn[]; ideas: IdeaSeen[]; ended?: number }> =>
   new Map(all<{ game_id: number; turns: string; ideas: string; ended: number | null }>(db, 'SELECT game_id, turns, ideas, ended FROM game_turns WHERE ideas IS NOT NULL')
-    .map(({ game_id, turns, ideas, ended }) => [game_id, { turns: readTurns(turns), ideas: readIdeas(ideas), ...(ended === null ? {} : { ended }) }]));
+    .map((row) => {
+      const ideas = readIdeas(row.ideas);
+      return [row.game_id, { turns: readTurns(row.turns, ideas), ideas, ...(row.ended === null ? {} : { ended: row.ended }) }];
+    }));
 
 /** How the Player stood at the end of a game looked through. */
 export const endKept = (db: Db, gameId: number): number | undefined => one<{ ended: number | null }>(db, 'SELECT ended FROM game_turns WHERE game_id = ?', gameId)?.ended ?? undefined;
@@ -56,6 +59,8 @@ export const endKept = (db: Db, gameId: number): number | undefined => one<{ end
 const readIdeas = (json: string): IdeaSeen[] =>
   (JSON.parse(json) as [IdeaSeen['ply'], IdeaSeen['idea'], IdeaSeen['did']][]).map(([ply, idea, did]) => ({ ply, idea, did }));
 
-function readTurns(json: string): Turn[] {
-  return (JSON.parse(json) as [number, number, number, number, string?, string?][]).map(([ply, before, loss, left, best, reply]) => ({ ply, before, loss, left: LEFT[left - 1], best, reply }));
+/** A move that let the opponent mate at once lost to that, whatever else of the mover's could be taken: 1 in 19 of those that left something. */
+function readTurns(json: string, ideas: readonly IdeaSeen[]): Turn[] {
+  const mated = new Set(ideas.filter((i) => i.idea === 'mate' && i.did === 'allowed').map((i) => i.ply));
+  return (JSON.parse(json) as [number, number, number, number, string?, string?][]).map(([ply, before, loss, left, best, reply]) => ({ ply, before, loss, left: mated.has(ply) ? undefined : LEFT[left - 1], best, reply }));
 }

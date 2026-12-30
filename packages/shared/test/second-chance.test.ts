@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { KnownMistake } from '../src/chance-answer.ts';
-import { chooseToday, freshFor, hasAnswerToFind, mistakeRate, NEW_PER_DAY, practiceDay, schedule, settle, worth, type GameCount, type Try } from '../src/second-chance.ts';
+import { chooseToday, freshFor, hasAnswerToFind, NEW_PER_DAY, practiceDay, schedule, settle, worth, type Try } from '../src/second-chance.ts';
 
 /** Noon on a day of January 2026, on this computer's clock. */
 const noon = (day: number) => new Date(2026, 0, 1 + day, 12).getTime();
@@ -54,21 +54,6 @@ it('prefers a smaller mistake the Player can learn from over a bigger one nobody
   expect(worth(0.3, 0.6)).toBeGreaterThan(worth(0.9, 0.12));
   expect(worth(0.4, null)).toBeCloseTo(0.2);
   expect(worth(0.4, 0.5, true)).toBeCloseTo(0.4);
-});
-
-describe('the mistake rate', () => {
-  /** Games of 30 decisions with these mistakes, repeated to fill twenty. */
-  const twenty = (...mistakes: number[]): GameCount[] => Array.from({ length: 20 }, (_, i) => ({ decisions: 30, mistakes: mistakes[i % mistakes.length]! }));
-  it('says nothing from a handful of games', () => {
-    expect(mistakeRate(twenty(3).slice(0, 4))).toBeNull();
-    expect(mistakeRate(twenty(3).slice(0, 5))).toEqual({ games: 5, per40: 4 });
-  });
-  it('counts the newest forty games', () => {
-    expect(mistakeRate([...twenty(3), ...twenty(0), ...twenty(9)])).toEqual({ games: 40, per40: 2 });
-  });
-  it('survives games with nothing to decide', () => {
-    expect(mistakeRate(Array.from({ length: 10 }, () => ({ decisions: 0, mistakes: 0 })))).toBeNull();
-  });
 });
 
 describe('the new positions of a day', () => {
@@ -300,17 +285,25 @@ it('asks what the Player missed in a Lesson as one that came back, and is done w
 });
 
 describe('an answer to find', () => {
-  const replies = (...cps: number[]) => cps.map((cp) => ({ uci: 'a1a2', san: 'Ra2', pv: ['a1a2'], score: { cp } }));
+  // White takes on d5, or goes for the queen that takes back.
+  const fen = 'rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2';
+  const TAKES = ['e4d5'];
+  const line = (pv: string[], ...cps: number[]) => hasAnswerToFind(fen, cps.map((cp) => ({ pv, score: { cp } })));
+  const replies = (...cps: number[]) => line(TAKES, ...cps);
   it('is one that is better than another', () => {
-    expect(hasAnswerToFind(replies(300, 40, 20, 10, 0))).toBe(true);
+    expect(replies(300, 40, 20, 10, 0)).toBe(true);
     // A piece to take, though the chances hardly move with everything won already.
-    expect(hasAnswerToFind(replies(1400, 900, 880, 870, 860))).toBe(true);
+    expect(replies(1400, 900, 880, 870, 860)).toBe(true);
   });
   it('is none where any calm move will do: a chance was missed, and nothing refutes the move', () => {
-    expect(hasAnswerToFind(replies(310, 305, 290, 288, 285))).toBe(false);
-    expect(hasAnswerToFind([])).toBe(false);
+    expect(replies(310, 305, 290, 288, 285)).toBe(false);
+    expect(replies()).toBe(false);
   });
   it('is none where the opponent has one legal move', () => {
-    expect(hasAnswerToFind(replies(900))).toBe(false);
+    expect(replies(900)).toBe(false);
+  });
+  it('is none where the best one is quiet, unless it takes something or gives check with the move after', () => {
+    expect(line(['b1c3', 'd5e4', 'g1h3'], 300, 40)).toBe(false);
+    expect(line(['b1c3', 'g8f6', 'e4d5'], 300, 40)).toBe(true);
   });
 });

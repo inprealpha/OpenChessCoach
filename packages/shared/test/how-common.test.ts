@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { COMMON, goWrongWhereHeld, wentWrongToo } from '../src/how-common.ts';
+import { COMMON, goWrongWhereHeld, sourced, wentWrongToo } from '../src/how-common.ts';
 
 it('says a mistake is common only from about half the players on, in words that were checked', () => {
   expect(wentWrongToo(0)).toBeUndefined();
@@ -7,6 +7,8 @@ it('says a mistake is common only from about half the players on, in words that 
   expect(wentWrongToo(COMMON)).toBe('About half the players at your level go wrong here too.');
   expect(wentWrongToo(0.63)).toBe('About 6 in 10 players at your level go wrong here too.');
   expect(wentWrongToo(0.75)).toBe('About 7 in 10 players at your level go wrong here too.');
+  expect(sourced(undefined)).toBe('');
+  expect(sourced(wentWrongToo(0.75))).toBe('About 7 in 10 players at your level go wrong here too, as estimated from Lichess games.');
   // Measured at 84% and 98% there: no exact number is claimed.
   for (const estimate of [0.85, 0.95, 1]) expect(wentWrongToo(estimate)).toBe('At least 8 in 10 players at your level go wrong here too.');
 });

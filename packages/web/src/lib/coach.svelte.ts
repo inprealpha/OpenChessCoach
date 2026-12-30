@@ -1,11 +1,13 @@
 // One conversation with the Coach on a board screen: checked replies, follow-ups that share a
 // thread, and the arrows of the latest reply.
-import type { Arrow, CoachReply, CoachRequest, NamedGame } from '@chess-coach/shared/coach/types';
+import { ANOTHER } from '@chess-coach/shared/coach/types';
+import type { Arrow, CoachReply, CoachRequest, NamedGame, ShownBoard, Start } from '@chess-coach/shared/coach/types';
+import type { PlayTopic } from '@chess-coach/shared/traits';
 import type { CheckedLine } from '@chess-coach/shared/coach/engine-tool';
 import { untrack } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
-import { api, ApiError } from './api.svelte.ts';
-import { withWish } from '@chess-coach/shared/coach/wishes';
+import { api, ApiError, isOffline } from './api.svelte.ts';
+import { isQuestion, withWish } from '@chess-coach/shared/coach/wishes';
 import { LOOKING } from './in-play.ts';
 import { randomId } from './random-id.ts';
 
@@ -21,14 +23,18 @@ export interface Entry {
   offline?: boolean;
   /** The Player's games it names, each a link in the text. */
   games?: NamedGame[];
-  /** How many questions the Coach asked the Engine for this reply. */
-  engineQuestions?: number;
+  /** The position it put on the board beside the conversation, with its arrows. */
+  board?: { position: ShownBoard; arrows: Arrow[] };
+  /** What its button opens. */
+  start?: Start;
+  /** The piece of work it advises. */
+  work?: PlayTopic;
   /** The lines the Engine looked at for this reply, from the position it was asked in. */
   checked?: { fen: string; lines: CheckedLine[] };
   /** While it streams: what the Coach is doing meanwhile, such as asking the Engine. */
   status?: string;
-  /** A way of being taught the Player asked for in this message, to keep if they say yes, and what came of it. */
-  wish?: { text: string; state: 'asked' | 'saving' | 'kept' | 'failed'; error?: string };
+  /** What the Player said in this message, to keep if they say yes: how they want to be taught, or something about themselves. */
+  offer?: { list: 'wishes' | 'corrections'; text: string; state: 'asked' | 'saving' | 'kept' | 'failed'; error?: string };
   /** Put away: the Coach panel folds it behind "Earlier". */
   putAway?: boolean;
 }
@@ -40,8 +46,6 @@ export interface WhyAsk extends Omit<CoachRequest, 'job' | 'question'> {
 }
 
 let nextEntry = 1;
-
-const isOffline = (err: unknown): boolean => err instanceof ApiError && err.code === 'offline';
 
 export class CoachThread {
   entries = $state<Entry[]>([]);
@@ -81,6 +85,17 @@ export class CoachThread {
     this.threadId = randomId();
   }
 
+  /** Takes the last such question out, once the Player had it forgotten, with its answer and each “Another one” that went on from it. Gives what it took out. */
+  forget(question: string): Entry[] {
+    const at = this.entries.findLastIndex((e) => e.from === 'player' && isQuestion(question, e.text));
+    if (at < 0) return [];
+    const next = this.entries.findIndex((e, i) => i > at && e.from === 'player' && e.text !== ANOTHER);
+    const entries = [...this.entries];
+    const gone = entries.splice(at, (next < 0 ? entries.length : next) - at);
+    this.entries = entries;
+    return gone;
+  }
+
   /** Stops the calls still on their way. A late answer cannot annotate a new position. */
   cancel(): void {
     // Untracked: an effect that resets the thread must not run again with every call.
@@ -109,18 +124,18 @@ export class CoachThread {
     }
   }
 
-  /** The Player's answer to keeping a wish: "Always" saves it in Settings, and otherwise it is only for this answer. */
-  async answerWish(id: number, always: boolean): Promise<void> {
-    const set = (wish: Entry['wish']): void => { this.entries = this.entries.map((e) => (e.id === id ? { ...e, wish } : e)); };
-    const text = this.entries.find((e) => e.id === id)?.wish?.text;
-    if (!text || !always) return set(undefined);
-    set({ text, state: 'saving' });
+  /** The Player's answer to keeping what they said. Without a yes nothing is kept. */
+  async answerOffer(id: number, yes: boolean): Promise<void> {
+    const set = (offer: Entry['offer']): void => { this.entries = this.entries.map((e) => (e.id === id ? { ...e, offer } : e)); };
+    const { list, text } = this.entries.find((e) => e.id === id)?.offer ?? {};
+    if (!list || !text || !yes) return set(undefined);
+    set({ list, text, state: 'saving' });
     try {
-      const { wishes } = await api.request('settings.get', {});
-      await api.request('settings.update', { wishes: withWish(wishes, text) });
-      set({ text, state: 'kept' });
+      const settings = await api.request('settings.get', {});
+      await api.request('settings.update', { [list]: withWish(settings[list], text) });
+      set({ list, text, state: 'kept' });
     } catch (err) {
-      set({ text, state: 'failed', error: err instanceof ApiError ? err.message : 'Could not save.' });
+      set({ list, text, state: 'failed', error: err instanceof ApiError ? err.message : 'Could not save.' });
     }
   }
 
@@ -209,7 +224,7 @@ export class CoachThread {
         update((current) => ({ ...current, text: current.text + text, ...(status !== undefined ? { status } : {}), ...(lines ? { checked: { fen: ask.fen, lines } } : {}) }));
       }, undefined, controller.signal);
       if (controller.signal.aborted) throw new ApiError('cancelled', 'Coach request cancelled.');
-      update((current) => ({ ...current, text: reply.text, streaming: false, status: undefined, engineQuestions: reply.engineQuestions, ...(reply.games ? { games: reply.games } : {}), ...(reply.checked?.length ? { checked: { fen: ask.fen, lines: reply.checked } } : {}), ...(reply.wish ? { wish: { text: reply.wish, state: 'asked' } } : {}) }));
+      update((current) => ({ ...current, text: reply.text, streaming: false, status: undefined, ...(reply.games ? { games: reply.games } : {}), ...(reply.board ? { board: { position: reply.board, arrows: reply.arrows } } : {}), ...(reply.start ? { start: reply.start } : {}), ...(reply.work ? { work: reply.work } : {}), ...(reply.checked?.length ? { checked: { fen: ask.fen, lines: reply.checked } } : {}), ...(reply.wish ? { offer: { list: 'wishes', text: reply.wish, state: 'asked' } } : reply.aboutThem ? { offer: { list: 'corrections', text: reply.aboutThem, state: 'asked' } } : {}) }));
       if (annotating === this.annotating) {
         this.arrows = reply.arrows;
         this.highlights = reply.highlights;

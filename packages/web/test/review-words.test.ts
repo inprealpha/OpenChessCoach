@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import { INITIAL_FEN, playLine, playSan, playUci, turnOf, positionKey } from '@chess-coach/shared/chess';
-import { boardNote, openingNote, openingPlan, recaptureMate, shortMate } from '../src/lib/review-words.ts';
+import { boardNote, openingNote, openingPlan, planToPlay, recaptureMate, shortMate } from '../src/lib/review-words.ts';
 import { replyNote } from '../src/score/trial-note.ts';
 import notes from '../src/lib/opening-notes.json' with { type: 'json' };
 import plans from '../src/lib/opening-plans.json' with { type: 'json' };
@@ -75,6 +75,18 @@ it('gives no plan at a note the game went on from, nor for a step already made',
   // The same Advance Caro-Kann with c3 on the board already.
   expect(openingPlan(line('e2e4 c7c6 c2c3 d7d5 e4e5 a7a6 d2d4'), 7, 'white')).toBeUndefined();
   expect(openingPlan(line('c2c4 c7c5'), 2, 'white')).toBeUndefined();
+});
+
+it('gives the plan of the opening a game became, from the first turn after ten moves of both sides, with the moves that begin it', () => {
+  const advance = line('e2e4 c7c6 d2d4 d7d5 e4e5 c8f5 g1f3 e7e6 f1e2 h7h6 e1g1 b8d7 b1d2 a7a6 a2a3 a6a5');
+  expect(planToPlay(advance.slice(0, 10), 'white')).toEqual({ text: expect.stringMatching(/c3, so that d4 has a pawn behind it/), now: ['c2c3'] });
+  expect(planToPlay(advance.slice(0, 11), 'black')).toEqual({ text: expect.stringMatching(/e7, and from there to f5/), now: ['g8e7'] });
+  expect(planToPlay(advance.slice(0, 14), 'white')).toBeDefined();
+  for (const length of [0, 8, 9, 11, 16]) expect(planToPlay(advance.slice(0, length), 'white')).toBeUndefined();
+  // Already played since the note.
+  expect(planToPlay(line('e2e4 c7c6 d2d4 d7d5 e4e5 c8f5 c2c3 e7e6 f1e2 h7h6'), 'white')).toBeUndefined();
+  // d4 was played and traded: the plan's pawn is gone.
+  expect(planToPlay(line('e2e4 e7e5 g1f3 d7d6 d2d4 e5d4 f3d4 g8f6 c1g5 f8e7'), 'white')).toBeUndefined();
 });
 
 it('declines artificial starts and checks the captured piece, even if the final board is identical', () => {

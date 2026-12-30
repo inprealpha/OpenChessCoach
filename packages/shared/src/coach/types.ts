@@ -8,6 +8,7 @@ import type { WinLost } from '../overview.ts';
 import type { PositionScore } from '../position-score.ts';
 import type { CoachJob, ClientJob } from '../protocol.ts';
 import type { Threat } from '../threat.ts';
+import type { PlayTopic } from '../traits.ts';
 
 export type Brush = 'green' | 'blue' | 'red' | 'yellow';
 
@@ -27,6 +28,9 @@ export interface Arrow {
 export const JUDGED = ['a mistake', 'no mistake'] as const;
 export type Judged = (typeof JUDGED)[number];
 
+/** A question of the app's about a mistake that came back, and what they answered on other days, newest first. */
+export interface WeAsked { asked: string; before: string[] }
+
 /**
  * What a client sends when it wants the Coach: the position and the moves played, never Engine
  * findings. The desktop's Engine computes every fact in the brief.
@@ -44,6 +48,8 @@ export interface CoachRequest {
   othersMoves?: number;
   /** The Player was shown the move and said what it does. They didn't play it. */
   judged?: Judged;
+  /** What the app asked the Player on the screen, when their question is the answer to it: about a mistake they work on and made again. */
+  weAsked?: string;
   playerSide?: Side;
   /** The move under discussion, in UCI, played from `fen`. */
   moveUci?: string;
@@ -59,9 +65,14 @@ export interface CoachRequest {
   toFind?: string;
   /**
    * The game a Review's Why Question is about: the desktop then scores the positions either side of
-   * the move from that Review's graded moves, as the Review shows them.
+   * the move from that Review's graded moves, as the Review shows them. With a question about the
+   * Player's own chess: the game whose summary they ask it under.
    */
   gameId?: number;
+  /** The Player's game that a second chance is from, once its answer is on the screen: the Coach hears how that game went. */
+  fromGame?: number;
+  /** With a question about the Player's own chess: the board beside the conversation. */
+  board?: BoardOnScreen;
   /**
    * The screen hides the Winning Chances bar so it doesn't give the answer away, as a Lesson and a
    * Puzzle do: the brief then leaves them out as well, and which mistakes wait in Second chances.
@@ -72,6 +83,30 @@ export interface CoachRequest {
    * Board, as on Lichess (#52). The brief quotes that side's, so the Coach quotes the bar.
    */
   chancesSide?: Side;
+}
+
+/** A position the Coach put beside its answer, as the moves that lead there: only the desktop makes one (board-tool.ts). */
+export interface ShownBoard {
+  startFen: string;
+  /** In UCI, up to the position. */
+  moves: string[];
+  /** The Player's side, at the bottom of the board. */
+  side: Side;
+  title: string;
+  /** The game it is from. */
+  gameId?: number;
+  /** The Player is to find the move here. */
+  find?: true;
+  /** With `find`: what they played there, in UCI, to say once it is found. */
+  played?: string;
+  /** How it goes on, in UCI, for the Player to step through. */
+  line?: string[];
+}
+
+/** The board as it stands when the Player asks something. */
+export interface BoardOnScreen extends Pick<ShownBoard, 'startFen' | 'moves' | 'side' | 'title' | 'gameId' | 'find'> {
+  /** The move they last tried there, in UCI. */
+  tried?: string;
 }
 
 /** A move of a reviewed game, as a Review's overview names it. */
@@ -111,8 +146,12 @@ export interface CoachAsk {
   lately?: string[];
   /** With `lately`: what the Coach has told them about their play before (told.ts). Only the desktop sets it. */
   told?: string[];
+  /** With `lately`: what the Player says is so about them (`Settings.corrections`). Only the desktop sets it. */
+  corrections?: string[];
   /** The game the question is about, all of it: they ask about its opening from a move much later. Only the desktop sets it. */
   wholeGame?: { ended: string; moves: string; story?: string };
+  /** With a question under a game's summary: which game that is, and what the screen says of it. Only the desktop sets it. */
+  thisGame?: string;
   /** Follow-up questions in the same thread share a short summary, never the full history. */
   threadId?: string;
   /** The position the candidates were computed in: before the move under discussion, if there is one. */
@@ -122,6 +161,7 @@ export interface CoachAsk {
   /** How many of them, from the first on, other people played. */
   othersMoves?: number;
   judged?: Judged;
+  weAsked?: WeAsked;
   playerSide?: Side;
   /** The move under discussion, played from `fen`. */
   move?: { uci: string; san: string; grade: MoveGrade; playedScore: Score; draw?: string };
@@ -184,8 +224,14 @@ export interface CoachRawReply {
   text: string;
   arrows: { uci: string; brush: Brush }[];
   highlights: string[];
+  /** Moves to step through from the board it showed, in SAN. */
+  line?: string[];
+  /** What the Player can start from this answer, by its name in the list the call came with. */
+  start?: string;
   /** What the Coach took for a lasting wish in the Player's message. */
   wish?: string;
+  /** What the Player's message told about themselves, in their words. */
+  aboutThem?: string;
   /** What the call cost, when the Coach reports it. Logged, never shown. */
   usage?: CoachUsage;
 }
@@ -217,6 +263,37 @@ export interface NamedGame {
   ply: number;
 }
 
+/** What the button after a found move says, and asks the Coach: the next one on the same topic. */
+export const ANOTHER = 'Another one';
+
+/** What people name when they want to practise something, each a thing the Coach finds in their moves. */
+const TOPICS = { Forks: 'forks', Checkmates: 'the checkmates I missed', Endgames: 'endgames' } as const;
+export type Topic = keyof typeof TOPICS;
+export const TOPIC_NAMES = Object.keys(TOPICS) as Topic[];
+/** What a topic's button asks the Coach. */
+export const teach = (topic: Topic): string => `Teach me ${TOPICS[topic]} with positions from my own games. One at a time: I find the move first.`;
+/** A question as the Player knows it: the button they pressed, or their own words. All four readers of a conversation wondered who had typed the button's. */
+export const asAsked = (question: string): string => TOPIC_NAMES.find((topic) => question === teach(topic)) ?? question;
+
+/** The two starts that depend on what the answer is about, by the names the Coach gives them. */
+export const THIS_AGAIN = 'Again: this position';
+export const FROM_HERE = 'Game: from this position';
+
+/** What the button of an answer opens. Only the desktop makes one (starts.ts). */
+export type Start =
+  /** Second chances, at this position (`positionKey`) or wherever it is. */
+  | { kind: 'again'; position: string }
+  | { kind: 'chances' }
+  | { kind: 'safe-moves' }
+  | { kind: 'puzzles' | 'lesson'; id: string; name: string }
+  | { kind: 'review'; gameId: number }
+  /** An Engine Game: any, one of the Player's own openings, or one from a position. */
+  | { kind: 'game' }
+  /** An Engine Game against somebody who begins as a person the Player names there. */
+  | { kind: 'somebody' }
+  | { kind: 'opening'; name: string; side: Side }
+  | { kind: 'from-here'; startFen: string; moves: string[]; side: Side };
+
 /** What clients receive: the guarded reply. */
 export interface CoachReply {
   text: string;
@@ -231,8 +308,16 @@ export interface CoachReply {
   checked?: CheckedLine[];
   /** The Player's games it names, in the order of its words, where only one can be meant. */
   games?: NamedGame[];
+  /** The position it put on the board. `arrows` belong to it. */
+  board?: ShownBoard;
+  /** What the Player can start from here. */
+  start?: Start;
+  /** The piece of work it advises, which the Player can keep on the main menu. */
+  work?: PlayTopic;
   /** What was false in it, when that was the whole reason why the Player's move fails and only the better move is left. */
   lostReason?: FoundFalse[];
   /** A way of being taught the Player asked for in this message, in their words, for the app to offer to keep. */
   wish?: string;
+  /** Something about themselves the Player told in this message, in their words, for the app to offer to remember. */
+  aboutThem?: string;
 }

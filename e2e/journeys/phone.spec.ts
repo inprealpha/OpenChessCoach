@@ -1,9 +1,9 @@
-// Feature map: Play on your phone. Most people play chess on their phone, so a desktop browser asks
-// the Player to pair one, once: first run's last step on a fresh install. The main menu never asks,
-// and a phone or tablet never asks. (A phone that connects is a paired phone, so the phone's own
+// Feature map: Use it on your phone. Most people play chess on their phone, so a desktop browser offers
+// to pair one: a line on the main menu, until a phone is paired. First run doesn't ask, and a phone or
+// tablet has no such line. (A phone that connects is a paired phone, so the phone's own
 // checks show what it sees, not that it would hold back on its own.)
 import { type Browser, type BrowserContextOptions, devices, type Page } from '@playwright/test';
-import { answerFirstRun, connection, expect, setUp, test, type AppFixture } from '../fixtures/app.ts';
+import { connection, expect, setUp, test, type AppFixture } from '../fixtures/app.ts';
 
 const menu = (page: Page) => page.getByRole('navigation', { name: 'Main menu' });
 
@@ -26,21 +26,29 @@ async function phoneScans(browser: Browser, app: AppFixture, options = device('i
   return phone;
 }
 
+/** First run, then the main menu's line about the phone, pressed. */
+async function phoneAsked(page: Page) {
+  await setUp(page);
+  const line = page.getByRole('region', { name: 'Use it on your phone' });
+  await line.locator('summary').first().click();
+  return line;
+}
+
 test.describe('a fresh install', () => {
   test.use({ seed: 'empty' });
 
-  test('a desktop asks for the phone once it knows the Player, says when it pairs, and the phone opens the app', async ({ page, app, browser }) => {
+  test('the main menu offers the phone in one line, says when it pairs, and the phone opens the app', async ({ page, app, browser }) => {
     await page.goto(`${app.url}/#pair=${app.code}`);
     await expect(page.getByRole('heading', { name: 'Welcome to OpenChessCoach' })).toBeVisible();
-    await expect(page.getByText('Step 1 of 2')).toBeVisible();
-    const step = page.getByRole('region', { name: 'Play on your phone' });
+    const step = page.getByRole('region', { name: 'Use it on your phone' });
     await expect(step).toHaveCount(0);
     await page.getByRole('button', { name: 'Choose my level instead' }).click();
     await page.getByRole('radio', { name: /Club/ }).check();
     await page.getByRole('button', { name: 'Skip to the main menu' }).click();
-
-    await expect(page.getByText('Step 2 of 2')).toBeVisible();
-    await expect(step.getByRole('heading', { name: 'Play on your phone' })).toBeFocused();
+    // Nothing between the questions and the menu, and the code isn't on the screen until it is asked for.
+    await expect(menu(page)).toBeVisible();
+    await expect(step.getByRole('figure', { name: 'Pairing QR code' })).toHaveCount(0);
+    await step.getByText('Use it on your phone').click();
     await expect(step.getByRole('figure', { name: 'Pairing QR code' })).toBeVisible();
     await expect(step.getByRole('listitem')).toHaveText([/same Wi-Fi/, /camera/, /Tap the link/]);
     // A phone whose camera opens no link types the code instead.
@@ -52,12 +60,12 @@ test.describe('a fresh install', () => {
     await expect(menu(phone)).toBeVisible();
 
     // The desktop sees it pair, without a reload, and the focus, on the disclosure that went with
-    // the QR code, moves to the button that replaced it.
+    // the QR code, moves to the line itself.
     await expect(step.getByRole('status')).toContainText('Your phone is paired.');
     await expect(step.getByRole('figure', { name: 'Pairing QR code' })).toHaveCount(0);
-    await expect(step.getByRole('button', { name: 'Continue here' })).toBeFocused();
+    await expect(step.locator('summary')).toBeFocused();
     // What the phone needs, and the one thing that helps: the desktop starts the app by itself, if they want.
-    await expect(step.getByRole('status')).toContainText('only while this desktop is awake');
+    await expect(step.getByRole('status')).toContainText('need this desktop awake');
     const atLogin = step.getByRole('checkbox', { name: 'Start OpenChessCoach when you log in to this desktop' });
     await expect(atLogin).not.toBeChecked();
     await atLogin.click();
@@ -65,8 +73,11 @@ test.describe('a fresh install', () => {
     await expect(atLogin).toBeChecked();
     const names = (await app.rows<{ name: string; revoked_at: string | null }>('devices')).map((d) => d.name);
     expect(names).toContain('iPhone or iPad browser');
-    await step.getByRole('button', { name: 'Continue here' }).click();
+    // The next time the menu opens, there is nothing left to offer.
+    await page.reload();
     await expect(menu(page)).toBeVisible();
+    await expect(connection(page)).toHaveText(/Desktop connected/);
+    await expect(step).toHaveCount(0);
     // Settings keeps the choice, on the desktop only.
     await page.goto(`${app.url}/#/settings`);
     const kept = page.getByRole('region', { name: 'Pairing' }).getByRole('checkbox', { name: /when you log in/ });
@@ -91,8 +102,7 @@ test.describe('a fresh install', () => {
       drop = () => void ws.close();
     });
     await page.goto(`${app.url}/#pair=${app.code}`);
-    await answerFirstRun(page);
-    const qr = page.getByRole('region', { name: 'Play on your phone' }).getByRole('figure', { name: 'Pairing QR code' });
+    const qr = (await phoneAsked(page)).getByRole('figure', { name: 'Pairing QR code' });
     await expect(qr).toBeVisible();
     away = true;
     drop();
@@ -109,11 +119,11 @@ test.describe('a fresh install', () => {
     // The code can be scanned from Settings or the terminal meanwhile. A phone never asks for a phone.
     const phone = await phoneScans(browser, app);
     await expect(phone.getByRole('group', { name: 'Where do you play?' })).toBeVisible();
-    await expect(phone.getByText('Step 1 of 2')).toHaveCount(0);
     await phone.getByRole('button', { name: 'Choose my level instead' }).click();
     await phone.getByRole('radio', { name: /Club/ }).check();
     await phone.getByRole('button', { name: 'Skip to the main menu' }).click();
     await expect(menu(phone)).toBeVisible();
+    await expect(phone.getByText('Use it on your phone')).toHaveCount(0);
 
     // The phone's answers stay.
     await page.getByRole('button', { name: 'Choose my level instead' }).click();
@@ -123,18 +133,6 @@ test.describe('a fresh install', () => {
     expect(profile?.level).toBe('club');
     await phone.context().close();
   });
-
-  test('"I\'ll do it later" goes on to the main menu, which doesn\'t ask', async ({ page, app }) => {
-    await page.goto(`${app.url}/#pair=${app.code}`);
-    await setUp(page);
-    await expect(menu(page)).toBeVisible();
-    app.clock.advance(30 * 24 * 60 * 60 * 1000);
-    await page.reload();
-    await expect(menu(page)).toBeVisible();
-    await expect(page.getByText('Desktop connected')).toBeVisible();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
-    await expect(page.getByText(/on your phone/i)).toHaveCount(0);
-  });
 });
 
 test.describe('an Android tablet that asks for desktop sites, as Chrome on a large one does', () => {
@@ -143,8 +141,7 @@ test.describe('an Android tablet that asks for desktop sites, as Chrome on a lar
   test('counts as a phone, though it calls itself Linux', async ({ page, app, browser, browserName }) => {
     test.skip(browserName === 'firefox', 'Playwright’s Firefox stops reporting a touch pointer once the app has loaded');
     await page.goto(`${app.url}/#pair=${app.code}`);
-    await answerFirstRun(page);
-    const step = page.getByRole('region', { name: 'Play on your phone' });
+    const step = await phoneAsked(page);
     await expect(step.getByRole('figure', { name: 'Pairing QR code' })).toBeVisible();
     const linuxChrome = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36';
     const tablet = await phoneScans(browser, app, { ...device('Galaxy Tab S4'), userAgent: linuxChrome });
@@ -163,8 +160,7 @@ test.describe('a phone the desktop\'s firewall keeps out (#31)', () => {
     await page.clock.install();
     const connection = page.waitForEvent('websocket');
     await page.goto(`${app.url}/#pair=${app.code}`);
-    await answerFirstRun(page);
-    const step = page.getByRole('region', { name: 'Play on your phone' });
+    const step = await phoneAsked(page);
     const qr = step.getByRole('figure', { name: 'Pairing QR code' });
     await expect(qr).toHaveAttribute('data-way', 'wifi');
     // Not before the Player has had time to try.
@@ -215,8 +211,7 @@ test.describe('a phone the desktop\'s firewall keeps out (#31)', () => {
     test('it says so, and "Try again" starts it again', async ({ page, app }) => {
       await page.clock.install();
       await page.goto(`${app.url}/#pair=${app.code}`);
-      await answerFirstRun(page);
-      const step = page.getByRole('region', { name: 'Play on your phone' });
+      const step = await phoneAsked(page);
       await expect(step.getByRole('figure', { name: 'Pairing QR code' })).toBeVisible();
       await page.clock.fastForward('02:00');
       await step.getByRole('button', { name: 'Connect another way' }).click();
@@ -233,8 +228,7 @@ test.describe('a phone the desktop\'s firewall keeps out (#31)', () => {
     process.env.CHESS_COACH_DESKTOP_SYSTEM = 'windows';
     try {
       await page.goto(`${app.url}/#pair=${app.code}`);
-      await answerFirstRun(page);
-      const step = page.getByRole('region', { name: 'Play on your phone' });
+      const step = await phoneAsked(page);
       await expect(step.getByText('Windows may ask whether Node.js can use your networks. For phone access on trusted home Wi-Fi, select Private networks only and click Allow access.')).toBeVisible();
     } finally {
       delete process.env.CHESS_COACH_DESKTOP_SYSTEM;

@@ -1,5 +1,7 @@
 // A tiny hash router: #/menu, #/lesson/italian-game, #/review/12?ply=9 ...
 import { tick } from 'svelte';
+import { inOne } from './in-one.ts';
+import { piecesDrawn } from './pieces.ts';
 import { parseRoute, type Route } from './route.ts';
 
 export type { Route };
@@ -43,42 +45,93 @@ const savedPlaces = {
   },
 };
 
+/**
+ * Which step of this tab opened which, and at what address it stood. Kept with the places, so the way
+ * back outlasts a reload, as the browser's own history does.
+ */
+interface Opener {
+  step: string;
+  hash: string;
+}
+
+const savedOpeners = {
+  get(key: string): Opener | undefined {
+    try {
+      return (JSON.parse(sessionStorage.getItem(`opener:${key}`) ?? 'null') as Opener | null) ?? undefined;
+    } catch {
+      return undefined;
+    }
+  },
+  set(key: string, opener: Opener): void {
+    try {
+      sessionStorage.setItem(`opener:${key}`, JSON.stringify(opener));
+    } catch {
+      // Without storage, the way back is known until a reload.
+    }
+  },
+};
+
 class Router {
   route = $state<Route>(parseRoute(location.hash));
-  /** The step showing now. */
+  /** The app has just been opened, and its first screen has nothing to show yet. */
+  opening = $state(true);
+  /** The step showing now. It changes together with `route`. */
   #key = $state('');
+  /** The step the browser is on: ahead of the one showing while a screen gets ready. */
+  #going = '';
+  #goingTo = this.route;
+  /** How many steps were taken, and which of them shows. */
+  #taken = 0;
+  #showing = 0;
   /** Whether Back, Forward or a reload led to the step showing, and not a link. */
   returned = false;
   /** The address showing now. */
   #address = location.hash;
   // Only links opened here have parents. Never infer a distance from
   // history.length, which also counts visits to other sites.
-  #parent = new Map<string, string>();
+  #openers = new Map<string, Opener>();
+  /** The step being left by the way back, until another one shows: its link is there till then, for a second tap. */
+  #leaving = '';
   /** The place to put back on the step showing, once its screen has rendered. */
   #restore: number | undefined;
   /** Whether the step's screen is still loading its content (`loadsLater`). */
   #loading = false;
+  /** The browser is already showing the step it goes to: a swipe back in Safari. */
+  #swiped = false;
+  /** Called once the step's screen has its content. */
+  #shown: (() => void) | undefined;
   /** Whether the step's place is kept as the Player scrolls (`opensAtTop` stops it). */
   #keeping = true;
 
   constructor() {
     this.returned = !!stepOf(history.state);
-    this.#key = stepOf(history.state)?.key ?? markStep();
+    this.#key = this.#going = stepOf(history.state)?.key ?? markStep();
+    if (this.returned) this.#restore = savedPlaces.get(this.#key);
     // Back and Forward return to a step at the place the Player had scrolled to. The browser's own
     // restoring can't be relied on: it may put the place back on the screen still showing, and cut it
     // short when that screen is shorter. So the router keeps each step's place and scrolls there once
     // the step's screen has rendered its content.
+    history.scrollRestoration = 'manual';
     window.addEventListener('scroll', () => this.#remember(), { passive: true });
+    window.addEventListener('popstate', (e) => { this.#swiped = e.hasUAVisualTransition; });
     window.addEventListener('hashchange', () => this.#arrive());
   }
 
   /**
-   * Enter a temporary screen in the same gesture so a phone can focus a text field. Never with
+   * Enter a temporary screen, `atOnce` in the same gesture so a phone can focus a text field, and
+   * return its step. Never with
    * `pushState`: in WebKit 26.0, two of those and one step Back crash the page on its next reload.
    */
-  push(hash: string): void {
+  push(hash: string, atOnce = true): string {
     location.hash = hash;
-    this.#arrive();
+    this.#arrive(atOnce);
+    return this.#going;
+  }
+
+  /** For the app, once its first screen has rendered. */
+  async start(): Promise<void> {
+    await this.#ready();
+    this.opening = false;
   }
 
   get step(): string { return this.#key; }
@@ -87,43 +140,96 @@ class Router {
     let cursor: string | undefined = this.#key;
     for (let distance = 0; cursor; distance++) {
       if (cursor === step) return distance;
-      cursor = this.#parent.get(cursor);
+      cursor = this.#openers.get(cursor)?.step;
     }
     return undefined;
   }
 
-  #arrive(): void {
+  /** The addresses that led to the step showing, the nearest first: each one step further back. */
+  get trail(): string[] {
+    const hashes: string[] = [];
+    let opener = this.#openerOf(this.#key);
+    while (opener) {
+      hashes.push(opener.hash);
+      opener = this.#openerOf(opener.step);
+    }
+    return hashes;
+  }
+
+  #openerOf(step: string): Opener | undefined {
+    return this.#openers.get(step) ?? savedOpeners.get(step);
+  }
+
+  /**
+   * For a link to a screen `steps` back on the trail: goes there as the browser's own Back would, so
+   * that one goes on from there. A new step would lead it back to the screen just left.
+   */
+  goBack(e: MouseEvent, steps?: number): void {
+    if (!steps || e.button || e.metaKey || e.altKey || e.shiftKey || e.ctrlKey) return;
+    e.preventDefault();
+    if (this.#leaving === this.#key) return;
+    this.#leaving = this.#key;
+    history.go(-steps);
+  }
+
+  #arrive(atOnce = false): void {
     const next = parseRoute(location.hash);
     const step = stepOf(history.state);
     // `push` has already shown this step; its hashchange comes later. The address tells it from a step
     // whose address was replaced: WebKit keeps the step's state then, other browsers drop it.
-    if (step?.key === this.#key && location.hash === this.#address) return;
+    if (step?.key === this.#going && location.hash === this.#address) return;
+    const from = this.#address;
     this.#address = location.hash;
     // Opening a new step: the one being left keeps the place it is at now. Its last scroll event can
     // still be on its way (the browser sends them with the next frame), and that one would land on
     // the new step. Back and Forward are left out: by now the browser's own restoring may have scrolled.
     if (!step) this.#remember(this.#key, true);
-    this.returned = !!step;
     const key = step?.key ?? markStep();
-    if (!step) this.#parent.set(key, this.#key);
-    this.#key = key;
-    this.#loading = false;
-    this.#keeping = true;
-    this.#restore = step ? savedPlaces.get(key) : undefined;
-    const moved = next.name !== this.route.name || next.params.join('/') !== this.route.params.join('/');
-    this.route = next;
-    // A new step opens at the top of its screen, not at the scroll position of the one before.
-    if (this.#restore !== undefined) {
-      void tick().then(() => {
-        if (key === this.#key && !this.#loading) this.#putBack();
-      });
-    } else if (moved) scrollTo(0, 0);
+    if (!step) {
+      // The pairing link opens the menu, and its code is kept nowhere.
+      const opener = { step: this.#going, hash: from.startsWith('#/') ? from : '#/' };
+      this.#openers.set(key, opener);
+      savedOpeners.set(key, opener);
+    }
+    this.#going = key;
+    const moved = next.name !== this.#goingTo.name || next.params.join('/') !== this.#goingTo.params.join('/');
+    this.#goingTo = next;
+    // `inOne` shows a step a moment later. One taken in that moment waits its turn, or the older would cover it.
+    const waits = moved || this.#showing < this.#taken;
+    const nth = ++this.#taken;
+    const show = async (): Promise<void> => {
+      // `push` doesn't wait: a step that did is over by then.
+      if (nth < this.#showing) return;
+      this.#showing = nth;
+      this.returned = !!step;
+      this.#key = key;
+      this.#leaving = '';
+      this.#loading = false;
+      this.#keeping = true;
+      this.#restore = step ? savedPlaces.get(key) : undefined;
+      this.route = next;
+      // A new step opens at the top of its screen, not at the scroll position of the one before.
+      if (moved && this.#restore === undefined) scrollTo(0, 0);
+      await tick();
+      if (moved) await this.#ready();
+      else this.#putBack();
+    };
+    // Under Safari's own picture of that step, the screen being left mustn't be held in sight.
+    const swiped = this.#swiped;
+    this.#swiped = false;
+    void (waits && !atOnce && !swiped ? inOne(show) : show());
+  }
+
+  /** The step's screen has rendered, with its content and its pieces. */
+  async #ready(): Promise<void> {
+    const content = this.#loading ? new Promise<void>((resolve) => (this.#shown = resolve)) : this.#putBack();
+    await Promise.all([content, piecesDrawn]);
   }
 
   /**
    * For a screen that loads its content later, called as it is created: the router neither puts back
    * nor keeps its place, which would be cut short, until the screen calls the function returned once
-   * its content has rendered.
+   * its content has rendered. The screen before stays in sight until then, for a moment.
    */
   loadsLater(): () => void {
     const key = this.#key;
@@ -132,6 +238,7 @@ class Router {
       if (key !== this.#key || !this.#loading) return;
       this.#loading = false;
       this.#putBack();
+      this.#shown?.();
     };
   }
 
@@ -141,9 +248,6 @@ class Router {
    * no place on it until the step changes.
    */
   opensAtTop(): void {
-    // This history entry will reopen on the intro. Chromium can otherwise
-    // restore the decision's scroll offset after the intro has rendered.
-    history.scrollRestoration = 'manual';
     this.#keeping = false;
     savedPlaces.set(this.#key, 0);
   }
@@ -173,7 +277,7 @@ class Router {
   replace(path: string): void {
     history.replaceState(history.state, '', `#/${path}`);
     this.#address = location.hash;
-    this.route = parseRoute(location.hash);
+    this.route = this.#goingTo = parseRoute(location.hash);
   }
 }
 

@@ -1,0 +1,158 @@
+// The Coach's board: only code puts a position there, and a move to find is never given away.
+import { expect, it } from 'vitest';
+import { INITIAL_FEN } from '@chess-coach/shared/chess';
+import type { CoachReply, CoachRequest } from '@chess-coach/shared/coach/types';
+import type { ScriptedReply } from '../src/coach/fake.ts';
+import { client, instance } from './helpers.ts';
+
+type Reply = Extract<ScriptedReply, { kind: 'reply' }>;
+const QUEEN_GIVEN = 'e2e4 d7d5 e4d5 d8d5 d1g4 c8g4';
+
+async function setUp() {
+  const app = await instance({ seed: 'empty' });
+  const { db } = app.app;
+  let n = 0;
+  const add = (moves: string, side = 'white', daysAgo = 1) => {
+    const at = new Date(app.clock.now().getTime() - daysAgo * 86_400_000 + ++n * 1000).toISOString();
+    db.prepare(`INSERT INTO games (kind, source, source_id, pgn, start_fen, moves, white, black, player_side, result, opening, played_at, imported_at)
+      VALUES ('imported', 'pgn', ?, '1. e4 *', ?, ?, ?, 'b', ?, '0-1', 'Scandinavian Defense', ?, ?)`).run(`g${n}`, INITIAL_FEN, moves, `a${n}`, side, at, at);
+  };
+  add(QUEEN_GIVEN);
+  const c = await client(app);
+  const ask = ({ reply = { text: 'Look at this.' }, ...scripted }: Partial<Omit<Reply, 'kind'>>, more: Partial<CoachRequest> = {}): Promise<CoachReply> => {
+    app.coach.script({ kind: 'reply', reply, ...scripted });
+    return c.request('coach.ask', { job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question: 'show me', ...more });
+  };
+  return { app, ask, add };
+}
+
+it('shows a move of one of their games, with arrows and a line that the Engine or the game knows', async () => {
+  const { ask } = await setUp();
+  const { board, arrows, stripped } = await ask({
+    show: { day: 'Yesterday', move: '3. Qg4' },
+    reply: { text: 'You gave the queen away.', arrows: [{ uci: 'd1g4', brush: 'red' }, { uci: 'a2a4', brush: 'green' }], line: ['Qg4', 'Bxg4', 'a4'] },
+  });
+  expect(board).toMatchObject({ moves: ['e2e4', 'd7d5', 'e4d5', 'd8d5'], side: 'white', gameId: 1, line: ['d1g4', 'c8g4'] });
+  expect(board).not.toHaveProperty('find');
+  expect(arrows).toEqual([{ from: 'd1', to: 'g4', brush: 'red' }]);
+  expect(stripped).toBe(1);
+});
+
+it('shows an opening by its moves, and nothing for moves that can’t be played or a game that isn’t there', async () => {
+  const { ask } = await setUp();
+  expect((await ask({ show: { opening: ['e4', 'd5', 'exd5', 'Qxd5'] } })).board).toMatchObject({ title: expect.stringContaining('Scandinavian'), side: 'white', moves: ['e2e4', 'd7d5', 'e4d5', 'd8d5'] });
+  for (const show of [{ opening: ['e4', 'Ke4'] }, { day: 'Yesterday', move: '3. Nc3' }, { day: 'Friday 1 May', move: '3. Qg4' }, {}]) expect((await ask({ show })).board).toBeUndefined();
+});
+
+it('steps through a move that only an earlier board of the same answer showed', async () => {
+  const { ask } = await setUp();
+  const line = ['Nd4', 'Nxe5', 'Qg5'];
+  const show = { opening: ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4'] };
+  const { board, arrows } = await ask({ show: [{ opening: [...show.opening, ...line] }, show], reply: { text: 'A trap.', arrows: [{ uci: 'c6d4', brush: 'blue' }], line } });
+  expect(board).toMatchObject({ moves: { length: 5 }, line: ['c6d4', 'f3e5', 'd8g5'] });
+  expect(arrows).toEqual([{ from: 'c6', to: 'd4', brush: 'blue' }]);
+});
+
+it('tells nobody the move to find: not in the words, an arrow or a line', async () => {
+  const { ask } = await setUp();
+  const show = { day: 'Yesterday', move: '3. Qg4', find: true };
+  const told = await ask({ show, reply: { text: 'Play Nc3 here.', arrows: [{ uci: 'b1c3', brush: 'green' }], line: ['Nc3'] } });
+  expect(told).toMatchObject({ text: 'What would you play here?', arrows: [], board: { find: true, played: 'd1g4' } });
+  expect(told.board).not.toHaveProperty('line');
+  expect((await ask({ show, reply: { text: 'You have White.' } })).text).toBe('You have White.');
+  // Not a move of theirs.
+  expect((await ask({ show: { ...show, move: '2… Qxd5' } })).board).toBeUndefined();
+});
+
+it('tells the Coach what is on the board when they ask on, and takes a line for it', async () => {
+  const { app, ask } = await setUp();
+  const board = { startFen: INITIAL_FEN, moves: ['e2e4', 'd7d5', 'e4d5', 'd8d5'], side: 'white' as const, title: 'T' };
+  const { board: again } = await ask({ reply: { text: 'It comes out with tempo.', line: ['Nc3'] } }, { board: { ...board, find: true, tried: 'd1g4' } });
+  expect(app.coach.onBoard).toMatch(/The Player tried 3\. Qg4/);
+  expect(again).toMatchObject({ title: 'T', line: ['b1c3'] });
+  expect((await ask({}, { board })).board).toBeUndefined();
+});
+
+it('asks which game is meant when several of one day have the move, and never picks one itself', async () => {
+  const { app, ask, add } = await setUp();
+  add('e2e4 d7d5 b1c3 d5e4 d1g4 c8g4');
+  const show = { day: 'Yesterday', move: '3. Qg4' };
+  expect((await ask({ show })).board).toBeUndefined();
+  const tool = app.coach.lastBoard!;
+  expect((await tool.show(show)).text).toMatch(/^2 of their games of Yesterday have that move.*\n1: Yesterday.*There: 1\. e4 d5 2\. Nc3 dxe4 3\. Qg4\n2: Yesterday.*2\. exd5 Qxd5 3\. Qg4$/);
+  expect((await ask({ show: { ...show, which: 2 } })).board).toMatchObject({ gameId: 1, moves: ['e2e4', 'd7d5', 'e4d5', 'd8d5'] });
+  expect((await ask({ show: { ...show, which: 3 } })).board).toBeUndefined();
+});
+
+it('takes the number of a move alone as the Player’s own, and says how the game went on', async () => {
+  const { app, ask } = await setUp();
+  expect((await ask({ show: { day: 'Yesterday', move: '2' } })).board).toMatchObject({ moves: ['e2e4', 'd7d5'], gameId: 1 });
+  const tool = app.coach.lastBoard!;
+  expect((await tool.show({ day: 'Yesterday', move: '2.' })).text).toContain('2. exd5 was played, and then 2… Qxd5 3. Qg4');
+  expect((await tool.show({ day: 'Yesterday', move: '9' })).text).toBe("A move 9 of the Player's was played in none of their games of Yesterday.");
+});
+
+it('shows an opening from the side the Player has in it, and counts their games in any order of moves', async () => {
+  const { app, ask, add } = await setUp();
+  for (const moves of ['e2e4 e7e5 g1f3 b8c6 f1c4 f8c5', 'e2e4 e7e5 f1c4 b8c6 g1f3 f8c5']) add(moves, 'black', 3);
+  const italian = ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5'];
+  expect((await ask({ show: { opening: italian } })).board?.side).toBe('black');
+  expect((await ask({ show: { opening: italian, side: 'white' } })).board?.side).toBe('white');
+  expect((await app.coach.lastBoard!.show({ opening: italian })).text).toContain('2 of their games came to this position, 0 of them with White.');
+});
+
+it('gives no move to find where the game is over', async () => {
+  const { ask } = await setUp();
+  expect((await ask({ show: { opening: ['f3', 'e5', 'g4', 'Qh4#'], find: true } })).board).toBeUndefined();
+});
+
+it('knows what was played on the board when they ask on', async () => {
+  const { app, ask } = await setUp();
+  const { arrows } = await ask({ reply: { text: 'This.', arrows: [{ uci: 'd1g4', brush: 'red' }] } }, { board: { startFen: INITIAL_FEN, moves: ['e2e4', 'd7d5', 'e4d5', 'd8d5'], side: 'white', title: 'T', gameId: 1 } });
+  expect(app.coach.onBoard).toContain('3. Qg4 was played, and then 3… Bxg4');
+  expect(arrows).toHaveLength(1);
+});
+
+it('ends the search for a move once the Coach has told it, so that its line can be stepped through', async () => {
+  const { ask } = await setUp();
+  const board = { startFen: INITIAL_FEN, moves: ['e2e4', 'd7d5', 'e4d5', 'd8d5'], side: 'white' as const, title: 'T', gameId: 1, find: true as const };
+  const told = await ask({ reply: { text: 'It is Nc3.', line: ['Nc3'] } }, { board });
+  expect(told.board).toMatchObject({ line: ['b1c3'] });
+  expect(told.board).not.toHaveProperty('find');
+  // What they played there isn't the answer.
+  expect((await ask({ reply: { text: 'You played Qg4.', line: ['Qg4', 'Bxg4'] } }, { board })).board).toMatchObject({ find: true, line: ['d1g4', 'c8g4'] });
+});
+
+it('may point in yellow at what the side that waits threatens, but not at a move nobody has', async () => {
+  const { ask } = await setUp();
+  const { arrows } = await ask({ show: { opening: ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Nf6', 'Ng5'] }, reply: { text: 'White threatens f7, the yellow arrow.', arrows: [{ uci: 'c4f7', brush: 'yellow' }, { uci: 'g5f7', brush: 'red' }, { uci: 'a1a5', brush: 'yellow' }] } });
+  expect(arrows).toEqual([{ from: 'c4', to: 'f7', brush: 'yellow' }]);
+});
+
+it('may point at what the Player plays in an opening, and at how their games went on', async () => {
+  const { ask } = await setUp();
+  const { board, arrows } = await ask({ show: { opening: ['e4', 'd5', 'exd5', 'Qxd5'] }, reply: { text: 'You go here.', arrows: [{ uci: 'd1g4', brush: 'red' }], line: ['Qg4', 'Bxg4'] } });
+  expect(board?.line).toEqual(['d1g4', 'c8g4']);
+  expect(arrows).toEqual([{ from: 'd1', to: 'g4', brush: 'red' }]);
+});
+
+it('takes the game whose summary they ask under for the one they mean, and still lists the others', async () => {
+  const { app, ask, add } = await setUp();
+  add(QUEEN_GIVEN);
+  add(QUEEN_GIVEN);
+  const show = { day: 'Yesterday', move: '3. Qg4' };
+  expect((await ask({ show })).board).toBeUndefined();
+  expect((await ask({ show }, { gameId: 2 })).board).toMatchObject({ gameId: 2 });
+  const { text } = await app.coach.lastBoard!.show({ ...show, which: 0 });
+  expect(text).toContain('3 of their games of Yesterday have that move');
+  expect((await ask({ show: { ...show, which: 1 } }, { gameId: 2 })).board).toMatchObject({ gameId: 3 });
+});
+
+it('shows how a game stood when it ended, by the number of the move they didn’t make', async () => {
+  const { app, ask } = await setUp();
+  const { board } = await ask({ show: { day: 'Yesterday', move: '4' } });
+  expect(board).toMatchObject({ moves: { length: 6 } });
+  await ask({}, { board: board! });
+  expect(app.coach.onBoard).toContain('The game ended here.');
+  expect((await ask({ show: { day: 'Yesterday', move: '5' } })).board).toBeUndefined();
+});

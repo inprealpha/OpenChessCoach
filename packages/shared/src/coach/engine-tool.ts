@@ -294,10 +294,45 @@ export function firstLook(fen: string, question: string, moveUci?: string, playe
   return line.length === 1 ? { line } : { line: line.slice(0, -1), move: line.at(-1)! };
 }
 
+const PIECE = '(pawn|knight|horse|bishop|rook|queen|king)s?\\b';
+/** Asks for another move, not why the one they played was wrong. */
+const ANOTHER_MOVE = /\b(?:what if|what about|why not|how about|instead|can i|could|should|can ?not|can['’]?t|couldn['’]?t|shouldn['’]?t)\b/i;
+const TAKE = '\\b(?:tak(?:e|es|en|ing)|grabs?|captures?|wins?|trad(?:e|es|ing)|swaps?|exchanges?)\\b';
+const TAKES = new RegExp(`${TAKE}\\s+(?:(?:the|his|her|their|that|this|white['’]s|black['’]s)\\s+)?${PIECE}`, 'i');
+/** "Can't he just take my bishop?": the opponent's move, so none of the Player's is meant. */
+const THEY_TAKE = new RegExp(`\\b(?:he|she|they|opponent)\\b(?:(?!\\bi\\b)[^.,;?!])*${TAKE}`, 'i');
+const MOVES = new RegExp(`\\b${PIECE}`, 'i');
+/** What is to take it, where they say so: "with the bishop", "my bishop". */
+const TAKER = new RegExp(`\\b(?:my|with(?:\\s+(?:my|the|a))?)\\s+${PIECE}`, 'i');
+const roleIn = (name: string | undefined) => name?.toLowerCase().replace('horse', 'knight');
+
+/**
+ * The move that "couldn't I just move the bishop back?" is about, for somebody who doesn't write squares: the best of
+ * the Engine's own moves with that piece, or that takes it. Undefined when none of them is.
+ */
+export function moveInWords({ fen, question = '', move, playerSide, candidates }: Pick<CoachAsk, 'fen' | 'question' | 'move' | 'playerSide' | 'candidates'>): string | undefined {
+  if (turnOf(fen) !== playerSide || !ANOTHER_MOVE.test(question) || THEY_TAKE.test(question)) return undefined;
+  const others = candidates.filter((c) => c.uci !== move?.uci);
+  // "My castle" is a rook.
+  if (/\bcastl/i.test(question.replace(/\b(?:my|the|his|her|their|that|other)\s+castles?\b/gi, ''))) return others.find((c) => c.san.startsWith('O-O'))?.san;
+  const asked = question.replace(/\b(?:instead of|rather than)\b[^.,;?!]*/i, '');
+  const taken = roleIn(TAKES.exec(asked)?.[1]);
+  const takes = new RegExp(TAKE, 'i').test(asked);
+  const mover = roleIn((taken ? TAKER.exec(asked.replace(TAKES, '')) : MOVES.exec(asked))?.[1]);
+  // "Push the pawn" can be any of eight.
+  if (!taken && mover === 'pawn' && !takes) return undefined;
+  return (taken ?? mover) && others.find((c) => {
+    const played = readLine(fen, [c.uci])[0];
+    if (taken) return played?.captured === taken && (!mover || played.role === mover);
+    // "Move the bishop away" isn't a capture.
+    return played?.role === mover && !!played?.captured === takes;
+  })?.san;
+}
+
 /**
  * What the app asks the Engine before the Coach answers a Why Question, so that the Coach seldom has
  * to ask, and the Player waits for one turn of it and not two: the line the question
- * names, or else what the best reply to the move leads to, and what the better move leads to. A
+ * names, or else what the best reply to the move leads to, and the move it means in words or the better one. A
  * follow-up is most often about what was said, so there only a named line.
  */
 export function firstLooks({ fen, question, move, playerSide, candidates, replies }: CoachAsk, followUp = false): EngineQuestion[] {
@@ -305,9 +340,11 @@ export function firstLooks({ fen, question, move, playerSide, candidates, replie
   if (named || followUp) return named ? [named] : [];
   const [best] = candidates;
   const reply = replies?.[0];
+  const meant = moveInWords({ fen, question, move, playerSide, candidates });
   return [
     ...(move && reply ? [{ line: [move.san], move: reply.san }] : []),
-    ...(best && best.uci !== move?.uci ? [{ line: [best.san] }] : []),
+    // Without it an answer about the bishop had the queen's better move checked, and nothing else when the Coach was away.
+    ...(meant ? [{ move: meant }] : best && best.uci !== move?.uci ? [{ line: [best.san] }] : []),
   ];
 }
 

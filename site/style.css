@@ -87,6 +87,7 @@ h3 + p, details p, #steps p { margin-top: .8rem }
 .tabs [aria-selected=true] { border-color: var(--green); color: var(--green) }
 #steps { padding: 1.4rem }
 #steps h3 { margin-top: 0 }
+.commands[hidden] { display: none }
 .commands { border-radius: 8px; margin-top: 1rem; background: #eef2e9; padding: 1rem; display: flex; align-items: start; flex-wrap: wrap; gap: .6rem; justify-content: space-between }
 pre, code { white-space: pre-wrap; overflow-wrap: anywhere; font: .87rem/1.7 ui-monospace, monospace }
 .small, footer, #copied, #share-status { color: var(--muted); font-size: .86rem; overflow-wrap: anywhere }

@@ -1476,7 +1476,7 @@
       "club": []
      },
      "notes": {
-      "text": "10.O-O puts White's king in safety. 10...Rc8 puts your rook on the c-file, which is open because both c-pawns are gone, lined up behind your knight on c6 against the white knight on c2. Your knights and queen are aimed at d4, your bishop is out and your rook is on the open file, while White's pieces are tied to d4. Your king and kingside still need to catch up. The chain still stands, so keep the pressure on its base and pick the moment for ...f6 with care."
+      "text": "10...Rc8 puts your rook on the c-file, which is open because both c-pawns are gone. Your bishop is out, and White's pieces are tied to d4. Your king and kingside still need to catch up, so finish developing, keep up the pressure on d4 and pick the moment for ...f6 with care."
      },
      "wrong": {
       "e8c8": "Your king is now in the path of White's a- and b-pawns, which can charge forward and chase your queen.",

@@ -63,6 +63,25 @@ it('names the first move of a mate too long to follow, missed or allowed', () =>
   expect(whyItFails({ ...m!, candidates: [] }, replies, null, {}, 'shown').why).toEqual(['Rf2 allows a forced checkmate that starts with Rxh2.']);
 });
 
+it('names what the better move takes at once in a second chance too, and not what the reply prepares', () => {
+  // 18… Nxd3+ takes the queen. After 18… Qxa2 the reply, 19. Qc3, attacks a knight.
+  const replies = ['d3c3', 'a8b8', 'c3c5', 'e8g8', 'f1d3', 'b8b2', 'c5e7', 'c7c5'];
+  const [m] = mistake('r3k2r/p1p1np1p/6p1/2np4/3N4/3Q1P1P/Pq1B3P/3RKB1R b Kkq - 0 18', 'b2a2', { cp: -448 }, ['c5d3', 'f1d3', 'b2d4', 'd2c1', 'e8g8', 'e1f1', 'd4f6', 'h1g1'], { cp: 558 }, replies);
+  const said = (answer: 'hidden' | 'named' | 'shown') => whyItFails(m!, replies, 'material', {}, answer).why.join(' ');
+  expect(said('named')).toBe('Qxa2 misses Nxd3+, which wins a queen.');
+  expect(said('shown')).toBe('Qxa2 misses that chance.');
+});
+
+it('says why the best move is better where the piece goes after it as well, and not that it keeps the piece', () => {
+  // 22. Qf2 Qxc3 and 22. Bc5 Qxc3: somebody rated 870 read that the knight is lost either way, and that Bc5 kept it.
+  const m = mistake('3r1rk1/B1p2ppp/2p5/1p2PQ2/8/1PN4P/P1Pq2P1/5RK1 w - - 2 22', 'f5f2', { cp: -344 }, ['a7c5', 'd2c3', 'e5e6', 'g7g6', 'f5f2', 'f7f5', 'e6e7', 'f8e8'], { cp: 408 },
+    ['d2c3', 'a2a4', 'b5a4', 'b3a4', 'd8d2', 'f2c5', 'c3c2', 'c5c2']);
+  const threat = { at: 0, pv: ['c5f8', 'd8f8'], score: { cp: 600 } };
+  const { fails, works } = explainMove(m, 1, { replies: ['d2c3', 'a2a4', 'b5a4', 'b3a4', 'd8d2', 'f2c5', 'c3c2', 'c5c2'], game: {}, best: { stops: { pv: ['d2c3', 'a2a4'], score: { cp: 344 } }, threat } })!;
+  expect(fails).toContain('The knight is lost after Bc5 too, but White is still winning there.');
+  expect(works).toMatch(/^Bc5 threatens Bxf8/);
+});
+
 it('says what the move stopped guarding once the answer is out, and not before', () => {
   const replies = ['g3d6', 'c5d4', 'f3d4', 'a5b6', 'd6f8', 'b6b2', 'f8b4', 'b2b4'];
   const [m] = mistake('rnbq1rk1/pp3ppp/3bpn2/2pp4/2PP4/2N1PNB1/PP3PPP/R2QKB1R b KQ - 1 7', 'd8a5', { cp: -500 }, ['b8c6'], { cp: 0 }, replies);
@@ -116,4 +135,17 @@ it('says what fails in a Second chance, whose moves come without the better ones
   const m: GradedMove = { ...playUci(fen, 'g3f5')!, ply: 17, side: 'white', grade: 'Blunder', winLoss: 0.69, playedScore: { cp: -185 }, candidates: [] };
   const replies = ['h5g6', 'a2a3', 'b8d7', 'g2g3', 'g6f5', 'e4f5'];
   expect(whyItFails(m, replies, 'material', {}, 'named').why).toEqual(['Nf5 misses a chance to win something.']);
+});
+
+it('says what a move comes to only where nothing else shows why it fails, and never names the best move early', () => {
+  const [m, reply] = mistake('r3k2r/2p1bpp1/pp1p1n1p/8/4P3/1b2NN1P/1P2BPP1/R1B1K2R w KQkq - 0 18', 'e3d5', { cp: 127 }, ['e2b5', 'f6d7', 'e1g1', 'c7c5', 'a1a3', 'b3e6', 'b5c6', 'a8a7', 'c6d5'], { cp: 366 },
+    ['f6d5', 'e4d5', 'b3d5', 'e1g1', 'e7f6', 'f3h2', 'e8d7', 'h2g4', 'f6d4', 'g4e3', 'd5e6', 'f1d1', 'd4f6', 'a1a6']);
+  const replies = reply!.candidates[0]!.pv;
+  const why = (comes: string, answer: 'hidden' | 'named') => whyItFails(m!, replies, null, { comes }, answer).why;
+  expect(explainMove([m!, reply!], 1)!.fails).toBe('');
+  expect(explainMove([m!, reply!], 1, { game: { comes: 'White loses a pawn.' }, best: {} })!.fails).toBe('White loses a pawn.');
+  expect(why('Nd5 misses Bb5+, which wins a pawn.', 'named')).toEqual(['Nd5 misses Bb5+, which wins a pawn.']);
+  expect(why('Nd5 misses Bb5+, which wins a pawn.', 'hidden')).toEqual([]);
+  const [queen, takes] = mistake('1k1r4/pp3ppp/8/4RB2/8/5P2/2q1K1nP/1R6 w - - 1 37', 'e2f1', { cp: -700 }, ['f5c2', 'g2f4', 'e2f2'], { cp: 780 }, ['c2d2', 'f5d3', 'g2e3']);
+  expect(explainMove([queen!, takes!], 1, { game: { comes: 'White loses a pawn.' }, best: {} })!.fails).toBe('Kf1 misses Bxc2, which wins a queen.');
 });

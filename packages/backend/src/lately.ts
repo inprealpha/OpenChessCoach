@@ -3,7 +3,7 @@
 // Without it every question met a Coach that had never seen another game of theirs. All of it is read
 // from the saved games, Reviews and tries at each question, so there is no memory to go stale.
 import type { GradedMove } from '@chess-coach/shared/analysis';
-import { moveLabel, otherSide, outcomeOf, outcomeOfLine, playLine, playUci, positionKey, SIDE_NAMES } from '@chess-coach/shared/chess';
+import { moveLabel, otherSide, outcomeOf, outcomeOfLine, playLine, playUci, positionKey, SIDE_NAMES, turnOf, type Side } from '@chess-coach/shared/chess';
 import { clip, explained } from '@chess-coach/shared/coach/brief';
 import { describeFacts, moveFacts, type MoveFact } from '@chess-coach/shared/coach/explain';
 import type { CoachAsk } from '@chess-coach/shared/coach/types';
@@ -11,14 +11,18 @@ import { isBadGrade, type MoveGrade } from '@chess-coach/shared/grader';
 import { resignedOrMated } from '@chess-coach/shared/resigning';
 import { clockText, ranOut, type GameTimes } from '@chess-coach/shared/move-times';
 import { wonButNotWon } from '@chess-coach/shared/overview';
+import { scoreAfterPly } from '@chess-coach/shared/position-score';
+import type { Review } from '@chess-coach/shared/protocol';
+import { winningChancesFor, type WinningChances } from '@chess-coach/shared/winning-chances';
 import { ratingName } from '@chess-coach/shared/rating';
 import { practiceDay } from '@chess-coach/shared/second-chance';
 import type { KnownMistake } from '@chess-coach/shared/chance-answer';
-import { all, one } from './db.ts';
+import { all, one, type Db } from './db.ts';
 import { gameRatings, pgnHeaders } from './game-record.ts';
 import type { AppContext } from './handlers/index.ts';
 import { lostOnTime, ownRows, scoreOf, timesOf, type OwnGame } from './player-picture.ts';
 import { KEPT_BACK, letOff, quickLooks, quickLookSays, type KeptBack } from './quick-look.ts';
+import { getProfile } from './profile.ts';
 import { getReview } from './reviews.ts';
 import { firstTries } from './second-chances.ts';
 
@@ -39,7 +43,20 @@ export function dayOf(playedAt: string, now: Date): string {
   const at = new Date(playedAt);
   const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const days = Math.round((midnight(now) - midnight(at)) / 86_400_000);
-  return days === 0 ? 'Today' : days === 1 ? 'Yesterday' : at.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', ...(at.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }) }).replace(',', '');
+  return days === 0 ? 'Today' : days === 1 ? 'Yesterday' : dayInFull(playedAt, now);
+}
+
+/** "Monday 21 December", with the year where it isn't this one. */
+function dayInFull(playedAt: string, now: Date): string {
+  const at = new Date(playedAt);
+  return at.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', ...(at.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }) }).replace(',', '');
+}
+
+/** A day without its weekday, as somebody may name it: "21 December 2026", and "21 December" within this year. */
+export function calendarDays(playedAt: string, now: Date): string[] {
+  const at = new Date(playedAt);
+  const day = at.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+  return [`${day} ${at.getFullYear()}`, ...(at.getFullYear() === now.getFullYear() ? [day] : [])];
 }
 
 export const outcome = (g: OwnGame) => ({ 1: 'won', 0: 'lost' })[scoreOf(g)] ?? 'drew';
@@ -110,6 +127,10 @@ interface Wrong {
   reason: string;
 }
 
+/** The mistakes of a game that the desktop saw while looking for second chances. */
+const mistakesFound = (db: Db, gameId: number): KnownMistake[] => all<{ data: string }>(db, 'SELECT data FROM second_chances WHERE game_id = ?', gameId)
+  .map((r) => JSON.parse(r.data) as KnownMistake).filter((k) => !k.held);
+
 /** The mistakes that cost the most in a game: its Review's key moments, else what the desktop saw while looking for second chances. Undefined for a game nobody has looked through. */
 function wrongIn({ db }: AppContext, game: OwnGame): Wrong[] | undefined {
   const { id } = game;
@@ -118,10 +139,7 @@ function wrongIn({ db }: AppContext, game: OwnGame): Wrong[] | undefined {
   const why = (move: GradedMove, replies: readonly string[], said: string): Wrong => ({ move, reason: `${reasonOf(move, replies, said)}${letOff(game, move.ply, replies[0])}`.trim() });
   const found = review
     ? review.moments.map((m) => why(review.moves[m.ply - 1]!, review.moves[m.ply]?.candidates[0]?.pv ?? [], m.explanation))
-    : all<{ data: string }>(db, 'SELECT data FROM second_chances WHERE game_id = ?', id)
-      .map((r) => JSON.parse(r.data) as KnownMistake)
-      .filter((k) => !k.held)
-      .map((k) => why(k, k.replies, ''));
+    : mistakesFound(db, id).map((k) => why(k, k.replies, ''));
   return found.sort((a, b) => b.move.winLoss - a.move.winLoss).slice(0, MISTAKES).sort((a, b) => a.move.ply - b.move.ply);
 }
 
@@ -181,13 +199,58 @@ function triesLine(tries: readonly { sound: boolean; before: boolean }[]): strin
     back.length ? `. ${back.length} of them had come back from an earlier day, ${right(back)} of those right` : ''}.`];
 }
 
-/** The game a question from its Review is about, as its scoresheet and summary tell it. */
-export function wholeGame({ db }: AppContext, gameId: number): CoachAsk['wholeGame'] {
+/**
+ * The game a question from its Review is about, as its scoresheet and summary tell it. Asked about another moment of the
+ * game, the Coach couldn't name the better move that the Review shows there. Not of the mistakes `keptBack`: those it may only say went wrong.
+ */
+export function wholeGame({ db }: AppContext, gameId: number, keptBack?: KeptBack): CoachAsk['wholeGame'] {
   const review = getReview(db, gameId);
   const game = ownRows(db).find((g) => g.id === gameId);
-  if (!review || !game) return undefined;
+  if (!game) return undefined;
+  // Without a Review the desktop knows the mistakes it found for Second chances. Without the moves, the Coach asked the Player to send them.
+  const marked: GradedMove[] = review ? review.moves : mistakesFound(db, gameId);
+  const known = new Map(marked.map((m) => [m.ply, m]));
   // Asked why a game was drawn when the Player's time ran out, it guessed: no move shows that.
-  const winLost = wonButNotWon(game, review);
-  const moves = review.moves.map((m, i) => (m.side === 'white' || i === 0 ? moveLabel(m.fenBefore, signed(m)) : signed(m)) + (m.side === game.player_side && isBadGrade(m.grade) ? timeOf(timesOf(game), m.ply) : '')).join(' ');
-  return { ended: `The Player had ${SIDE_NAMES[game.player_side]} and ${ending(game)}.${winLost ? ` The app told them: "${winLost.text}"` : ''}${clocksAtEnd(game)}`, moves, ...(review.overview ? { story: review.overview.text } : {}) };
+  const winLost = review && wonButNotWon(game, review);
+  const moves = playLine(game.start_fen, game.moves.split(' ')).map(({ fenBefore, san }, i) => {
+    const move = known.get(i + 1);
+    const [best] = move?.candidates ?? [];
+    const played = move ? signed(move) : san;
+    const about = move && move.side === game.player_side && isBadGrade(move.grade) ? `${timeOf(timesOf(game), move.ply)}${keptBack?.(gameId, move.ply) ? ' [waits in Second chances: say that it went wrong, not what was better]' : best ? ` [best: ${best.san}]` : ''}` : '';
+    return `${turnOf(fenBefore) === 'white' || i === 0 ? moveLabel(fenBefore, played) : played}${about}`;
+  }).join(' ');
+  return {
+    ended: `The Player had ${SIDE_NAMES[game.player_side]} and ${ending(game)}.${winLost ? ` The app told them: "${winLost.text}"` : ''}${clocksAtEnd(game)}${review ? '' : ' It has no Review yet: only their own Mistakes and Blunders that the app has found so far are marked.'}`,
+    moves,
+    ...(review?.overview ? { story: review.overview.text } : {}),
+  };
+}
+
+const FALLS = 8;
+
+/** The Mistakes and Blunders of one side, the costliest where there are many, each with what the Player's winning chances did, in the numbers its Review shows: "24. Qxc7 48→18". */
+function falls({ playerSide, moves }: Review, side: Side, rating: number): string {
+  const shown = ({ percent, mate }: WinningChances) => (mate ? `${SIDE_NAMES[mate.winner]} mates` : String(Math.round(percent)));
+  const bad = moves.flatMap((m) => {
+    const best = m.candidates[0];
+    const at = m.side === side && isBadGrade(m.grade) && best && scoreAfterPly(moves, m.ply);
+    if (!at) return [];
+    const before = winningChancesFor(best.score, m.side, playerSide, { rating });
+    const after = winningChancesFor(at.score, at.pov, playerSide, { rating, before: at.before });
+    return [{ ply: m.ply, moved: Math.abs(before.percent - after.percent), text: `${moveLabel(m.fenBefore, m.san)} ${shown(before)}→${shown(after)}` }];
+  });
+  if (!bad.length) return 'none';
+  const worst = bad.toSorted((a, b) => b.moved - a.moved).slice(0, FALLS).sort((a, b) => a.ply - b.ply).map((f) => f.text).join(', ');
+  return `${bad.length}${bad.length > FALLS ? `, the worst ${FALLS} of them` : ''}: ${worst}`;
+}
+
+/** The game whose summary the Player asks under. Without its turning points the Coach looked for them move by move, and missed one; without the opponent's it said that their mistakes aren't counted. */
+export function thisGame({ db, clock }: AppContext, g: OwnGame): string {
+  const review = getReview(db, g.id);
+  const { lichessRating } = getProfile(db);
+  return [
+    `${gameLine(g, clock.now())}${g.source === 'engine' ? ', against the computer' : ''}. The Player asks from under its summary.`,
+    review && `Mistakes and Blunders, each with the Player's winning chances before→after it. The Player's ${falls(review, g.player_side, lichessRating)}. The opponent's ${falls(review, otherSide(g.player_side), lichessRating)}.`,
+    review?.overview && `They have just read there: “${review.overview.text}”`,
+  ].filter(Boolean).join(' ');
 }

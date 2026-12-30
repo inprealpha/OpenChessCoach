@@ -48,6 +48,27 @@ test('the Ask box starts the Player’s sentence on their own Mistake, and their
   await expect(box(page)).toHaveAttribute('placeholder', 'I played 11. Bxf7+ because…');
 });
 
+for (const phone of [false, true]) {
+  test(`a question about another move of the game is answered about that move, which the board then shows${phone ? ', on a phone too' : ''}`, async ({ paired: page, app }) => {
+    if (phone) await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${app.url}/#/review/1?view=score`);
+    await button(page, 'Start the Review').click();
+    await reviewMade(page);
+    if (phone) await button(page, 'Ask why').click();
+    const question = 'Later I played 18. d5. What was wrong with it?';
+    await box(page).fill(question);
+    await box(page).press('Enter');
+    await coachIdle(page);
+    const calls = await app.rows<{ job: string; brief: string }>('coach_calls');
+    const brief = JSON.parse(calls.filter((c) => c.job === 'why').at(-1)!.brief);
+    expect(brief).toMatchObject({ question, move: { san: 'd5' } });
+    expect(await fenOf(page)).toBe(brief.fen);
+    await expect(page.getByLabel('Coach conversation')).toContainText(question);
+    if (phone) await expect(page.getByText('Ask about 18. d5')).toBeVisible();
+    else await expect(box(page)).toHaveAttribute('placeholder', 'Ask why about 18. d5');
+  });
+}
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true });
 
@@ -127,7 +148,11 @@ test('a question about the move that works in a second chance keeps that move on
   await box(page).press('Enter');
   await coachIdle(page);
   const calls = await app.rows<{ job: string; brief: string }>('coach_calls');
-  expect(JSON.parse(calls.filter((c) => c.job === 'why').at(-1)!.brief)).toMatchObject({ question, move: { san: best.san } });
+  expect(JSON.parse(calls.filter((c) => c.job === 'why').at(-1)!.brief)).toMatchObject({
+    question, move: { san: best.san },
+    // And of the game that the position is from: what was played there came up in what they asked.
+    wholeGame: { moves: expect.stringContaining(mistake.san) },
+  });
   expect(await fenOf(page)).toBe(shown);
 });
 
@@ -149,7 +174,7 @@ test('a question that names the move of the game is about that move, wherever th
 
 test.describe('with a game where the Player was winning', () => {
   test.use({ seed: 'empty' });
-  test('a second chance asks about the move that just failed, rather than the one from the game', async ({ paired: page, app }) => {
+  test('after Show me, a second chance doesn’t ask what the Player’s idea was', async ({ paired: page, app }) => {
     await page.goto(`${app.url}/#/games`);
     await page.getByLabel('PGN', { exact: true }).fill('[White "Alex"]\n[Black "Sam"]\n\n1. e4 e5 2. Qh5 Qg5 3. Nf3 Qxh5 0-1');
     await button(page, 'Import PGN').click();
@@ -161,12 +186,8 @@ test.describe('with a game where the Player was winning', () => {
     await tryMove(page, 'h5h7', 'h8h7');
     await button(page, 'Show me').click();
     await expect(page.getByText('Qxg5 was the move.')).toBeVisible();
-    await expect(page.getByText('What was your idea with Qxh7?')).toBeVisible();
-    await box(page).fill(THOUGHT);
-    await box(page).press('Enter');
-    await coachIdle(page);
-    const [call] = await app.rows<{ brief: string }>('coach_calls');
-    expect(JSON.parse(call!.brief)).toMatchObject({ question: THOUGHT, move: { san: 'Qxh7' } });
+    // The try was a guess, and the words beside it are about the game's move.
+    await expect(page.getByText('What was your idea')).toHaveCount(0);
   });
 
   test('once the right move is found after a wrong one, the Ask box is about the right one', async ({ paired: page, app }) => {

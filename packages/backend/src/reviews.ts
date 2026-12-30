@@ -3,7 +3,7 @@
 // Player opens: a key moment's explanation, or the overview of the whole game. What the
 // Coach has written is saved, and reread with no Coach call.
 import type { GradedMove } from '@chess-coach/shared/analysis';
-import { betterOptions, pickKeyMoments } from '@chess-coach/shared/key-moments';
+import { betterOptions, momentOf, pickKeyMoments } from '@chess-coach/shared/key-moments';
 import type { CoachAsk, FoundFalse } from '@chess-coach/shared/coach/types';
 import { otherSide } from '@chess-coach/shared/chess';
 import { gameFacts, namedMoves, wonButNotWon } from '@chess-coach/shared/overview';
@@ -177,13 +177,6 @@ export async function startReview(
   }
 }
 
-function localMoment(m: GradedMove): KeyMoment {
-  return {
-    ply: m.ply, san: m.san, uci: m.uci, grade: m.grade, fenBefore: m.fenBefore,
-    betterOptions: betterOptions(m), explanation: '', arrows: [],
-  };
-}
-
 function queueCommentary(db: Db, gameId: number, moments: number, plies: number): void {
   const overview = plies > 0;
   db.prepare('DELETE FROM review_pending WHERE game_id = ?').run(gameId);
@@ -197,7 +190,7 @@ function saveGrades(db: Db, clock: Clock, game: GameDetail, graded: GradedMove[]
   if (graded.length !== game.moves.length || graded.some((m, i) => m.ply !== i + 1 || m.uci !== game.moves[i])) {
     throw new AppError('engine-unavailable', 'The Engine couldn’t grade the whole game. Start the Review again.');
   }
-  const moments = pickKeyMoments(graded, game.playerSide).map((m) => ({ ...localMoment(m), ...(m.ply === first ? { first: true as const } : {}) }));
+  const moments = pickKeyMoments(graded, game.playerSide).map((m) => ({ ...momentOf(m), ...(m.ply === first ? { first: true as const } : {}) }));
   const counts = game.source !== 'sample' && ownersGame(getProfile(db), game);
   transaction(db, () => {
     // A stale, incomplete Review goes first.
@@ -225,8 +218,11 @@ async function makeReview(
   const graded = cached ?? await engine.gradeGame(game.moves, game.startFen, progress, signal);
   signal?.throwIfAborted();
   const opponent = gameRatings(game)[otherSide(game.playerSide)] ?? knownPlayerMaiaRating(db) ?? DEFAULT_RATING;
-  const first = tempting && await openingMoment(pickKeyMoments(graded, game.playerSide), graded, async (ply) =>
-    (await tempting.suggestMaia({ startFen: game.startFen, moves: game.moves.slice(0, ply), rating: opponent, ...(signal ? { signal } : {}) }))?.probabilities);
+  const moments = pickKeyMoments(graded, game.playerSide);
+  // The sample walkthrough starts on its bishop sacrifice at every Engine depth.
+  const example = game.source === 'sample' ? moments.find((m) => m.san === 'Bxf7+')?.ply : undefined;
+  const first = example ?? (tempting && await openingMoment(moments, graded, async (ply) =>
+    (await tempting.suggestMaia({ startFen: game.startFen, moves: game.moves.slice(0, ply), rating: opponent, ...(signal ? { signal } : {}) }))?.probabilities));
   saveGrades(db, clock, game, graded, first);
   return getReview(db, gameId)!;
 }
@@ -330,7 +326,7 @@ async function explainMoment(deps: ReviewDeps, review: Review, ply: number, sign
   // Saved without words, the moment would be asked about again at once, and again after that.
   if (!reply.text) throw new AppError('coach-error', 'The Coach’s answer didn’t fit the position. Try asking again.');
   const explained: KeyMoment = {
-    ...localMoment(m),
+    ...momentOf(m),
     explanation: reply.text,
     arrows: reply.arrows,
   };

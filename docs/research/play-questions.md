@@ -284,7 +284,61 @@ Whether anybody scores more once they are told isn't known. The app says it in t
 
 ## One thing to work on
 
-Of the 20 players followed for a year, counted every 25 games from the hundredth on, 76 in 100 times there was no weakness, the clock and resigning not looked at, 21 times one and 3 times more. So "How you play" says first what to work on, and to most people that nothing stands out. Which one comes first where there are several goes by what 300 rating points are made of: 116 of them are pieces left to be taken and 44 missed chances.
+Of the 20 players followed for a year, counted every 25 games from the hundredth on, 76 in 100 times there was no weakness, the clock and resigning not looked at, 21 times one and 3 times more. So "How you play" said first what to work on, and to most people that nothing stands out. Which one came first where there are several went by what 300 rating points are made of: 116 of them are pieces left to be taken and 44 missed chances.
+
+29 December 2026: 20 other players (6 on Lichess, 14 on chess.com, 489 to 2019 there), as they stood on their last five Mondays. One plays only bullet and isn't counted.
+
+| Of 19 players | Led by what stands out | Led by what costs the most (what the app does) |
+| --- | --- | --- |
+| Named something else within the month | 6 | 2 |
+| Named something else than what costs them the most | 10 | 2 |
+
+"Costs" is winning chances given up in open positions, in points for 100 games, for pieces left, free pieces missed, mates missed and the first ten moves; for time, what the position was worth when it ran out; for won games, what was missed of the point. Pieces left cost 7 to 41 points, the middle player 25, and are 25 to 54% of all that mistakes cost. Time cost the most for one, with 17 points. Mates missed in open positions cost nobody a point, yet "Look for a quick mate" had led for one player on all five Mondays. Resigning too early, which led for two, cost at most 2. Both who are named something else are sent to their clock, and both changed to it within the month: they leave as few pieces as players 400 points higher, so there is less to win there, and one of them lost 102 of 300 games on time.
+
+**What do players 200 points higher do?** Pieces left to be taken, in 40 moves, from the line fitted on 1,630 games:
+
+| Rating | 600 | 800 | 1000 | 1200 | 1400 | 1600 | 1800 | 2000 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Left in 40 moves | 4.8 | 3.4 | 2.4 | 2.0 | 1.6 | 1.4 | 1.1 | 0.9 |
+| 200 points higher | 29% fewer | 29% | 17% | 17% | 17% | 17% | 17% | 17% |
+| Luck in 300 games | 4% | 4% | 5% | 6% | 6% | 7% | 8% | 8% |
+
+So the next 200 points are more than luck, at every rating. Somebody who leaves as few as those already is told of players 400 points higher.
+
+**What the Coach is told of them.** Asked "What does somebody 200 points higher do that I don't?" and "What separates me from players 200 points above me?" about ten real players, the real Coach said in 12 of 20 answers that the app hasn't counted players 200 points higher, or only some of it: the goal names those 400 points higher, or nobody, where the next 200 are close. With one line of what players 200 points higher leave to be taken and score once winning, all 20 answered with it. Six of the ten already leave as few as those, and hear that too. With their share of free pieces and quick mates in the line as well, it named gaps that luck explains, and quick mates as the main thing, which cost next to nothing.
+
+**When the goal doesn't move.** 29 December 2026, the 20 players above (for the second part the 16 with 250 games or more). Simulated players read "in 54 of your 79 games since" and stopped looking. Two questions:
+
+*Is there a smaller job of their own?* That is, one kind of piece or one way of leaving it that is the commonest in both halves of their games and at least a third in both.
+
+| What they leave | Same in both halves, a third or more | |
+| --- | --- | --- |
+| By the piece | 20 of 20 | Always the pawn (39 to 57%), so it says nothing about anybody |
+| By how: the opponent's last move had just attacked it, it could be taken for longer, moved there, uncovered | 6 of 20 | "Moved there" and "just attacked" are about a third each for nearly everybody |
+
+Ten were asked for, so the app proposes none. After 20 games the commonest way agrees with that of all their games in 57 of 100 cases.
+
+*Which count shows a change first?* Stretches of their own games drawn at random, with a quarter or half of what they left taken out, looked at after every third game from the 10th to the 80th:
+
+| | Half as many: seen by game 40 | by game 80 | A quarter fewer: by game 80 | Nothing changed, "less often" said | "more often" said |
+| --- | --- | --- | --- | --- | --- |
+| Games with at least one, luck below 1 in 1,000 (before) | 19% | 56% | 5% | 0.5% | 0.3% |
+| Games with at least one, 1 in 100 | 44% | 81% | 21% | 3% | 3% |
+| Times for each move, 1 in 1,000 | 26% | 71% | 8% | 0% | 0.7% |
+| **Times for each move, 1 in 100 (now)** | **59%** | **89%** | **26%** | **1%** | **3%** |
+
+What the app does instead: after 20 games without a clear change the empty box of How you play asks the Coach "Nothing changes. What else?". For four of these players the real Coach named something of their own each time: extra seconds, the clock, and two opening positions they keep getting wrong. Asked "What can I do differently?" it said the goal again to all four.
+
+In the real order of their games, from 108 starting points, nobody would have read "less often" and 4 in 100 "more often". A small gain still can't be seen in 80 games, by any count. Nothing here shows that working on it helps.
+
+**The first ten moves as a goal of their own?** No (29 December 2026). What somebody loses there is their own more than anything else is: the halves of their games agree 0.77 with rating and speed taken out. The rule tried: "weak at" them by the app's count, and more to win there than with pieces.
+
+| | Get this goal | |
+| --- | --- | --- |
+| The 19 players above, on five Mondays | 1 (3 to 6 were asked for) | Not in the older half of their games. None of the 6 rated below 1200 |
+| 640 Lichess players, 1200 to 2050, some 140 games each | 3 in 100 (12 to 35 asked for) | Of those told by one half of their games, 20 to 40 in 100 are told again by the other, where pieces are worth as much or more |
+
+Of what the three of the 19 who are weak there lose in those moves, a third to a half is pieces left, which the common goal is about. Three others leave fewer pieces than most and still lose the most by it: the page says both.
 
 ## The same decision in another position
 

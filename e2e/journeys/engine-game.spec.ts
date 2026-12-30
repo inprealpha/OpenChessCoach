@@ -369,13 +369,13 @@ test('the opponent offered first follows the Player’s linked rating', async ({
   app.app.db.prepare("INSERT OR REPLACE INTO rating_pools (id, pool, blitz) VALUES (1, 'chess_rapid', NULL)").run();
   await paired.reload();
   await expect(paired.getByRole('radio', { name: 'About 1600' })).toBeChecked();
-  await expect(paired.getByText('You are about 1620 there.')).toBeVisible();
+  await expect(paired.getByText('About as strong as you.')).toBeVisible();
   // A beginner's rating gets one of the opponents below 800.
   app.app.db.prepare('UPDATE profile SET rating = 250').run();
   await paired.reload();
   await expect(paired.getByRole('radio', { name: 'About 600' })).toBeChecked();
   await expect(paired.getByRole('radio', { name: 'About 400' })).toBeVisible();
-  await expect(paired.getByText('You are about 633 there.')).toBeVisible();
+  await expect(paired.getByText('About as strong as you.')).toBeVisible();
   // The longest note still leaves the whole form within the screen's width.
   for (const [width, height] of [[1280, 800], [390, 844], [320, 568]] as const) {
     await paired.setViewportSize({ width, height });
@@ -388,7 +388,7 @@ test('a desktop slow to answer leaves the opponent this device last offered', as
   app.app.db.prepare("UPDATE profile SET rating = 1500, rating_site = 'chesscom', rating_username = 'someone'").run();
   app.app.db.prepare("INSERT OR REPLACE INTO rating_pools (id, pool, blitz) VALUES (1, 'chess_rapid', NULL)").run();
   await paired.goto(`${app.url}/#/engine-game`);
-  await expect(paired.getByText('You are about 1620 there.')).toBeVisible();
+  await expect(paired.getByText('About as strong as you.')).toBeVisible();
   // It never says who the opponents are.
   await paired.routeWebSocket(/\/ws\b/, (ws) => {
     const server = ws.connectToServer();
@@ -401,7 +401,7 @@ test('a desktop slow to answer leaves the opponent this device last offered', as
   await expect(connection(paired)).toHaveText(/Desktop connected/);
   await paired.getByRole('link', { name: /^Play a game/ }).click();
   await expect(paired.getByRole('radio', { name: 'About 1600' })).toBeChecked();
-  await expect(paired.getByText('You are about 1620 there.')).toBeVisible();
+  await expect(paired.getByText('About as strong as you.')).toBeVisible();
 });
 
 test('after a lost game the Player is offered an opponent nearer to their level, and a strength they pick stays', async ({ paired, app }) => {
@@ -442,6 +442,36 @@ test('after a lost game the Player is offered an opponent nearer to their level,
   await paired.reload();
   await expect(strength('About 800')).toBeChecked();
   await expect(why).toBeVisible();
+});
+
+test('the Player practises an opening of their own: the opponent heads for it as their opponents did, and the plan comes once it is there', { tag: '@browsers' }, async ({ paired, app }) => {
+  const client = await CoachClient.connect(app.url, app.token);
+  for (let i = 1; i <= 6; i++) {
+    const third = i > 4 ? '3. Nc3 dxe4 4. Nxe4' : '3. e5 Bf5 4. Nf3 e6 5. Be2 h6 6. O-O';
+    await client.request('games.importPgn', { pgn: `[White "them${i}"]\n[Black "bijean"]\n[Result "1-0"]\n[UTCDate "2015.01.0${i}"]\n\n1. e4 c6 2. d4 d5 ${third} 1-0`, playerSide: 'black' });
+  }
+  client.close();
+  await paired.goto(`${app.url}/#/engine-game`);
+  const opening = paired.getByRole('combobox', { name: 'Opening' });
+  await expect(paired.getByRole('radio', { name: 'White' })).toBeVisible();
+  await expect(opening).toHaveCount(0);
+  await paired.getByRole('radio', { name: 'Black' }).check();
+  await opening.selectOption({ label: 'Caro-Kann Defense' });
+  await expect(paired.getByText('6 of your games, most of them with 1. e4 c6 2. d4 d5 3. e5 Bf5 4. Nf3 e6 5. Be2 h6.')).toBeVisible();
+  await paired.getByRole('radio', { name: 'About 1200' }).check();
+  await paired.getByRole('button', { name: 'Start the Engine Game' }).click();
+  const moves = paired.getByRole('list', { name: 'Moves' }).getByRole('button');
+  const plan = paired.getByText('As Black, strong players often bring the g8 knight to e7', { exact: false });
+  await expect(moves).toHaveCount(1);
+  for (const [i, uci] of ['c7c6', 'd7d5', 'c8f5', 'e7e6', 'h7h6'].entries()) {
+    await expect(plan).toHaveCount(0);
+    await play(paired, uci, BOARD);
+    await expect(moves).toHaveCount(3 + 2 * i);
+    // The opening is kept with the game.
+    if (i === 1) await paired.reload();
+  }
+  expect(((await storedOnDevice(paired, 'engineGame')) as { moves: string[] }).moves.filter((_, i) => i % 2 === 0)).toEqual(['e2e4', 'd2d4', 'e4e5', 'g1f3', 'f1e2', 'e1g1']);
+  await expect(plan).toBeVisible();
 });
 
 test('offering a draw early is declined, and the Engine moves first when the Player is Black', async ({ paired, app }) => {
@@ -1200,7 +1230,7 @@ test.describe('Live Coaching', () => {
     await play(paired, 'd1g4', BOARD);
     await expect(status).toContainText('What does Black play now?');
     await play(paired, 'h7h6', BOARD);
-    await expect(said).toContainText('You expected h6, but Black has Bxg4.');
+    await expect(said).toContainText('Black has better than h6: Bxg4.');
     await expect(said).toContainText('You lose a queen');
     await paired.getByRole('button', { name: 'Take the move back' }).click();
     await expect(status).toContainText('Your move');

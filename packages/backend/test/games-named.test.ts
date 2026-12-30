@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import { INITIAL_FEN } from '@chess-coach/shared/chess';
 import { gamesNamed } from '../src/games-named.ts';
 import { latelyLines } from '../src/lately.ts';
+import { ownRow } from '../src/player-picture.ts';
 import { client, instance } from './helpers.ts';
 
 type App = Awaited<ReturnType<typeof instance>>;
@@ -53,4 +54,16 @@ it('goes out with an answer about the Player', async () => {
   app.coach.script({ kind: 'reply', reply: { text: 'Look at 3. Qxe5+ again.', arrows: [], highlights: [] } });
   const reply = await c.request('coach.ask', { job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question: 'What went wrong?' });
   expect(reply.games).toEqual([{ text: '3. Qxe5+', gameId: id, ply: 5 }]);
+});
+
+it('takes a move of the game they ask about for that game’s, unless the Coach was told of it in another', async () => {
+  const app = await instance({ seed: 'empty' });
+  const { context } = app.app;
+  const older = add(app, SCHOLAR, 1, 5);
+  add(app, SCHOLAR, 2, 5);
+  const named = (text: string, told: string[] = []) => gamesNamed(context, text, told, ['Before: 2. Qh5.'], ownRow(context.db, older));
+  expect(named('You played 2. Qh5.')).toEqual([{ text: '2. Qh5', gameId: older, ply: 3 }]);
+  expect(named('You played 3. Qxe5+.', latelyLines(context))).not.toEqual([{ text: '3. Qxe5+', gameId: older, ply: 5 }]);
+  context.db.prepare("UPDATE games SET source = 'engine' WHERE id = ?").run(older);
+  expect(named('You played 2. Qh5.')).toMatchObject([{ gameId: older }]);
 });

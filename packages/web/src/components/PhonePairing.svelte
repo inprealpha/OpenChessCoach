@@ -1,7 +1,7 @@
 <script lang="ts">
   // How to open the app on a phone: three steps beside the QR code, the address and pairing code
-  // for a phone whose camera opens no link, and, once a phone pairs, a line that says so. Shown by
-  // first run's second step.
+  // for a phone whose camera opens no link, and, once a phone pairs, a line that says so. Shown on
+  // the main menu.
   //
   // A phone kept out by the desktop's firewall, a guest Wi-Fi or a VPN gets no answer at all, and
   // the desktop can't test for it (#31). So when the QR code has been up for a while with no phone,
@@ -72,7 +72,7 @@
         <li>Tap the link that appears. The app opens on your phone, already paired.</li>
       </ol>
       {#if !viaTunnel && info.systemPrompt}<p class="muted small">{info.systemPrompt}</p>{/if}
-      <p class="muted small">Your phone reaches the app only while this desktop is on and awake.</p>
+      <p class="muted small">The Coach and your older games need this desktop on and awake. The rest works on your phone without it.</p>
       <details>
         <summary>No link appears?</summary>
         <p class="small">
@@ -119,7 +119,7 @@
   <!-- There from the start, so a screen reader reads the news when the phone pairs. -->
   <div role="status" class="paired">
     {#if paired}
-      <p><strong>Your phone is paired.</strong> It can reach your games only while this desktop is awake and OpenChessCoach is running.</p>
+      <p><strong>Your phone is paired.</strong> The Coach and your older games need this desktop awake, with OpenChessCoach running. The rest works without it.</p>
       {#if anotherWay}
         <p class="muted small">It connected through Cloudflare, whose address changes each time OpenChessCoach starts: after a restart, scan the new code in Settings, under Away from home.</p>
       {/if}
@@ -138,7 +138,7 @@
   .qr :global(svg) { width: 100%; height: auto; display: block; }
   .small { font-size: var(--type-14); }
   .muted.small { margin: 0 0 0.5rem; }
-  summary { cursor: pointer; font-size: var(--type-14); }
+  summary { font-size: var(--type-14); }
   .address { font-family: var(--mono); overflow-wrap: anywhere; }
   .code { font-family: var(--mono); font-size: var(--type-20); font-weight: var(--weight-strong); letter-spacing: var(--space-wide); margin: 0.2rem 0 0; }
   .another-way:focus { outline: none; }

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { CoachClient } from '../../packages/backend/src/client.ts';
 import { recordedFetch } from '../../packages/backend/src/verify/recorded-sites.ts';
 import { suggestNext, type CatalogueItem } from '../../packages/shared/src/content/course.ts';
-import { connection, expect, finishedReview, phoneLater, setUp, storedOnDevice, test } from '../fixtures/app.ts';
+import { connection, expect, finishedReview, setUp, storedOnDevice, test } from '../fixtures/app.ts';
 
 const lessonIndex = JSON.parse(readFileSync(new URL('../../data/lessons/index.json', import.meta.url), 'utf8')) as CatalogueItem[];
 /** The first Lesson the app suggests to a new Player at this level. */
@@ -37,7 +37,6 @@ test.describe('a fresh install', () => {
     await expect(page.getByRole('radio', { name: 'Lichess' })).toBeFocused();
     await none.click();
     await page.getByRole('button', { name: 'Start with this Lesson' }).click();
-    await phoneLater(page);
     await expect(page.getByRole('heading', { name: firstLesson('beginner')!, exact: true, level: 1 })).toBeInViewport();
     const [profile] = await app.rows('profile');
     expect(profile).toMatchObject({ onboarded: 1, level: 'beginner', rating: null });
@@ -60,7 +59,6 @@ test.describe('a fresh install', () => {
     await page.getByRole('button', { name: 'I play on Lichess or chess.com' }).scrollIntoViewIfNeeded();
     expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
     await start.click();
-    await phoneLater(page);
     // The Lesson the screen named opens, at its top: no list in between.
     await expect(page.getByRole('heading', { name: firstLesson('club')!, exact: true, level: 1 })).toBeInViewport();
     expect(await page.evaluate(() => scrollY)).toBe(0);
@@ -77,9 +75,6 @@ test.describe('a fresh install', () => {
     await page.getByRole('radio', { name: 'Lichess' }).check();
     await page.getByLabel('Your username there').fill('CoachVerify');
     await page.getByLabel('Your username there').press('Enter');
-    // Said on the way, while a desktop asks for the phone.
-    await expect(page.getByRole('status').filter({ hasText: 'Rated 1612 on Lichess.' })).toContainText('The app starts you at Casual.');
-    await phoneLater(page);
     await expect(page.getByRole('navigation', { name: 'Main menu' })).toBeVisible();
     const [profile] = await app.rows('profile');
     expect(profile).toMatchObject({ onboarded: 1, rating: 1612, rating_site: 'lichess', rating_username: 'CoachVerify' });
@@ -117,20 +112,6 @@ test.describe('a fresh install', () => {
       await expect(page.getByRole('navigation', { name: 'Main menu' })).toBeVisible();
     });
   }
-
-  test('a new Player Profile keeps its empty parts short', async ({ page, app }) => {
-    await page.goto(`${app.url}/#pair=${app.code}`);
-    await setUp(page);
-    // Skip saves the Player Profile, then opens the menu: wait for it, or that late step would
-    // take the page back to the menu from the Profile.
-    await expect(page.getByRole('navigation', { name: 'Main menu' })).toBeVisible();
-    await page.goto(`${app.url}/#/profile`);
-    const lessons = page.getByRole('region', { name: 'Lesson progress' });
-    await expect(lessons).toContainText('No Lesson move found yet.');
-    await expect(lessons.getByRole('link', { name: 'Browse the Lessons' })).toHaveAttribute('href', '#/lessons');
-    await expect(lessons).not.toContainText('not started');
-    await expect(lessons).toContainText('No Puzzle finished yet.');
-  });
 });
 
 test('the Player Profile edits the level', async ({ paired, app }) => {
@@ -182,7 +163,7 @@ test('the Player Profile links, changes and removes a Lichess or chess.com accou
   // Changing it to another site reads that site's rating and replaces the link. The rating gives the
   // level, so the form doesn't ask for one.
   await paired.goto(`${app.url}/#/profile`);
-  await expect(card).toContainText('Level: Casual (from your rating)');
+  await expect(card).not.toContainText('Level:');
   await card.getByRole('button', { name: 'Edit account' }).click();
   await expect(card.getByLabel('Level', { exact: true })).toHaveCount(0);
   await expect(site).toHaveValue('lichess');
@@ -296,7 +277,7 @@ test('the Player Profile keeps nothing the Coach said about the Player', async (
   await paired.goto(`${app.url}/#/profile`);
   await expect(paired.getByRole('region', { name: 'How you play' })).toBeVisible();
   await expect(paired.getByText('Leaves pieces loose.')).toHaveCount(0);
-  await expect(paired.getByRole('heading', { level: 2 })).toHaveText(['How you play', 'Lesson progress', 'Your rating', 'Your mistakes']);
+  await expect(paired.getByRole('heading', { level: 2 })).toHaveText(['How you play', 'Your rating']);
   await expect.poll(() => paired.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 

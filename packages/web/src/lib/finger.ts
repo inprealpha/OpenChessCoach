@@ -8,6 +8,18 @@ export const REACH = { pickUp: 0.25, putDown: 0.1 };
 export const FINGER_SLIP = 15;
 export const MOUSE_SLIP = 6;
 
+/** How close to the side of the screen, in pixels, a touch is Safari's own swipe back or forward. */
+const SIDE = 10;
+
+/**
+ * Whether a finger that goes on from `x` may be swiping between pages. Safari tells the page of that
+ * touch as of any other, and never that it took it, so a piece dragged from there would be a move
+ * nobody made.
+ */
+export function mayTurnThePage(x: number, screenWidth: number): boolean {
+  return x < SIDE || x >= screenWidth - SIDE;
+}
+
 /**
  * The square a touch at `x`, `y` meant, both counted in squares from the board's top left corner.
  * The touched square, if it makes sense. If not, the one square that does within `reach`: with two

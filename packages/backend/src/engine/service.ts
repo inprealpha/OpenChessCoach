@@ -1,7 +1,7 @@
 // The desktop's Engine: it grades games for Reviews, grades Lesson turns, and computes
 // every Engine fact in a Coach brief, so the Coach move guard checks the Coach against facts the
 // backend produced, never facts a client sent. Each position is analysed once.
-import { candidatesFrom, gradeFromAnalyses, gradeGame, type Candidate, type GameSoFar, type GradedMove } from '@chess-coach/shared/analysis';
+import { candidatesFrom, candidatesInGame, drawnBy, gradeFromAnalyses, gradeGame, type Candidate, type GameSoFar, type GradedMove } from '@chess-coach/shared/analysis';
 import { INITIAL_FEN, isValidFen, playLine, playUci, questionMove, recordedGameStatus, sansIn, turnOf, type Side } from '@chess-coach/shared/chess';
 import { moveFeared, movesInWords, withoutTheirMoves } from '@chess-coach/shared/coach/players-words';
 import { JUDGED, type CoachAsk, type CoachRequest } from '@chess-coach/shared/coach/types';
@@ -9,6 +9,7 @@ import { EngineCancelled, MOST_NODES, type AnalyseOptions, type Analysis, type E
 import { saidInPlay } from '@chess-coach/shared/protocol';
 import { findThreat, nullMoveFen, type Threat } from '@chess-coach/shared/threat';
 import { AppError } from '../errors.ts';
+import { historyFromSans } from '../tempting-moves/ask.ts';
 
 export interface EngineSettings {
   depth: number;
@@ -133,7 +134,9 @@ export class EngineService {
     // The search may be another request's, and stop when that one is cancelled: this one still wants it.
     // It can also be far back in the queue.
     if (hit) {
-      void this.engine?.then((e) => e.hurry?.(fen, multiPv, waiting), () => undefined);
+      // Asked for a moment ago, it stands in the queue only once `get` has answered it: any sooner, and a
+      // Review opened while its game was graded ahead stayed behind that, a minute instead of 17 seconds.
+      void this.get().then((e) => e.hurry?.(fen, multiPv, waiting), () => undefined);
       return hit.catch((err: unknown) => {
         if (signal?.aborted || !(err instanceof EngineCancelled)) throw err;
         return this.analyse(fen, multiPv, signal, waiting);
@@ -256,23 +259,27 @@ export class EngineService {
     // best reply to the move is that threat.
     // In play the replies say it, and the search would only make the Player wait.
     const threat = saidInPlay(req.job) ? undefined : this.threat(req.fen, signal);
+    // Told that a queen's check wins, where it brought the position up a third time, the Coach said so.
+    const before = historyFromSans(req.fen, ask.recentMoves);
+    const game = { startFen: before.startFen, moves: playLine(before.startFen, before.moves) };
     if (req.moveUci) {
-      const [{ move, replies }, found] = await Promise.all([this.grade(req.fen, req.moveUci, 1, signal), threat]);
-      const [asked, feared] = await Promise.all([this.askedIn(ask, move.candidates, move.uci, signal), this.fearedIn(ask, move.uci, signal)]);
+      const [{ move, replies }, found] = await Promise.all([this.grade(req.fen, req.moveUci, 1, signal, undefined, game), threat]);
+      const draw = drawnBy(game, move);
+      const [asked, feared] = await Promise.all([this.askedIn(ask, move.candidates, game, move.uci, signal), this.fearedIn(ask, move.uci, signal)]);
       return {
         ...ask,
-        move: { uci: move.uci, san: move.san, grade: move.grade, playedScore: move.playedScore },
+        move: { uci: move.uci, san: move.san, grade: move.grade, playedScore: move.playedScore, ...(draw ? { draw } : {}) },
         candidates: move.candidates,
         ...(asked.length ? { asked } : {}),
-        replies,
+        replies: draw ? [] : replies,
         ...(found ? { threat: found } : {}),
         ...(feared ? { feared } : {}),
       };
     }
     const [analysis, found] = await Promise.all([this.analyse(req.fen, undefined, signal), threat]);
-    const candidates = candidatesFrom(analysis);
+    const candidates = candidatesInGame(analysis, game);
     if (!candidates.length) throw new AppError('bad-request', 'The game is already over in this position.');
-    const asked = await this.askedIn(ask, candidates, undefined, signal);
+    const asked = await this.askedIn(ask, candidates, game, undefined, signal);
     return { ...ask, candidates, ...(asked.length ? { asked } : {}), ...(found ? { threat: found } : {}) };
   }
 
@@ -282,13 +289,13 @@ export class EngineService {
    * other graded as `grade` grades a move, at the cost of one search after it: the search its Move
    * Grade uses if it is played, so the two always agree. Other jobs pay for none.
    */
-  private async askedIn(ask: CoachAsk, candidates: readonly Candidate[], moveUci?: string, signal?: AbortSignal): Promise<Candidate[]> {
+  private async askedIn(ask: CoachAsk, candidates: readonly Candidate[], game: GameSoFar, moveUci?: string, signal?: AbortSignal): Promise<Candidate[]> {
     if ((ask.job !== 'why' && ask.job !== 'lesson-turn' && ask.job !== 'try') || ask.question === undefined) return [];
     const named = ask.job === 'why' ? namedMoves(ask.fen, ask.question, moveUci, ask.playerSide) : movesInWords(ask.fen, ask.question, moveUci, MAX_ASKED);
     return Promise.all(
       named.map(async (uci) => {
         const candidate = candidates.find((c) => c.uci === uci);
-        return candidate ?? (await this.gradeAsked(ask.fen, uci, signal)).move;
+        return candidate ?? (await this.gradeAsked(ask.fen, uci, signal, game)).move;
       }),
     );
   }
@@ -303,8 +310,9 @@ export class EngineService {
    * A move the Coach asks about, as a candidate: scored by the search after it, the search its Move
    * Grade uses if it is played, with the Engine's line there, and the Engine's replies to it.
    */
-  async gradeAsked(fen: string, uci: string, signal?: AbortSignal): Promise<{ move: Candidate; replies: Candidate[] }> {
-    const { move, replies } = await this.grade(fen, uci, 1, signal);
-    return { move: { uci: move.uci, san: move.san, score: move.playedScore, pv: [move.uci, ...(replies[0]?.pv ?? [])] }, replies };
+  async gradeAsked(fen: string, uci: string, signal?: AbortSignal, game?: GameSoFar): Promise<{ move: Candidate; replies: Candidate[] }> {
+    const { move, replies } = await this.grade(fen, uci, 1, signal, undefined, game);
+    const then = move.repeats ? [move.repeats].filter((r) => r !== move.uci) : replies[0]?.pv ?? [];
+    return { move: { uci: move.uci, san: move.san, score: move.playedScore, pv: [move.uci, ...then] }, replies };
   }
 }

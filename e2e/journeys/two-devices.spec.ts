@@ -137,7 +137,7 @@ test('a better move read in a Review kept on the phone isn’t asked for as new 
   await expect.poll(async () => ((await storedOnDevice(phone, 'chances')) as KeptChances | null)?.positions.length, { timeout: 40_000 }).toBe(2);
 
   await away();
-  await phone.getByRole('button', { name: 'Previous key moment' }).click();
+  await phone.getByRole('button', { name: 'Next key moment' }).click();
   await expect.poll(() => storedOnDevice(phone, 'chance-tries')).toContainEqual(expect.objectContaining({ read: { gameId: 1, ply: 21 }, sent: false }));
   await phone.goto(`${app.url}/#/second-chances`);
   await expect(phone.getByRole('main')).toContainText('Nothing left for today.');

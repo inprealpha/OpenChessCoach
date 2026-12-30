@@ -4,7 +4,7 @@
 //
 //   node scripts/build-standalone.ts --target current
 //   node scripts/build-standalone.ts --target all --out-dir dist-standalone
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -287,6 +287,20 @@ with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as z:
   }
 }
 
+export const SETUP = 'OpenChessCoach-Setup.exe';
+
+/** The Windows installer to double-click. False without NSIS on this computer. */
+export function buildSetup(out: string, workDir: string): boolean {
+  if (spawnSync('makensis', ['-VERSION']).error) return false;
+  const icon = join(workDir, 'setup.ico');
+  writeFileSync(icon, iconFile('win32').data);
+  // Its time is in the file. A fixed one gives the same file in every release.
+  execFileSync('makensis', ['-V2', `-DICON=${icon}`, `-DOUT=${resolve(out)}`, join(REPO, 'scripts', 'setup.nsi')], {
+    stdio: 'pipe', env: { ...process.env, SOURCE_DATE_EPOCH: '1767225600' },
+  });
+  return true;
+}
+
 interface CliOptions {
   target: string;
   outDir: string;
@@ -359,6 +373,8 @@ async function main(): Promise<void> {
 
       if (target.platform === 'win32') {
         writeFileSync(join(bundleRoot, 'openchesscoach.cmd'), windowsLauncher());
+        // For Windows' own list of installed apps, whose button removes it.
+        copyFileSync(join(REPO, 'scripts', 'install.ps1'), join(bundleRoot, 'install.ps1'));
       } else {
         const launcher = join(bundleRoot, 'openchesscoach');
         writeFileSync(launcher, posixLauncher());
@@ -376,6 +392,12 @@ async function main(): Promise<void> {
       const hash = sha256File(outFile);
       sums.push(`${hash}  ${name}`);
       process.stdout.write(`Built ${outFile} (${hash.slice(0, 12)}...)\n`);
+    }
+
+    if (targets.some((t) => t.platform === 'win32')) {
+      const setup = join(opts.outDir, SETUP);
+      if (buildSetup(setup, workDir)) sums.push(`${sha256File(setup)}  ${SETUP}`);
+      else process.stdout.write(`No ${SETUP}: it needs makensis (apt-get install nsis).\n`);
     }
 
     // Copy installers alongside archives so release uploads are self-contained.

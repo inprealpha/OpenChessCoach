@@ -1,16 +1,6 @@
-import type { ErrorCode } from '@chess-coach/shared/protocol';
+import { AppError } from '@chess-coach/shared/app-error';
 
-/** An error whose message is written for the Player and safe to send to clients. */
-export class AppError extends Error {
-  readonly code: ErrorCode;
-  /** When it can be tried again, where that is known. */
-  readonly until: Date | undefined;
-  constructor(code: ErrorCode, message: string, until?: Date) {
-    super(message);
-    this.code = code;
-    this.until = until;
-  }
-}
+export { AppError };
 
 const DISK_FULL = 'The disk of your desktop is full, so nothing can be saved. Make some room on it, then try again.';
 

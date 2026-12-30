@@ -558,7 +558,7 @@ export async function startOpenCodeServer(
 }
 
 /** How OpenCode v2 takes a tool hasn't been tried, so there the Coach answers without. */
-const withoutTools = ({ engine: _, games: __, ...call }: CoachCall): CoachCall => call;
+const withoutTools = ({ engine: _, games: __, board: ___, ...call }: CoachCall): CoachCall => call;
 
 const TOO_OLD = 'This OpenCode is too old for the Coach: its local server has no password. Update OpenCode, then choose Check again.';
 const STOPPED = 'OpenCode stopped on the desktop. Choose Check again to restart it, then ask your question again.';
@@ -838,7 +838,7 @@ export class OpenCodeCoach implements CoachPort {
         }
       })();
 
-      const fullPrompt = `${systemPromptFor(call)}\n\nAnswer directly in plain language without calling any tools.\n${fencedReply(call.brief)}\n\n${userPrompt(call.brief, call.looked)}`;
+      const fullPrompt = `${systemPromptFor(call)}\n\nAnswer directly in plain language without calling any tools.\n${fencedReply(call.brief, call.starts)}\n\n${userPrompt(call.brief, call.looked)}`;
       ctx.signal.throwIfAborted();
       await client.prompt(sessionID, fullPrompt, ctx.signal);
       await donePromise;
@@ -1013,7 +1013,7 @@ export class OpenCodeCoach implements CoachPort {
               ...(ctx.variant ? { variant: ctx.variant } : {}),
               format: {
                 type: 'json_schema',
-                schema: replySchema(call.brief) as unknown as Record<string, unknown>,
+                schema: replySchema(call.brief, call.starts) as unknown as Record<string, unknown>,
                 retryCount: 0,
               },
               system: systemPromptFor(call),

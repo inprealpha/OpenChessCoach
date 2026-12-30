@@ -7,7 +7,10 @@
  "side": "black",
  "eco": "C58",
  "puzzleTags": [
-  "Italian_Game_Two_Knights_Defense"
+  "Italian_Game_Two_Knights_Defense",
+  "Italian_Game_Anti-Fried_Liver_Defense",
+  "Italian_Game_Paris_Defense",
+  "Italian_Game_Hungarian_Defense"
  ],
  "goal": "As Black against the Italian Game, you can play the Two Knights Defence and know how to meet the attack on f7.",
  "priorKnowledge": [
@@ -37,7 +40,17 @@
     {
      "ply": 5,
      "san": "Nf6",
-     "text": "White's bishop on c4 aims at f7. 3...Nf6, the Two Knights Defence, develops your other knight (brings it off its starting square) and attacks the e4 pawn, which nothing defends, so White has to think about defence too. 3...Bc5 is the other main move. White does not have to play 4.Ng5: after 4.d3 or 4.Nc3 you keep developing, for example with ...Bc5 or ...Be7, and then castle."
+     "text": "White's bishop on c4 aims at f7. 3...Nf6, the Two Knights Defence, develops your other knight (brings it off its starting square) and attacks the e4 pawn, which nothing defends, so White has to think about defence too. 3...Bc5 is the other main move.",
+     "others": [
+      {
+       "line": "d3 Bc5",
+       "text": "White guards e4 quietly. You bring out your bishop, and can castle next."
+      },
+      {
+       "line": "Nc3 Nxe4 Nxe4 d5",
+       "text": "The knight guards e4, but you can take there all the same. When White takes back, your d-pawn attacks the knight and the bishop together, and wins the piece back."
+      }
+     ]
     },
     {
      "ply": 7,

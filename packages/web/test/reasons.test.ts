@@ -7,7 +7,7 @@ import { savedPoints } from '@chess-coach/shared/second-chance-why';
 import { golden } from '../../shared/test/golden.ts';
 import { whatIsLeft } from '../src/lib/wrong-try.ts';
 import { explainMove } from '../src/score/explain-move.ts';
-import { comesLater, namesChance, ownMove, whatItAllows, saysOfTaking, whatWasExpected, whyNotTaken, whyRight, whyWrong } from '../src/score/reasons.ts';
+import { comesLater, namesChance, ownMove, whatItAllows, saysOfTaking, whatWasExpected, whyNotTaken, whyRight, whyWrong, wouldStand } from '../src/score/reasons.ts';
 import { withoutLines } from '@chess-coach/shared/kept-back';
 
 // Positions, moves, lines and scores from real games, as the Engine gave them.
@@ -62,6 +62,12 @@ const queen = '8/8/8/1P5Q/K3rb2/3k4/8/8 w - - 1 54';
 it('says a pin last, so that nothing after it reads as done by the piece that pins', () => {
   const fen = '3k3r/1p1bb1pp/4p3/8/p1pN4/3R4/3K1PPP/1R6 w - - 0 24';
   expect(whyRight(fen, 'd4e6', ['d8c8', 'd3c3', 'b7b5'], { cp: 100 }).why[0]).toBe('Nxe6+ takes Black’s pawn on e6 and can’t be taken by Black’s bishop on d7, which White’s rook on d3 pins to its own king.');
+});
+
+// "After Rf4+, you went from better to level" was read as their own move, and they hadn't played it.
+it('says where a move nobody played would leave them', () => {
+  expect(wouldStand(played(queen, 'a4a3', { cp: -20 }, { cp: 272 }))).toBe('White would only be level.');
+  expect(wouldStand(played(queen, 'a4a3', { cp: -800 }, { cp: 272 }))).toBe('White would be losing.');
 });
 
 it('gives no reason when the line shows none, and still says what the move cost', () => {
@@ -219,10 +225,22 @@ it('says which threat a sound move stops, and which one it makes', () => {
     .toEqual(['Qg6 stops Black’s threat of checkmate with Qc2.', 'It also threatens checkmate with Qxg7.']);
 });
 
+it('says nothing of what a piece threatened that the move takes', () => {
+  const stops = { pv: ['h5f7'], score: { mate: 1 } };
+  expect(whyRight('r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 4 4', 'f6h5', ['g1f3'], { cp: 900 }, { stops }).why.join(' '))
+    .toBe('Nxh5 takes White’s queen on h5, and nothing can take back.');
+});
+
 it('points at "that chance" only where one has been named', () => {
   expect(namesChance(['Bxf3 takes the rook on f3, and wins a rook.'])).toBe(true);
   expect(namesChance(['Rd8 is checkmate.'])).toBe(true);
   expect(namesChance(['You are still better.'])).toBe(false);
+});
+
+it('doesn’t say "worse" of somebody who was winning: the percentages beside it are still about even', () => {
+  // 34. Ne7+, by somebody rated 1160: 74 to 54%.
+  const m = played('8/r7/2pp2k1/p2Np1r1/PpB1P3/1P1P2Pp/7P/5RK1 w - - 0 34', 'd5e7', { cp: -94 }, { cp: 397 });
+  expect(whyWrong(m, ['a7e7', 'f1f8']).now).toBe('White is no longer winning.');
 });
 
 it('calls a threat stopped only where the move is gone', () => {
@@ -440,7 +458,7 @@ describe('what a Mistake allows, for Live Coaching', () => {
     expect(whatWasExpected({ san: 'Nxa6', grade: 'Best' }, 'Nxa6', 'Black')).toBe('You found Black’s best answer.');
     expect(whatWasExpected({ san: 'bxa6', grade: 'Good' }, 'Nxa6', 'Black')).toBe('bxa6 is a good answer for Black too.');
     // An Inaccuracy can be to walk into mate at once, where another move holds out.
-    for (const grade of ['Inaccuracy', 'Blunder'] as const) expect(whatWasExpected({ san: 'dxe4', grade }, 'Nxa6', 'Black')).toBe('You expected dxe4, but Black has Nxa6.');
+    for (const grade of ['Inaccuracy', 'Blunder'] as const) expect(whatWasExpected({ san: 'dxe4', grade }, 'Nxa6', 'Black')).toBe('Black has better than dxe4: Nxa6.');
   });
 
   it('names no sound move, on every Mistake and Blunder of the golden games', () => {

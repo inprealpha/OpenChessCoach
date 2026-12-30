@@ -4,8 +4,8 @@ import { moveLabel, moveNumberOf } from '@chess-coach/shared/chess';
 import { assertBriefWithinBudget, BriefTooLargeError, buildBrief, keptBack, nextToFind, type Brief } from '@chess-coach/shared/coach/brief';
 import { ENGINE_TOOL_JOBS, firstLooks, maxEngineQuestions, plainAnswer, type CheckedLine } from '@chess-coach/shared/coach/engine-tool';
 import { guardReply } from '@chess-coach/shared/coach/guard';
-import { offeredWish } from '@chess-coach/shared/coach/wishes';
-import type { CoachAsk, CoachReply, FoundFalse } from '@chess-coach/shared/coach/types';
+import { isQuestion, offeredWish } from '@chess-coach/shared/coach/wishes';
+import { FROM_HERE, THIS_AGAIN, type CoachAsk, type CoachReply, type FoundFalse } from '@chess-coach/shared/coach/types';
 import { saidInPlay, type CoachJob, type CoachModels, type CoachProviderInfo, type CoachSelection, type CoachStatus, type Settings } from '@chess-coach/shared/protocol';
 import { type Clock, iso } from '../clock.ts';
 import { all, getMeta, setMeta, type Db } from '../db.ts';
@@ -18,12 +18,14 @@ import { historyFromSans } from '../tempting-moves/ask.ts';
 import { withCoachDeadline } from './deadline.ts';
 import { movesFromNowhere } from '@chess-coach/shared/coach/moves-named';
 import { containsInternalText, wholeSentences } from './parse.ts';
+import type { BoardTool } from './board-tool.ts';
 import type { GamesTool } from './games-tool.ts';
 import { engineLimits, EngineTool, type AskPeople, type EngineCall } from './engine-tool.ts';
 import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, CoachUnreachedError, type CoachPort } from './port.ts';
 import { proofPrompt } from './prompts.ts';
 import { CoachRouter, PROVIDER_LABELS } from './router.ts';
 import { answersTo, lostTheReason, SECOND_READING_MS, takeOut } from './second-reading.ts';
+import { SharedAnswers } from './shared-answers.ts';
 
 /**
  * Who reads Opus's explanation of a key moment again. On 240 of them Sonnet took out as much that was
@@ -43,6 +45,11 @@ export interface AskOptions {
   engine?: EngineService;
   /** The Player's games, for something they typed about their play. */
   games?: GamesTool;
+  /** The board beside a conversation about the Player's own chess, and what stands on it already, for the Coach to read. */
+  board?: BoardTool;
+  onBoard?: string;
+  /** What the Player can start from the answer, by name. */
+  starts?: readonly string[];
   /** Hears what the Coach is doing while no text streams, such as asking the Engine. */
   onStatus?: (status: string) => void;
   /** Hears the lines the app had the Engine look at, before the Coach has said anything. */
@@ -55,6 +62,11 @@ export interface AskOptions {
   foundFalse?: FoundFalse[];
 }
 
+/** An answer before the desktop has looked up what its button opens: `picked` is that by its name. */
+export interface Answer extends CoachReply {
+  picked?: string;
+}
+
 /** What the Player typed, with a look at the Engine or their games: the questions to the Engine end by 20 seconds (`engineLimits`), then the Coach answers. */
 const QUESTION_DEADLINE_MS = 45_000;
 /** The models that may add a word to a Lesson's note without being asked: what they said was measured to be true. */
@@ -62,7 +74,10 @@ const NOTE_MODELS = ['opus', 'sonnet'];
 /** Before what the Engine found, when the Coach couldn't finish its answer. */
 const RAN_OUT = 'The Coach couldn’t finish its answer, but this much was checked.';
 const UNREACHED = 'Your desktop can’t reach the Coach. Check its internet connection.';
+const FIND_IT = 'What would you play here?';
 const MAX_THREADS = 200;
+/** How many sentences about a move tried are kept: a few weeks of Second chances. */
+const KEPT_TRIES = 300;
 /** How many of the last answers a follow-up's brief still tells the Coach about. */
 const REMEMBERED_TURNS = 4;
 
@@ -97,7 +112,14 @@ export const CALLS_AT_ONCE = 4;
 export const REVIEW_CALLS_AT_ONCE = CALLS_AT_ONCE - 1;
 /** How long a stopped call keeps its place, for its program to end. */
 const STOPPING_MS = 10_000;
+/** How many of the newest calls are kept, whatever they were for. */
 export const MAX_LOGGED_CALLS = 500;
+/**
+ * The logged answers about the Player's own play, as an SQL condition: those they asked for as such, and those under a move
+ * that sent them to practise something or to keep something in mind. "Why is this bad?" gets no such start. Under the clock
+ * that ran out they were told to play with extra seconds, and for a week nothing came back to it.
+ */
+export const ABOUT_THEIR_PLAY = `(job = 'about-player' OR (job = 'why' AND brief ->> '$.weAsked' IS NULL AND COALESCE(raw_reply ->> '$.start', '${THIS_AGAIN}') NOT IN ('${THIS_AGAIN}', '${FROM_HERE}')))`;
 /** Clears the questions of Coach calls older than the oldest one kept (the parameter), through the index on call_id. */
 export const QUESTION_CLEANUP = 'DELETE FROM coach_questions WHERE call_id < ?';
 
@@ -111,6 +133,8 @@ export class CoachService {
   private started: number[];
   private running = 0;
   private readonly turns = new Set<() => void>();
+  /** The sentences about a move just tried. Second chances have them written before the Player needs them. */
+  private readonly tries = new SharedAnswers<Answer>(KEPT_TRIES);
   private resetTimer: NodeJS.Timeout | undefined;
   private readonly stopWatchingClock?: () => void;
   private closed = false;
@@ -300,9 +324,27 @@ export class CoachService {
    * Asks the Coach. Every Engine fact in `ask` comes from the desktop's Engine.
    * A Why Question or a Review moment may also ask `options.engine` while it answers.
    */
-  async ask(ask: CoachAsk, onText: (delta: string) => void, options: AskOptions = {}): Promise<CoachReply> {
+  async ask(ask: CoachAsk, onText: (delta: string) => void, options: AskOptions = {}): Promise<Answer> {
+    if (ask.job !== 'try' || ask.question || !ask.move) return this.askNow(ask, onText, options);
+    const answer = await this.tries.get(this.tryKey(ask, ask.move.uci), options.signal, (signal) => this.askNow(ask, () => undefined, { ...options, signal }));
+    onText(answer.text);
+    return answer;
+  }
+
+  /** The sentence about a move tried, where it is written already and gives nothing away. */
+  saidOfTry(of: Pick<CoachAsk, 'fen' | 'playerSide'>, uci: string): string | undefined {
+    return this.speaksInPlay ? this.tries.known(this.tryKey(of, uci))?.text || undefined : undefined;
+  }
+
+  /** Everything that a sentence about a move tried depends on, but the rating. */
+  private tryKey({ fen, playerSide, toFind }: Pick<CoachAsk, 'fen' | 'playerSide' | 'toFind'>, uci: string): string {
+    const settings = this.settings();
+    return JSON.stringify([this.provider, modelFor(settings), settings.wishes, fen, playerSide, uci, toFind]);
+  }
+
+  private async askNow(ask: CoachAsk, onText: (delta: string) => void, options: AskOptions): Promise<Answer> {
     const provider = this.provider;
-    let soFar: (() => CoachReply | undefined) | undefined;
+    let soFar: (() => Answer | undefined) | undefined;
     return withCoachDeadline(options.signal, async (signal) => {
       await this.assertAvailable();
       signal.throwIfAborted();
@@ -334,7 +376,7 @@ export class CoachService {
     return job === 'why' || job === 'about-player' ? QUESTION_DEADLINE_MS : undefined;
   }
 
-  private async answer(ask: CoachAsk, onText: (delta: string) => void, options: AskOptions, provider: CoachSelection, onSoFar: (reply: () => CoachReply | undefined) => void): Promise<CoachReply> {
+  private async answer(ask: CoachAsk, onText: (delta: string) => void, options: AskOptions, provider: CoachSelection, onSoFar: (reply: () => Answer | undefined) => void): Promise<Answer> {
     const coachName = this.coach.name;
     const brief: Brief = { ...this.brief(ask), ...(options.foundFalse ? { foundFalse: options.foundFalse } : {}) };
     const settings = getSettings(this.db);
@@ -375,6 +417,9 @@ export class CoachService {
           ...(looked.length ? { looked: JSON.stringify(looked) } : {}),
           ...(why && options.people ? { people: true } : {}),
           ...(options.games ? { games: options.games } : {}),
+          ...(options.board ? { board: options.board } : {}),
+          ...(options.onBoard ? { looked: options.onBoard } : {}),
+          ...(options.starts ? { starts: options.starts } : {}),
           ...(tool ? { engine: tool, ...(options.deadlineMs !== undefined ? { deadlineMs: options.deadlineMs } : {}) } : {}),
         },
         // Another provider's deltas can contain the input or tool chatter, and a Lesson's answer is
@@ -423,32 +468,41 @@ export class CoachService {
       throw new AppError('coach-error', 'The Coach couldn’t answer: its reply was empty. Try asking again.');
     }
     // Its own words come back to it as what it told the Player, so a move of no game would be believed again tomorrow.
-    const madeUp = ask.job === 'about-player' ? movesFromNowhere(raw.text, [ask.question, brief.summary, ...[brief.player, brief.lately, brief.told, options.games?.said].flatMap((of) => of ?? [])].join('\n')) : [];
+    const madeUp = ask.job === 'about-player' ? movesFromNowhere(raw.text, [ask.question, brief.summary, ...(brief.corrections ?? []), brief.thisGame, ...[brief.player, brief.lately, brief.told, options.games?.said, options.board?.said].flatMap((of) => of ?? [])].join('\n')) : [];
     if (madeUp.length) {
       this.log(coachName, ask, model, brief, null, madeUp.map(({ text }) => `text names ${text}, which is in no game it was told of`));
       throw new AppError('coach-error', `The Coach named ${madeUp[0]!.text}, a move it saw in none of your games, so its answer isn’t shown. Try asking again.`);
     }
     // Moves the Engine's answers gave the Coach count as Engine output; a move it made up is still stripped.
-    const guarded = guardReply(brief, raw, tool?.moves, keptBack(ask));
-    const reply: CoachReply = {
-      text: guarded.text,
+    const { board } = options;
+    const view = board?.view;
+    const guarded = guardReply(view ? { ...brief, fen: view.fen, candidates: view.candidates } : brief, raw, view?.moves ?? tool?.moves, board ? await board.keptBack() : keptBack(ask));
+    const onBoard = board?.shown(raw.line);
+    const reply: Answer = {
+      // It gave the move away that the Player is to find.
+      text: guarded.text || (onBoard?.find ? FIND_IT : ''),
       arrows: guarded.arrows,
       highlights: guarded.highlights,
       stripped: guarded.stripped.length,
       model,
       engineQuestions: tool?.questions ?? 0,
+      ...(onBoard ? { board: onBoard } : {}),
+      // A Puzzle set's name would tell what to look for.
+      ...(raw.start && options.starts?.includes(raw.start) && !onBoard?.find ? { picked: raw.start } : {}),
     };
     // Out of time from here on, the Player gets it as it was written.
     onSoFar(() => reply);
     const takenOut = await this.readAgain(ask, brief, reply, options, provider);
     this.log(coachName, ask, model, brief, takenOut.length ? { ...raw, takenOut } : raw, guarded.stripped, tool?.calls);
     const wish = offeredWish(raw.wish, ask.question, settings.wishes);
+    const aboutThem = offeredWish(raw.aboutThem, ask.question, settings.corrections);
     if (ask.threadId) this.remember(`${provider}:${ask.threadId}`, ask, reply.text);
     onText(reply.text.slice(shown.length));
     return {
       ...reply,
       ...(why && tool?.checked.length ? { checked: tool.checked } : {}),
       ...(why && wish ? { wish } : {}),
+      ...(aboutThem ? { aboutThem } : {}),
     };
   }
 
@@ -491,7 +545,7 @@ export class CoachService {
   }
 
   private async lookFirst(tool: EngineTool, ask: CoachAsk, { onChecked }: AskOptions): Promise<void> {
-    const looks = firstLooks(ask, this.threads.has(this.threadOf(ask) ?? ''));
+    const looks = firstLooks(ask, !!this.threads.get(this.threadOf(ask) ?? '')?.length);
     await Promise.all(looks.map((look) => tool.ask(look)));
     // Whichever search ends first, the move they asked about is read first.
     tool.calls.sort((a, b) => looks.indexOf(a.question) - looks.indexOf(b.question));
@@ -516,6 +570,11 @@ export class CoachService {
     return (this.threads.get(this.threadOf({ threadId }) ?? '') ?? []).map((t) => t.answer);
   }
 
+  /** Takes these questions with their answers out of every conversation. */
+  forget(questions: readonly string[]): void {
+    for (const [thread, turns] of this.threads) this.threads.set(thread, turns.filter(({ question = '' }) => !questions.some((said) => isQuestion(said, question))));
+  }
+
   /** Builds and checks the brief exactly as a Coach call would. */
   brief(ask: CoachAsk): Brief {
     try {
@@ -525,7 +584,7 @@ export class CoachService {
         ask: wishes.length ? { ...ask, ...openingOf(ask) } : ask,
         profile: getProfile(this.db),
         wishes,
-        ...(thread && this.threads.has(thread) ? { summary: summaryOf(this.threads.get(thread)!) } : {}),
+        ...(thread && this.threads.get(thread)?.length ? { summary: summaryOf(this.threads.get(thread)!) } : {}),
       });
       // Told the better moves, Haiku said them in other words ("race your a-pawn"). Only Opus keeps them to itself.
       if (saidInPlay(ask.job) && !this.speaksInPlay) brief.candidates = brief.candidates.filter((c) => c.asked);
@@ -558,14 +617,11 @@ export class CoachService {
     for (const c of engineCalls) {
       question.run(lastInsertRowid, JSON.stringify(c.question), c.answer ? JSON.stringify(c.answer) : null, c.refused ?? null, c.ms);
     }
-    const trimmed = this.db
-      .prepare('DELETE FROM coach_calls WHERE id NOT IN (SELECT id FROM coach_calls ORDER BY id DESC LIMIT ?)')
-      .run(MAX_LOGGED_CALLS);
+    const oldest = this.db.prepare('SELECT MIN(id) AS id FROM (SELECT id FROM coach_calls ORDER BY id DESC LIMIT ?)').get(MAX_LOGGED_CALLS) as { id: number };
+    // What it told the Player about their play stays: told.ts follows it up, also after months of Lessons.
+    const trimmed = this.db.prepare(`DELETE FROM coach_calls WHERE id < ? AND NOT ${ABOUT_THEIR_PLAY}`).run(oldest.id);
     // Only once calls were trimmed: most calls trim nothing and ask the Engine nothing.
-    if (trimmed.changes) {
-      const oldest = this.db.prepare('SELECT MIN(id) AS id FROM coach_calls').get() as { id: number };
-      this.db.prepare(QUESTION_CLEANUP).run(oldest.id);
-    }
+    if (trimmed.changes) this.db.prepare(QUESTION_CLEANUP).run(oldest.id);
   }
 }
 

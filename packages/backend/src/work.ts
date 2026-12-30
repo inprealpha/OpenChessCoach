@@ -1,0 +1,192 @@
+// The one piece of work the Player agreed to (shared/work.ts): kept here, with what their games since show.
+import type { Start } from '@chess-coach/shared/coach/types';
+import { moveLabel, piecesOf, playLine } from '@chess-coach/shared/chess';
+import { VALUE } from '@chess-coach/shared/coach/explain';
+import { workOn } from '@chess-coach/shared/player-picture';
+import type { PlayTopic } from '@chess-coach/shared/traits';
+import { PRACTISE, WORK, type LeftPiece, type WorkIn, type WorkSoFar } from '@chess-coach/shared/work';
+import { all, getMeta, one, setMeta } from './db.ts';
+import { practiceDay } from '@chess-coach/shared/second-chance';
+import { isBadGrade, type MoveGrade } from '@chess-coach/shared/grader';
+import { AppError } from './errors.ts';
+import type { AppContext } from './handlers/index.ts';
+import { dayOf } from './lately.ts';
+import { ownRows, pictureOf, scoreOf, type OwnGame } from './player-picture.ts';
+import { hasOf, quickLooks, type QuickLook } from './quick-look.ts';
+import { ENOUGH_TO_SAY, sinceThen, WENT_WRONG, wentWrongIn, type Since } from './since.ts';
+import { leftBehind } from './turns.ts';
+
+const KEY = 'work';
+export interface Kept { topic: PlayTopic; at: string }
+
+/** How a game went, after "3 games since:": where it went wrong, and where it never did. */
+const WENT: Record<PlayTopic, { wrong: string; right: string }> = {
+  taken: { wrong: 'left something', right: 'left nothing' },
+  'opening-moves': { wrong: 'went wrong', right: 'never went wrong there' },
+  free: { wrong: 'missed something', right: 'missed nothing' },
+  mates: { wrong: 'missed one', right: 'missed none' },
+  time: { wrong: 'lost on time', right: 'never lost on time' },
+  resigning: { wrong: 'gave up early', right: 'never gave up early' },
+  'won-games': { wrong: 'let one slip', right: 'let none slip' },
+};
+
+/** The piece of work that such a start is practice for. */
+export const workBehind = (start: Start): PlayTopic | undefined =>
+  (Object.keys(PRACTISE) as PlayTopic[]).find((topic) => JSON.stringify(PRACTISE[topic]) === JSON.stringify(start));
+
+/** What the app would have them work on, where their mistake in this second chance is one of that kind. Nothing once they agreed to something: they aren't asked again. */
+export function workAt(app: AppContext, position: string): PlayTopic | null {
+  if (keptIn(app)) return null;
+  const topic = workOn(pictureOf(app))?.trait?.topic;
+  const kind = topic && WENT_WRONG[topic];
+  const chance = one<{ game_id: number; ply: number }>(app.db, 'SELECT game_id, ply FROM second_chances WHERE position = ? ORDER BY game_id DESC', position);
+  const look = chance && quickLooks(app).get(chance.game_id);
+  return kind && look && hasOf(kind, { ...look, seen: look.seen.filter((s) => s.ply === chance.ply) }) ? topic : null;
+}
+
+/** How many of the newest games are gone through for pieces lost the same way, and how many of them are named. */
+const NEWEST = 20;
+const NAMED = 3;
+/** Moves of the game itself: more make a list. */
+const HERE = 2;
+
+/**
+ * What the Review of a game says of the piece of work: while they haven't agreed to one, that this game wasn't the only one
+ * where it went wrong; afterwards, how it went in this game. In three simulated first evenings of three this is the page they
+ * went to by themselves, and nobody opened How you play from the menu.
+ */
+export function workIn(app: AppContext, gameId: number): WorkIn | null {
+  const [rows, looks] = [ownRows(app.db), quickLooks(app)];
+  const row = rows.find((g) => g.id === gameId);
+  const trait = row && workOn(pictureOf(app))?.trait;
+  if (!trait) return null;
+  const { topic, costs, because } = trait;
+  const look = looks.get(gameId);
+  const kept = keptIn(app);
+  const since = !!kept && Date.parse(row.played_at) > Date.parse(kept.at);
+  const [wrong, kind] = [wentWrongIn(topic, row, look), WENT_WRONG[topic]];
+  // Of the clock and of resigning, the result has said already that it went well.
+  if (wrong === undefined || (!wrong && !(since && kind))) return null;
+  // After a loss nobody believes it: one had lost a knight to a fork that no single move gave away.
+  if (!wrong && scoreOf(row) === 0) return null;
+  const plies = kind && look ? look.seen.filter((s) => hasOf(kind, { ...look, seen: [s] })).map((s) => s.ply) : [];
+  const left = topic === 'taken' && look ? leftIn(row, look) : [];
+  // A piece lost at once comes before one that nobody took: the first two of the game were named, and the knight and the bishop it lost weren't.
+  const weight = (l: ReturnType<typeof leftIn>[number] | undefined) => (l ? VALUE[l.role] + (l.lost ? VALUE.queen : 0) : 0);
+  const worst = plies.map((ply) => ({ ply, here: left.find((l) => l.ply === ply) })).sort((a, b) => weight(b.here) - weight(a.here)).slice(0, HERE).sort((a, b) => a.ply - b.ply);
+  const newest = rows.filter((g) => looks.has(g.id)).slice(0, NEWEST);
+  return {
+    topic,
+    ...(since ? { went: WENT[topic][wrong ? 'wrong' : 'right'] } : {}),
+    moves: worst.map(({ ply, here }) => here ?? { ply, move: played(row, ply).label }),
+    before: since || topic !== 'taken' ? [] : newest.filter((g) => g.id !== gameId).flatMap((g) => dearest(leftIn(g, looks.get(g.id)!).filter((l) => l.lost)).slice(0, 1).map(({ ply, move, role }) => ({ ply, move, role, gameId: g.id, opponent: g.player_side === 'white' ? g.black : g.white })))
+      .sort((a, b) => VALUE[b.role] - VALUE[a.role]).slice(0, NAMED),
+    of: newest.length,
+    costs: costs ?? because[0]!,
+  };
+}
+
+const dearest = <T extends LeftPiece>(of: readonly T[]) => [...of].sort((a, b) => VALUE[b.role] - VALUE[a.role]);
+
+function played(g: OwnGame, ply: number) {
+  const line = playLine(g.start_fen, g.moves.split(' ').slice(0, ply + 1));
+  const move = line[ply - 1]!;
+  return { move, next: line[ply], label: moveLabel(move.fenBefore, move.san) };
+}
+
+/** The pieces the Player left in a game, pawns aside. `lost`: the opponent took it at once, and not in return for something as good. */
+function leftIn(g: OwnGame, look: QuickLook): (LeftPiece & { lost: boolean })[] {
+  return look.seen.filter((s) => s.left).flatMap(({ ply, reply }) => {
+    const { move, next, label } = played(g, ply);
+    const piece = leftBehind({ ...move, side: g.player_side }, reply)?.piece;
+    if (!piece || piece.role === 'pawn') return [];
+    const gained = piecesOf(move.fenBefore).find((p) => p.square === move.uci.slice(2, 4));
+    return [{ ply, move: label, role: piece.role, lost: next?.uci.slice(2, 4) === piece.square && VALUE[piece.role] - (gained ? VALUE[gained.role] : 0) >= VALUE.knight - VALUE.pawn }];
+  });
+}
+
+export function keepWork(app: AppContext, topic: PlayTopic | null): WorkSoFar | null {
+  if (topic !== null && !Object.hasOwn(WORK, topic)) throw new AppError('bad-request', 'That is no piece of work.');
+  setMeta(app.db, KEY, JSON.stringify(topic && { topic, at: app.clock.now().toISOString() }));
+  return workSoFar(app);
+}
+
+/** What the Player agreed to work on. */
+export const keptIn = ({ db }: Pick<AppContext, 'db'>) => JSON.parse(getMeta(db, KEY) ?? 'null') as Kept | null;
+
+export function workSoFar(app: AppContext): WorkSoFar | null {
+  const kept = keptIn(app);
+  if (!kept) return null;
+  const { topic, at } = kept;
+  const since = sinceThen(app, at);
+  const clearly = changeIn(topic, since);
+  return { topic, since: `${sinceSays(topic, since)}${newOnesSay(app, topic)}`, ...(inTenGames(topic, since) ? { counted: true } : {}), ...(clearly ? { changed: CLEARLY[clearly] } : since.looked >= NO_CHANGE ? { stuck: true } : {}) };
+}
+
+/** How far back a mistake counts as one that came back. */
+const DAYS_BACK = 7;
+
+/**
+ * How many times this week the first try at a position left something to be taken, for a Player who works on just that: once a
+ * day, at the first of the day, and only where another day this week had one. Said at each of them, somebody who practises
+ * every day would hear it up to 10 times a week. Never of a kind they didn't agree to: four counts said unasked were luck.
+ */
+export function leftAgain({ db }: Pick<AppContext, 'db'>, now: number): number | undefined {
+  if (keptIn({ db })?.topic !== 'taken') return undefined;
+  const week = all<{ at: string }>(db, 'SELECT at FROM chance_tries WHERE first = 1 AND left_taken = 1 AND at >= ? AND at <= ?', new Date(practiceDay(now, 1 - DAYS_BACK)).toISOString(), new Date(now).toISOString());
+  const today = week.filter(({ at }) => Date.parse(at) >= practiceDay(now)).length;
+  return today === 1 && week.length > 1 ? week.length : undefined;
+}
+
+/** How the positions that stand in went: how often the Player went wrong at the first try, and how often players of that level do. */
+export function standInsTried({ db, newPositions }: Pick<AppContext, 'db' | 'newPositions'>): { tried: number; wrong: number; usual: number } {
+  const first = all<{ position: string; grade: MoveGrade | null }>(db, 'SELECT s.position, t.grade, MIN(t.id) FROM stand_ins s JOIN chance_tries t ON t.position = s.position WHERE t.first = 1 GROUP BY s.position');
+  return {
+    tried: first.length,
+    wrong: first.filter(({ grade }) => grade === null || isBadGrade(grade)).length,
+    usual: first.reduce((sum, { position }) => sum + (newPositions.get(position)?.known.held?.danger ?? 0), 0),
+  };
+}
+
+/** With fewer, one lucky move would be the news. */
+const NEW_ONES = 5;
+
+/** Whether what they found in their own positions holds in ones they had never seen, long before their games can show it. */
+function newOnesSay(app: AppContext, topic: PlayTopic): string {
+  if (topic !== 'taken') return '';
+  const { tried, wrong, usual } = standInsTried(app);
+  const often = (n: number) => `${n} ${n === 1 ? 'time' : 'times'}`;
+  return tried < NEW_ONES ? '' : ` In ${tried} positions new to you, you went wrong ${often(wrong)}. Players at your level do about ${often(Math.round(usual))}.`;
+}
+
+/** For the Coach, which hears of it before its own advice. */
+export function workLine(app: AppContext): string[] {
+  const kept = keptIn(app);
+  return kept ? [`${dayOf(kept.at, app.clock.now())}, they said they would work on this: “${WORK[kept.topic]}” ${sinceSays(kept.topic, sinceThen(app, kept.at))}${newOnesSay(app, kept.topic)}`] : [];
+}
+
+/** After so many games without a clear change, keeping it in mind hasn't been enough. */
+const NO_CHANGE = 20;
+const CLEARLY = { fewer: 'Clearly less often than before.', more: 'Clearly more often than before.' };
+/** Pieces left are counted by the time, as somebody leaves one in most games whatever they do; the rest by the game. */
+const changeIn = (topic: PlayTopic, since: Since) => (since.pending && topic !== 'time' ? null : (topic === 'taken' ? since.left() : since.count(topic))?.clearly ?? null);
+
+/** Pieces left since then, out of 10 games, once there are enough games to say it. */
+const inTenGames = (topic: PlayTopic, since: Since) => (topic === 'taken' && !since.pending ? since.left() : null);
+
+function sinceSays(topic: PlayTopic, since: Since): string {
+  if (!since.games) return 'Your next game counts.';
+  const games = `${since.games} ${since.games === 1 ? 'game' : 'games'} since`;
+  const { wrong, of, before } = since.count(topic);
+  // Only the clock is known without the Engine.
+  if (topic !== 'time' && since.pending) return `${games}, still being looked through.`;
+  if (!of) return topic === 'won-games' && since.looked ? `${games}, none that you were winning.` : `${games}, not looked through yet.`;
+  const some = topic === 'won-games' ? 'where you were winning' : since.withoutBullet ? 'counted (bullet isn’t)' : 'looked through';
+  const counted = `${games}${of < since.games ? `, ${of} ${some}` : ''}`;
+  const clearly = changeIn(topic, since);
+  const change = clearly ? ` ${CLEARLY[clearly]}` : ' No clear change yet.';
+  const left = inTenGames(topic, since);
+  if (left) return `${counted}: you left something ${left.inTen} ${left.inTen === 1 ? 'time' : 'times'} in 10 games, before that ${left.before}.${change}`;
+  const went = WENT[topic];
+  return `${counted}: ${wrong ? `${went.wrong}${of > 1 ? ` in ${wrong}` : ''}` : went.right}.${before === null ? '' : ` Before that, in ${before} of 100 games.${clearly || of >= ENOUGH_TO_SAY ? change : ''}`}`;
+}

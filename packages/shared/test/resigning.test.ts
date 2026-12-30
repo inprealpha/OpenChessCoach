@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { gradeFromAnalyses } from '../src/analysis.ts';
 import { INITIAL_FEN, playLine } from '../src/chess.ts';
-import { resignedEarly, resignedOrMated } from '../src/resigning.ts';
+import { resignation, resignedEarly, resignedOrMated } from '../src/resigning.ts';
 
 const game = (termination: string, source: 'lichess' | 'chesscom' | 'pgn' | 'engine' = 'lichess', result = '0-1') =>
   ({ source, result, pgn: `[Site "${source === 'chesscom' ? 'Chess.com' : 'https://lichess.org/abcdefgh'}"]\n[Termination "${termination}"]\n\n1. e4 ${result}` });
@@ -26,4 +26,10 @@ it('finds only a game that wasn’t lost when the Player resigned', () => {
   expect(resignedEarly(game('Time forfeit'), ended(-300))).toBe(false);
   expect(resignedEarly(game('Normal'), ended(-300, ['f2f3', 'e7e5', 'g2g4', 'd8h4']))).toBe(false);
   expect(resignedEarly(game('Normal'), { ...ended(0), moves: [] })).toBe(false);
+});
+
+it('tells a game that was lost when the Player resigned from one that ended in checkmate', () => {
+  expect([-360, -361].map((cp) => resignation(game('Normal'), ended(cp)))).toEqual(['early', 'lost']);
+  expect(resignation(game('Normal'), ended(-900, ['f2f3', 'e7e5', 'g2g4', 'd8h4']))).toBeUndefined();
+  expect(resignation(game('Time forfeit'), ended(-900))).toBeUndefined();
 });

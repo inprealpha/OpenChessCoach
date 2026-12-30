@@ -13,10 +13,28 @@ export function openingMoment(review: Pick<Review, 'moments' | 'moves'>): KeyMom
   return review.moments.find((m) => m.first) ?? review.moments.reduce<KeyMoment | undefined>((most, m) => (most && cost(review, most) >= cost(review, m) ? most : m), undefined);
 }
 
-/** Where Next goes from a move: on through the game to a key moment not opened yet, then back to any before it. */
-export function nextMoment(moments: readonly KeyMoment[], cursor: number, opened: ReadonlySet<number>): KeyMoment | undefined {
-  const left = moments.filter((m) => m.ply !== cursor && !opened.has(m.ply));
-  return left.find((m) => m.ply > cursor) ?? left[0];
+/** How many key moments a Review leads with. After a loss players look at one or two of five. */
+const LEADING = 2;
+
+/**
+ * The key moments a Review leads through, in its order: where it opens, then the others as they came in the game. Where
+ * at least two would wait, it leads with the two costliest, and through the rest only with `all`: the line that offers
+ * one more would take that one's place. One the Player has just `tried` comes first, so that the count goes on from it.
+ */
+export function wayThrough(review: Pick<Review, 'moments' | 'moves'>, all: boolean, tried?: ReadonlySet<number>): KeyMoment[] {
+  const first = openingMoment(review);
+  if (!first) return [];
+  const rest = review.moments.filter((m) => m !== first);
+  const few = review.moments.length < LEADING + 2;
+  const second = few ? undefined : openingMoment({ moments: rest, moves: review.moves });
+  const leading = second ? [first, second] : [first, ...rest];
+  const known = (m: KeyMoment) => !!tried?.has(m.ply);
+  return [...leading.filter(known), ...leading.filter((m) => !known(m)), ...(all && second ? rest.filter((m) => m !== second) : [])];
+}
+
+/** Where Next goes from a move: to the first key moment on the way that isn't opened yet. */
+export function nextMoment(way: readonly KeyMoment[], cursor: number, opened: ReadonlySet<number>): KeyMoment | undefined {
+  return way.find((m) => m.ply !== cursor && !opened.has(m.ply));
 }
 
 /**
@@ -24,10 +42,13 @@ export function nextMoment(moments: readonly KeyMoment[], cursor: number, opened
  * after the last one the overview. Read ahead, a part is there by the time it is opened, and one the
  * Player never comes near is never paid for.
  */
-export function partsToAsk(review: Pick<Review, 'moments' | 'overviewPending'>, cursor: number, summary: boolean, opened: ReadonlySet<number>): { open?: number; ahead?: number } {
-  const missing = review.moments.filter((m) => !m.explanation).map((m) => m.ply);
+export function partsToAsk(review: Pick<Review, 'moments' | 'overviewPending'>, way: readonly KeyMoment[], cursor: number, summary: boolean, opened: ReadonlySet<number>): { open?: number; ahead?: number } {
   const overview = review.overviewPending ? OVERVIEW : undefined;
-  const open = summary || !cursor ? overview : missing.find((ply) => ply === cursor);
-  const ahead = nextMoment(review.moments.filter((m) => !m.explanation), cursor, opened)?.ply ?? overview;
+  const open = summary || !cursor ? overview : review.moments.find((m) => m.ply === cursor && !m.explanation)?.ply;
+  const ahead = nextMoment(way.filter((m) => !m.explanation), cursor, opened)?.ply ?? overview;
   return { ...(open !== undefined ? { open } : {}), ...(ahead !== undefined && ahead !== open ? { ahead } : {}) };
 }
+
+/** What the Coach writes while the Player tries the game's mistakes, in the order it is read once they are back: the summary, where the Review leads, and then the rest. */
+export const partsAhead = (review: Pick<Review, 'moments' | 'moves' | 'overviewPending'>): { ply?: number }[] =>
+  [...(review.overviewPending ? [{}] : []), ...wayThrough(review, true).map(({ ply }) => ({ ply }))];

@@ -1,40 +1,42 @@
 # OpenChessCoach
 
-**Learn chess from your own mistakes.** Play a game or bring one in, try its worst moments again, and see why your move failed. It is free, runs on your own computer and needs no account.
+**Learn chess from your own mistakes.** Keep playing on Lichess or Chess.com. Type your username there, and the app goes through your games with Stockfish. You try your worst moments again. It says in words why your move failed, and on a later day it asks you the same position again, to see if you still find the move.
 
-![Black to move after 1. f3 e5 2. g4. Find mate in one.](https://raw.githubusercontent.com/inprealpha/OpenChessCoach/main/site/og.png)
+![The queen gives check on h7 and works: it wins a bishop and a knight. Below it, the move played in the game: “Kg1, Blunder. The queen on h3 was already under attack, and Black’s knight can take it. You lose a queen and a pawn. This one will be back another day, to see if you still find it.”](https://raw.githubusercontent.com/inprealpha/OpenChessCoach/main/docs/images/second-chance.jpg)
 
-- **Your mistakes come back.** You look for a better move in a position from your own game, and it comes back on up to two later days.
-- **A game can stop when you give something away.** The app says what the move allows, and you can take it back. Smaller mistakes and missed chances wait until the game is over.
-- **Opponents play like people** rated 400 to 2000 on Lichess.
-- **64 Lessons, and Puzzles from real games**, from your first moves to the end of intermediate level.
-- **Add a Coach if you like**, and ask why about any move. It uses your own Claude, Codex, Pi or OpenCode.
+It is free for as many games as you like, runs on your own computer and needs no account. Here is what it adds to the site you play on:
+
+- **Your mistakes come back**, from all your games together, on up to two later days. Learn from your mistakes on Lichess and Game Review on Chess.com take one game at a time.
+- **One thing to work on, counted in your games.** For example: “In 10 games you leave something to be taken 13 times. Players 200 points higher: 7 times.” You can open the latest ones.
+- **Practise against somebody you know.** Type a username, such as your next opponent’s. The computer opens as they do and then plays like a person of their rating.
+- **A game can stop when you give something away.** The app says what the move allows, and you can take it back.
+- **If you have Claude, Codex, Pi or OpenCode**, ask why about any move, or what costs you the most games. Stockfish judges the moves, and the Coach only explains them. You don’t need one for the rest.
+
+There are also 64 Lessons, from your first moves to the end of intermediate level, and Puzzles from real games.
 
 Nobody has shown yet that it makes you play better, and we don’t claim it.
 
 ## Install
 
-This is the 1.0 beta. It brings what it needs, adds an icon and opens in your browser: a 100 MB download.
+This is the 1.0 beta. It downloads about 100 MB, adds an icon and opens in your browser.
 
-**With Claude Code or Codex**, paste this and approve both steps:
+**On Windows**, [download OpenChessCoach-Setup.exe](https://github.com/inprealpha/OpenChessCoach/releases/latest/download/OpenChessCoach-Setup.exe) and open it. Your browser may say that few people have downloaded it: choose to keep it. Windows then says “Windows protected your PC”. Press **More info**, then **Run anyway**. It says so because we haven’t paid for a certificate that names us. If there is no **Run anyway**, Windows allows only programs Microsoft knows, and this one won’t open there.
 
-```text
-Install OpenChessCoach on this computer by following https://raw.githubusercontent.com/inprealpha/OpenChessCoach/main/INSTALL.md
-```
-
-**Or run one line.** On macOS or Linux:
+**On a Mac or Linux**, open the app called Terminal, paste this line and press Return:
 
 ```sh
 curl -fsSLo /tmp/openchesscoach.sh https://github.com/inprealpha/OpenChessCoach/releases/latest/download/install.sh && bash /tmp/openchesscoach.sh
 ```
 
-In PowerShell on Windows:
+A Mac may say “Possible malware, Paste blocked”. It says that about any line copied from a browser when you hardly ever use Terminal, and you can choose to paste it anyway.
 
-```sh
-powershell -ExecutionPolicy Bypass -c "irm https://github.com/inprealpha/OpenChessCoach/releases/latest/download/install.ps1 | iex"
+**If you use Claude Code or Codex**, you can paste this sentence there instead, and approve both steps:
+
+```text
+Install OpenChessCoach on this computer by following https://raw.githubusercontent.com/inprealpha/OpenChessCoach/main/INSTALL.md
 ```
 
-The same line updates it. **Settings → Stop the app** ends it. [One line removes it](https://github.com/inprealpha/OpenChessCoach/blob/main/INSTALL.md#remove-the-app) and leaves your games.
+Do the same again to update it. **Settings → Stop the app** ends it. **To remove it**, use Settings → Apps on Windows, or [one line](https://github.com/inprealpha/OpenChessCoach/blob/main/INSTALL.md#remove-the-app) on a Mac or Linux. Your games stay.
 
 **Coming from 0.5?** Sync games you played offline and stop the old app first. Your games stay. Reload any tab you left open.
 
@@ -61,7 +63,7 @@ Stockfish judges the moves. The Coach explains them, and can be wrong: try its l
 
 ## Your phone
 
-Scan the QR code on your desktop with a phone on the same Wi-Fi. Your phone needs the desktop for your games and Reviews, awake and with the app running. An installed app can start when you log in to your computer, if you tick that in **Settings**. **Anyone with the code can open your games and use your Coach**, so keep it private. **Settings → Reset pairing** signs other devices out.
+On the main menu, press **Use it on your phone** and scan the QR code with a phone on the same Wi-Fi. The Coach and your older games need the desktop awake, with the app running. An installed app can start when you log in to your computer, if you tick that in **Settings**. While the desktop sleeps, the app still opens on the phone, with Lessons, Puzzles, Engine Games and your next Second chances. It also asks Lichess or chess.com for the game you have just played, finds your mistakes in it and makes its Review, without the Coach. Your browser keeps all that, except in a private window. Don’t press Reload meanwhile, which needs the desktop. If you did, close the tab and open the address again. **Anyone with the code can open your games and use your Coach**, so keep it private. **Settings → Reset pairing** signs other devices out.
 
 **On a café’s or another shared Wi-Fi**, use one of the two ways below instead: what passes over plain Wi-Fi isn’t encrypted, so others there could read it and get in. With no phone to connect, start with `--host 127.0.0.1`, and nobody else can reach the app.
 
@@ -72,7 +74,7 @@ Away from home, **Settings → Away from home** makes a free Cloudflare address,
 - Your games stay on your computer, in `%APPDATA%\ai-chess-coach` on Windows, `~/Library/Application Support/ai-chess-coach` on macOS or `~/.local/share/ai-chess-coach` on Linux.
 - **A new computer?** Install the app there too. Finish the games you have open, on your phone too, then stop the app on both computers and put your old folder in place of the new one. Windows, macOS and Linux read the same folder. Your phone has to scan the QR code again. Use one computer from then on, as the two don’t share later games.
 - A Coach you choose is sent positions, moves, Engine lines and your questions, with your level, your rating, how you asked to be taught and what the app has counted in your games. With a question you type, it is also sent your latest games and what it told you before, and it can look through your saved games. Your username and your opponents’ names are not sent.
-- Lichess or Chess.com is asked for your games and rating. GitHub is asked once for Maia (21 MB), which plays the rated opponents on your own devices, and once a day whether a newer version is out. The first time you use **Away from home**, it is also asked for Cloudflare’s program.
+- Lichess or Chess.com is asked for your games and rating, and for the public games of somebody you name as your opponent. Those aren’t kept. GitHub is asked once for Maia (21 MB), which plays the rated opponents on your own devices, and once a day whether a newer version is out. The first time you use **Away from home**, it is also asked for Cloudflare’s program.
 - How you use the app is sent to nobody.
 
 ## Not tried yet
@@ -80,9 +82,9 @@ Away from home, **Settings → Away from home** makes a free Cloudflare address,
 On this version:
 
 - Codex, Pi and OpenCode with a real sign-in. All three worked in older versions, in November and December 2026.
-- A real phone, on Wi-Fi or through Cloudflare. We tried the real Safari on two simulated iPhones, and test in Chrome’s engine at phone size.
+- A real phone, on Wi-Fi or through Cloudflare. We tried the real Safari on two simulated iPhones, and test in Chrome’s engine at phone size. So we don’t know for how many days an iPhone keeps the app while the desktop is off.
 - Tailscale, on any version. The steps come from its manual.
-- Somebody’s own Mac or PC. GitHub’s computers install and start it on Windows, macOS and Linux.
+- Somebody’s own Mac or PC. GitHub’s computers install and start it on Windows, macOS and Linux. There we saw Windows’ own warning, but not what a browser says about the download, nor a Mac’s “Paste blocked”.
 
 ## Help
 

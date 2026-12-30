@@ -13,6 +13,10 @@ export function askAbout(move: { fenBefore: string; san: string } | undefined, s
   return short ? `Why ${label}?` : `Ask why about ${label}`;
 }
 
+/** The same under a game's summary, and what an empty box asks there. */
+export const ABOUT_GAME = 'Ask about this game';
+export const LEARN_FROM_IT = 'What should I learn from this game?';
+
 /**
  * The Ask box's placeholder on the Player's own Mistake or Blunder: the start of a sentence for them
  * to finish. Why they chose the move is the one thing the Engine can't tell the Coach, and told it,
@@ -21,6 +25,12 @@ export function askAbout(move: { fenBefore: string; san: string } | undefined, s
 export function askThought(move: { fenBefore: string; san: string }, short = false): string {
   return short ? 'I played it because…' : `I played ${moveLabel(move.fenBefore, move.san)} because…`;
 }
+
+/** The same where they are asked how they looked for their move. */
+export const askLooked = 'I looked at…';
+
+/** The same where they said whether a move is a mistake, and were wrong. */
+export const askJudged = (san: string, marked: boolean, short = false): string => `${short ? 'It looked' : `${san} looked`} ${marked ? 'bad' : 'fine'} because…`;
 
 /** Whether the Player's words name a move, with or without its check: "why not Qc1?" names Qc1+. */
 export function namesMove(words: string, san: string): boolean {

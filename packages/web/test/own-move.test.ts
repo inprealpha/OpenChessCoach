@@ -3,7 +3,7 @@ import type { GradedMove } from '@chess-coach/shared/analysis';
 import { playUci, turnOf } from '@chess-coach/shared/chess';
 import type { Score } from '@chess-coach/shared/engine';
 import type { SecondChanceAnswer } from '@chess-coach/shared/protocol';
-import { isPlain } from '../src/lib/own-move.ts';
+import { isPlain } from '@chess-coach/shared/own-move';
 
 const AFTER_D5 = 'rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2';
 
@@ -30,6 +30,11 @@ it('needs no Coach for a mate: given, forced, missed or stopped', () => {
   expect(plain(AFTER_D5, 'b1c3', false, 'd5e4', { chance: 'mate' })).toBe(true);
   expect(plain(AFTER_D5, 'b1c3', false, 'd5e4', { chance: 'material' })).toBe(false);
   expect(plain(AFTER_D5, 'b1c3', true, 'd5e4', { further: { stops: { pv: ['d8d1'], score: { mate: 1 } } } })).toBe(true);
+});
+
+it('needs no Coach for a draw by repetition: on its own the position still looks won', () => {
+  const move: GradedMove = { ...playUci(AFTER_D5, 'b1c3')!, ply: 1, side: 'white', grade: 'Blunder', winLoss: 0.9, playedScore: { cp: 0 }, candidates: [], repeats: 'b1c3' };
+  expect(isPlain({ move, sound: false, replies: ['d5e4'], chance: null, further: {} })).toBe(true);
 });
 
 it('asks the Coach where the app speaks of something else than the piece or the mate', () => {

@@ -4,7 +4,7 @@
 // Wikipedia carries its credit. Opening Lessons add move popularity by rating band from the Lichess
 // games database.
 import { gradeFromAnalyses } from '../analysis.ts';
-import { INITIAL_FEN, isValidFen, outcomeOf, playUci, positionKey, turnOf, type Side } from '../chess.ts';
+import { INITIAL_FEN, isValidFen, outcomeOf, playLine, playUci, positionKey, turnOf, type Side } from '../chess.ts';
 // The Coach brief sets how long a learning goal and a key idea may be, so it stays within its budget.
 import { MAX_KEY_IDEA, MAX_LEARNING_GOAL } from '../coach/brief.ts';
 import { movesInWords } from '../coach/players-words.ts';
@@ -55,12 +55,19 @@ export interface LessonNode {
   /** The most common moves here by rating band. Empty where the games database has too few games. */
   popular: Record<PlayerLevel, MoveStat[]>;
   /** Terse notes for the Player's decisions. A note kept from Wikibooks or Wikipedia carries its credit. */
-  notes?: { text: string; credit?: Credit };
+  notes?: { text: string; credit?: Credit; others?: OtherReply[] };
   /**
    * Why the moves that Players most often get wrong here fail, by UCI: written in advance, so it is there
    * at once and without a Coach. The Player reads it before another try, so it never tells the better move.
    */
   wrong?: Record<string, string>;
+}
+
+/** Another reply the opponent has to the Lesson's move, and how to meet it: a line to step through. */
+export interface OtherReply {
+  /** In UCI, from the position after the Lesson's move. */
+  moves: string[];
+  text: string;
 }
 
 /** One worked example in a Lesson: a starting position and the line the Player is taken through. */
@@ -197,6 +204,13 @@ export async function engineCheck(engine: Engine, lesson: LessonData, depth: num
     const next = outcomeOf(after) ? undefined : await engine.analyse(after, options);
     const { grade } = gradeFromAnalyses(node.ply + 1, node.main, before, next);
     if (grade !== 'Best' && grade !== 'Good') failures.push(`${lesson.id} part ${partIndex + 1} ${node.mainSan} at depth ${depth}: ${grade}`);
+    for (const { moves } of node.notes?.others ?? []) {
+      for (const [i, m] of playLine(after, moves).entries()) {
+        if (i % 2 === 0) continue;
+        const { grade: theirs } = gradeFromAnalyses(node.ply + 2 + i, m.uci, await engine.analyse(m.fenBefore, options), await engine.analyse(m.fenAfter, options));
+        if (theirs !== 'Best' && theirs !== 'Good') failures.push(`${lesson.id} part ${partIndex + 1}, other reply ${m.san} at depth ${depth}: ${theirs}`);
+      }
+    }
   }
   for (const [i, { fen, tempting, mainLine }] of lesson.parts.entries()) {
     // Either the Lesson plays the tempting move after all, or its answer has to cost something.
@@ -334,6 +348,10 @@ function validatePart(lesson: LessonData, part: LessonPart, index: number): stri
     }
     if (node.notes?.credit && !checkTextCredit(node.notes.credit)) problems.push(`${where(node)}: the note's credit is not a Wikibooks or Wikipedia credit`);
     fen = played?.fenAfter ?? fen;
+    for (const { moves, text } of node.notes?.others ?? []) {
+      if (!text.trim() || moves.length < 2 || playLine(fen, moves).length !== moves.length) problems.push(`${where(node)}: another reply needs a legal line with an answer, and its text`);
+      if (moves[0] === part.mainLine[node.ply + 1]) problems.push(`${where(node)}: another reply is the Lesson's own`);
+    }
   }
   return problems;
 }
@@ -404,7 +422,7 @@ export function keptOpenText(lesson: LessonData, openTexts: readonly OpenText[])
     const name = `part ${i + 1}`;
     uncredited.push({ where: `${name}'s title and key idea`, text: `${part.title}. ${part.keyIdea}` });
     if (part.text && !part.textCredit) uncredited.push({ where: `${name}'s text`, text: part.text });
-    for (const n of [...(part.tempting ? [part.tempting.answer] : []), ...part.nodes]) if (n.notes && !n.notes.credit) uncredited.push({ where: `${name} ply ${n.ply}'s note`, text: n.notes.text });
+    for (const n of [...(part.tempting ? [part.tempting.answer] : []), ...part.nodes]) if (n.notes && !n.notes.credit) uncredited.push({ where: `${name} ply ${n.ply}'s note`, text: [n.notes.text, ...(n.notes.others ?? []).map((o) => o.text)].join(' ') });
     for (const n of part.nodes) for (const [uci, text] of Object.entries(n.wrong ?? {})) uncredited.push({ where: `${name} ply ${n.ply}'s text for ${uci}`, text });
   });
   const problems: string[] = [];

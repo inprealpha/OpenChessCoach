@@ -14,7 +14,7 @@ import { MIGRATIONS, openDb } from '../src/db.ts';
 import { createNodeEngine } from '../src/engine/node-engine.ts';
 import { listGames } from '../src/games.ts';
 import { coachWriting, dropReview, getReview, reviewInProgress } from '../src/reviews.ts';
-import { CHESSCOM, fetchGamesSince } from '../src/imports/sites.ts';
+import { CHESSCOM, fetchGamesSince } from '@chess-coach/shared/sites';
 import { recordedFetch } from '../src/verify/recorded-sites.ts';
 import { VERIFY_ENGINE } from '../src/verify/instance.ts';
 import { seed, SEED_GAME_PGN } from '../src/verify/seed.ts';
@@ -169,7 +169,8 @@ describe('importing by username', () => {
     const again = await c.request('games.importUser', { site: 'chesscom', username: 'CoachVerify' });
     // The newest finished game ended in September's archive, so August isn't read again.
     expect(asked).toEqual(['archives', '2026/09', '2026/10']);
-    expect(again).toMatchObject({ imported: 0, duplicates: 1, skippedUnfinished: 1 });
+    // September's two games ended within half an hour, and chess.com is asked for the last half hour once more.
+    expect(again).toMatchObject({ imported: 0, duplicates: 2, skippedUnfinished: 1 });
   });
 
   it('keeps the games fetched before a failure, and the next import carries on from there', async () => {

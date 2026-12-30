@@ -1,21 +1,38 @@
+<script lang="ts" module>
+  /**
+   * What the summary of this game had when it first opened. What comes later would push the key moments from under a finger:
+   * the Coach's words have room from the start, and the goal comes below them. It is the same on the way back from a move.
+   */
+  let first = { gameId: 0, awaited: false, above: false };
+</script>
+
 <script lang="ts">
   // The whole game on one page: the Coach's overview, every key moment with what it cost, and on a
   // phone all the moves. It opens at the start of the game and over any move. A move picked here
   // takes the board to it.
+  import { flushSync, untrack } from 'svelte';
   import { moveLabel, SIDE_NAMES } from '@chess-coach/shared/chess';
-  import { overviewSegments, wonButNotWon } from '@chess-coach/shared/overview';
+  import { overviewSegments, whatWonIt, wonButNotWon } from '@chess-coach/shared/overview';
+  import { endingMove } from '@chess-coach/shared/how-it-ended';
+  import { resignedEarly } from '@chess-coach/shared/resigning';
   import { noMoments } from '@chess-coach/shared/key-moments';
   import { goWrongWhereHeld } from '@chess-coach/shared/how-common';
-  import type { GameDetail, HeldMove, Review } from '@chess-coach/shared/protocol';
+  import type { GameDetail, HeldMove, KeyMoment, Review } from '@chess-coach/shared/protocol';
+  import { api } from '../lib/api.svelte.ts';
+  import { workInGame } from '../lib/work.svelte.ts';
   import CoachWriting from '../components/CoachWriting.svelte';
   import GradeBadge from '../components/GradeBadge.svelte';
   import { playOnLink } from '../lib/play-on.ts';
   import { change, ranOutWith, resignedWith, value, type ScoreMove } from './score.ts';
   import Scores from './Scores.svelte';
+  import WorkInGame from './WorkInGame.svelte';
   import Icon from './Icon.svelte';
 
-  let { game, review, moves, current, through, withMoves, onpick, onwin, held, writing, onwrite }: {
-    game: GameDetail; review: Review; moves: ScoreMove[]; current: number; through?: number;
+  let { game, review, way, onall, moves, current, through, withMoves, onpick, onwin, held, writing, onwrite }: {
+    game: GameDetail; review: Review;
+    /** The key moments the Review leads through, in its order, and what asks for the others. */
+    way: readonly KeyMoment[]; onall: () => void;
+    moves: ScoreMove[]; current: number; through?: number;
     /** The moves aren't beside the board already. */
     withMoves: boolean;
     onpick: (ply: number) => void;
@@ -36,10 +53,31 @@
     return { segments, unlinked: o.moves.filter((m) => !linked.has(m.ply)) };
   });
 
+  function layoutNow(): typeof first {
+    if (first.gameId !== game.id) first = { gameId: game.id, awaited: !review.overview && !!review.overviewPending && api.coachReady, above: !!workInGame.now };
+    return first;
+  }
+  const { awaited, above } = untrack(layoutNow);
+
+  let list = $state<HTMLOListElement>();
+  /** The button goes, so the keyboard goes on at the first key moment it brought. */
+  function showAll(): void {
+    const at = way.length;
+    onall();
+    flushSync();
+    list?.querySelectorAll('button')[at]?.focus({ preventScroll: true });
+  }
+
   const heldMove = $derived(held && review.moves[held.ply - 1]);
 
   const stopped = $derived(ranOutWith(game, review) ?? wonButNotWon(game, review)?.text);
   const resigned = $derived(resignedWith(game, review));
+  const ending = $derived(endingMove(review));
+  /** Unless the Coach's overview tells it. */
+  const won = $derived.by(() => {
+    const it = whatWonIt(game, review);
+    return it && !review.overview?.moves.some((m) => m.ply === it.slip.ply) ? it : undefined;
+  });
 
   /** What a Review with no key moments says, unless the Coach's overview is there to say it. */
   const none = $derived(noMoments(review.moves, game.playerSide, game.result === (game.playerSide === 'white' ? '1-0' : '0-1'), game.takenBack));
@@ -53,10 +91,18 @@
 
 <section aria-label="Game summary">
   {#if stopped || game.onTime}<p>{[stopped, game.onTime].filter(Boolean).join(' ')}</p>{/if}
-  {#if resigned}
-    <p>{resigned}</p>
-    <div class="play-on"><a class="button secondary" href={playOnLink(game, game.playerSide, true)}>Play on from where you resigned</a></div>
+  {#if ending || resigned}
+    <p>{#if ending}{@render link(ending.ply, ending.label, ending.label)} {[ending.did, resigned].filter(Boolean).join(' ')}{:else}{resigned}{/if}</p>
   {/if}
+  {#if won}
+    {@const answer = moveLabel(won.answer.fenBefore, won.answer.san)}
+    {@const slip = moveLabel(won.slip.fenBefore, won.slip.san)}
+    <p>What won it: {@render link(won.answer.ply, answer, answer)} after {@render link(won.slip.ply, slip, slip)}.</p>
+  {/if}
+  {#if resignedEarly(game, review)}
+    <div class="play-on"><a class="button secondary" href={playOnLink(game, game.playerSide, 'resigned')}>Play on from where you resigned</a></div>
+  {/if}
+  <div class:awaited>
   {#if overview}
     <p class="overview">{#each overview.segments as part, i (i)}{#if part.move}{@render link(part.move.ply, `${part.move.label}, ${part.move.grade}`, part.text)}{:else}{part.text}{/if}{/each}</p>
     {#if overview.unlinked.length}
@@ -65,14 +111,16 @@
   {:else}
     <div aria-live="polite"><CoachWriting state={writing} about="the whole game" onretry={onwrite} /></div>
   {/if}
+  </div>
+  {#if above}<WorkInGame {link} {part} />{/if}
   {#if onwin}
     <p>You found a winning combination. Try it again with the next moves hidden.</p>
     <button type="button" onclick={onwin}>Find the win as {SIDE_NAMES[game.playerSide]}</button>
   {/if}
   {#if review.moments.length}
     {@render part('Key moments')}
-    <ol>
-      {#each review.moments as m (m.ply)}
+    <ol bind:this={list}>
+      {#each way as m (m.ply)}
         {@const [before, after] = change(review, m.ply)}
         <li>
           <button type="button" class="moment" aria-current={current === m.ply ? 'step' : undefined} onclick={() => onpick(m.ply)}>
@@ -82,6 +130,9 @@
         </li>
       {/each}
     </ol>
+    {#if way.length < review.moments.length}
+      <button type="button" class="moment rest" onclick={showAll}>{review.moments.length - way.length} more</button>
+    {/if}
   {:else if !onwin && !review.overview}
     <p>{none}</p>
   {/if}
@@ -95,6 +146,7 @@
       </li>
     </ol>
   {/if}
+  {#if !above}<WorkInGame {link} {part} />{/if}
   {#if withMoves}
     {@render part('All moves')}
     <Scores {review} {moves} {game} {current} {through} result="" {onpick} />
@@ -105,11 +157,15 @@
   .to > :global(svg) { display: inline-block; vertical-align: -.05em; }
   section { padding-top: 14px; }
   p { margin: 0 0 14px; line-height: 1.45; text-wrap: pretty; }
+  /* The two or three sentences it writes. */
+  .awaited { display: flow-root; min-height: 6lh; line-height: 1.45; }
   .play-on { margin-bottom: 14px; }
   .part { margin: 18px 0 0; font-size: var(--type-16); font-weight: var(--weight-heavy); letter-spacing: var(--space-tighter); }
-  .part:first-child, div:empty + .part { margin-top: 0; }
+  .part:first-child, div:not(.awaited, :has(p)) + .part { margin-top: 0; }
   ol { list-style: none; margin: 6px 0 14px; padding: 0; border-top: 1px solid var(--text); }
   li { border-bottom: 1px solid var(--line); }
+  ol:has(+ .rest) { margin-bottom: 0; }
+  .moment.rest { margin-bottom: 14px; border-bottom: 1px solid var(--line); color: var(--accent); }
   .moment { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 4px; border-radius: 0; background: none; color: var(--text); text-align: left; }
   .moment:hover { background: var(--inset); }
   .moment:focus-visible { outline-offset: -2px; }

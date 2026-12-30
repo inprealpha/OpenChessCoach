@@ -58,6 +58,8 @@ export interface PlayRecord {
   bullet?: readonly LookedGame[];
   /** What the Player was rated in these games, on the Lichess scale, which the typical numbers are measured on. */
   rating: number;
+  /** The same for players so many points higher on the Player's own site, the nearest first. */
+  above?: readonly { points: number; rating: number }[];
 }
 
 /** `more` goes wrong there more than others do and `less` less; `no`: like other players. */
@@ -67,10 +69,14 @@ export interface PlayAnswer {
   verdict: Verdict;
   /** The Player's own numbers. No rule for the next game: rules of thumb teach next to nothing, a position from their own games does. What was measured to help such players may be said (`EXTRA_SECONDS`). */
   because: string[];
+  /** What it costs in 100 games, in points: only of the two that can cost the most, to tell which does. */
+  points?: number;
+  /** What it is of all that goes wrong, where that says why it is worth working on. */
+  costs?: string;
+  /** The Player's number beside that of players some points higher: what to get to. No promise that the rating follows. */
+  goal?: { own: string; above?: string };
   /** For pieces left to be taken: the kind that is more of theirs than of other players'. */
   mostly?: 'already' | 'moved';
-  /** Not settled, but more likely than not they leave pieces less often than others: with a few games more it may be called a strength. */
-  leansGood?: true;
 }
 
 /** What is counted, by the name it has when the Player is good at it or weak at it. Each differs between players: what is the same for everybody isn't here. */
@@ -116,11 +122,12 @@ const OPEN = 0.7;
 const open = (t: Turn) => Math.abs(t.before) <= OPEN;
 /**
  * Mistakes that leave something to be taken, as a share of a player's moves: at 1500 (log), how it changes
- * per 100 points above 1000 and below, players' true spread. Measured from 400 to 2200 (docs/research/low-ratings.md).
+ * per 100 points above 1000 and below, players' true spread. Measured from 400 to 2200 (docs/research/low-ratings.md),
+ * less the 1 in 19 that let the opponent mate at once, counted later on 20 players: those aren't counted as left (turns.ts).
  */
-const TAKEN = { at1500: -3.29, per100: -0.094, per100Below1000: -0.173, spread: 0.235, clumps: 1.24 };
+const TAKEN = { at1500: -3.345, per100: -0.094, per100Below1000: -0.173, spread: 0.235, clumps: 1.24 };
 /** In how many games players leave something at least once, at 1500 and per 100 points, from 400 to 2200: in all their games, and in those they lose. */
-const GAMES_WITH_TAKEN = { all: { at1500: 0.63, per100: -0.025 }, lost: { at1500: 0.8, per100: -0.02 } };
+const GAMES_WITH_TAKEN = { all: { at1500: 0.61, per100: -0.025 }, lost: { at1500: 0.76, per100: -0.02 } };
 export const gamesWithTaken = (of: keyof typeof GAMES_WITH_TAKEN, rating: number): number =>
   GAMES_WITH_TAKEN[of].at1500 + (GAMES_WITH_TAKEN[of].per100 * (Math.min(2200, Math.max(400, rating)) - 1500)) / 100;
 const typicallyTaken = (rating: number) => {
@@ -132,12 +139,13 @@ const typicallyTaken = (rating: number) => {
  * How many of the pieces left to be taken could be taken already, beside those moved there (log of the odds): the same
  * from 300 to 2200. Players differ in it, and the two halves of their games agree (docs/research/play-questions.md).
  */
-const ALREADY = { typical: 0.32, spread: 0.22, clumps: 1.09 };
+const ALREADY = { typical: 0.26, spread: 0.22, clumps: 1.09 };
 
 /** Games in which the Player's winning chance reached this were won, as good as. */
 export const WON = 0.7;
 /** What players of a rating score from such games, and their spread; measured from 1000 to 2200. */
 const WON_GAMES = { at1500: 0.803, per100: 0.0202, spread: 0.081, noise: 0.369 };
+const typicallyWon = (rating: number) => Math.min(0.95, WON_GAMES.at1500 + (WON_GAMES.per100 * (clampRating(rating) - 1500)) / 100);
 
 /** The share of chances for an idea that players of a rating miss, as the log of the odds: measured from 600 to 2100, free pieces on 3,518 people's games, mates on those and 28 people's, the others on the 28 (docs/research/play-questions.md). `upTo`: from this rating on it stays the same. */
 const MISSED: Record<Idea, { at1500: number; per100: number; upTo?: number }> = {
@@ -275,6 +283,9 @@ function extraSeconds(timed: readonly PlayedGame[]): string | undefined {
   return most && `Players whose time runs out as often scored about ${most.points} points more in 100 games with ${most.spelled} extra seconds a move (${most.minutes}+${most.seconds}).`;
 }
 
+/** What such a game was still worth: in rapid and blitz about 1 in 4 was being won when the time ran out, and 1 in 5 was open (docs/research/play-questions.md). */
+const LOST_ON_TIME = 0.37;
+
 function time({ games }: PlayRecord, said?: Verdict): PlayAnswer {
   const timed = games.filter((g) => g.ranOut !== undefined);
   if (timed.length < CLOCK_GAMES) return FEW;
@@ -284,6 +295,7 @@ function time({ games }: PlayRecord, said?: Verdict): PlayAnswer {
   const extra = verdict === 'more' ? extraSeconds(timed) : undefined;
   return {
     verdict,
+    points: (100 * LOST_ON_TIME * own) / timed.length,
     because: [
       `In your last ${timed.length} rated games slower than bullet your time ran out ${count(own, 'time')}, and your opponents’ ${count(theirs, 'time')}.`,
       ...(verdict === 'more' && 2 * timed.filter(({ control }) => !control?.increment).length > timed.length ? [FASTER] : []),
@@ -329,8 +341,10 @@ export const ABOUT = {
 /** The chances that what is counted from the named ideas is about. */
 export const CHANCES = { free: 'free-piece', mates: 'mate' } as const satisfies Partial<Record<PlayTopic, Idea>>;
 
+/** Nobody stronger was measured. */
+const MEASURED_TO = 2200;
 /** What is typical, but for pieces left to be taken, was fitted from 1000 to 2200; from 400 on it is as at 1000 (docs/research/low-ratings.md). */
-const clampRating = (rating: number) => Math.min(2200, Math.max(1000, rating));
+const clampRating = (rating: number) => Math.min(MEASURED_TO, Math.max(1000, rating));
 const isMistake = (t: Turn) => t.loss >= GRADE_THRESHOLDS.Mistake;
 /** Whether the Player went wrong with a move of the kind `about`: many of those it counts were good. */
 export const wentWrong = (about: keyof typeof ABOUT, t: Turn): boolean => ABOUT[about](t) && isMistake(t);
@@ -347,18 +361,18 @@ function openingMoves(record: PlayRecord, said?: Verdict): PlayAnswer {
     const share = 1 / (1 + 1 / (odds * Math.exp(d)));
     return (wrong * Math.log(share) + wrongLater * Math.log(1 - share)) / EARLY.clumps;
   }, EARLY.spread, MATTERS.times, said);
-  return { verdict, because: [`While the game was open, you went wrong on ${wrong} of your ${early.length} moves up to move 10 (${percent(wrong / early.length)}). For a player of your strength, going by the rest of your moves, it would be ${percent((wrongLater / later.length) * Math.exp(typical))}.`] };
+  return { verdict, because: [`Up to move 10 you went wrong on ${percent(wrong / early.length)} of your moves (${wrong} of ${early.length}, while the game was open). Going by the rest of your moves, ${percent((wrongLater / later.length) * Math.exp(typical))} would be usual.`] };
 }
 
 function wonGames({ looked, bullet = [], rating }: PlayRecord, said?: Verdict): PlayAnswer {
   const [won, fast] = [looked, bullet].map((of) => of.filter((g) => g.turns.some(ABOUT['won-games']))) as [LookedGame[], LookedGame[]];
   if (won.length < MIN_GAMES) return FEW;
-  const typical = Math.min(0.95, WON_GAMES.at1500 + (WON_GAMES.per100 * (clampRating(rating) - 1500)) / 100);
+  const typical = typicallyWon(rating);
   const seen = mean(won.map((g) => g.score));
   const noise = WON_GAMES.noise / Math.sqrt(won.length);
   const onTime = won.filter((g) => g.onTime).length;
   const verdict = judge(seenGap(typical - seen, noise), WON_GAMES.spread, MATTERS.points, said);
-  return { verdict, because: [`In ${count(won.length, 'game')} slower than bullet you were winning but it wasn’t over yet, and you scored ${percent(seen)} in them. Players of your strength score ${percent(typical)} from there.${onTime ? ` Of the ${won.filter((g) => g.score < 1).length} you didn’t win, ${onTime} ${onTime === 1 ? 'was' : 'were'} lost on time.` : ''}${fast.length ? ` In bullet you won ${fast.filter((g) => g.score === 1).length} of the ${fast.length} you were winning.` : ''}`] };
+  return { verdict, because: [`In ${count(won.length, 'game')} slower than bullet you were winning but it wasn’t over yet, and you scored ${percent(seen)} in them. Players of your strength score ${percent(typical)} from there.${onTime ? ` Of the ${won.filter((g) => g.score < 1).length} you didn’t win, ${onTime} ${onTime === 1 ? 'was' : 'were'} lost on time.` : ''}`, ...(fast.length ? [`In bullet you won ${fast.filter((g) => g.score === 1).length} of the ${fast.length} you were winning.`] : [])] };
 }
 
 /** Whether more of what they leave could be taken already, or was moved there, than for others. */
@@ -374,14 +388,33 @@ function mostlyLeft(looked: readonly LookedGame[]): PlayAnswer['mostly'] {
   return verdict === 'more' ? 'already' : verdict === 'less' ? 'moved' : undefined;
 }
 
-/** How the pieces came to be left, and what they are of all that went wrong. */
-function leftHow(turns: readonly Turn[], mostly: PlayAnswer['mostly']): string {
-  const lost = turns.filter(ABOUT.taken);
-  const [already, moved, uncovered] = LEFT.map((kind) => lost.filter((t) => t.left === kind).length) as [number, number, number];
-  const cost = (of: readonly Turn[]) => of.reduce((sum, t) => sum + t.loss, 0);
-  const more = mostly && (mostly === 'already' ? ' More of yours could be taken already than of other players’.' : ' More of yours were moved there than of other players’.');
-  return `${already} could be taken before your move too, ${moved} you moved to where they could be taken, and ${uncovered} your move left without cover.${more ?? ''} Together they are ${percent(cost(lost) / cost(turns.filter(isMistake)))} of what your mistakes cost.`;
+/** How the pieces came to be left. */
+function leftHow(turns: readonly Turn[]): string {
+  const [already, moved, uncovered] = LEFT.map((kind) => turns.filter((t) => t.left === kind).length) as [number, number, number];
+  return `${already} could be taken before your move too, ${moved} you moved to where they could be taken, and ${uncovered} your move left without cover.`;
 }
+/** Which way is more theirs than other players'. */
+const MOSTLY = {
+  already: ' More often than with other players, it could be taken before your move too.',
+  moved: ' More often than other players, you move it there yourself.',
+};
+
+/**
+ * How often players a little higher leave something, in games as long as the Player's. Each 200 points it is a sixth to a
+ * third less often, and luck moves 300 games by 4 to 8 in 100. Somebody who does nearly as well as those is told of the next,
+ * and of nobody where nothing is far enough: "12 times. Players 200 points higher: 11" made two of three simulated players doubt the advice.
+ */
+function lessTaken(left: number, turns: number, { looked, above = [] }: PlayRecord): PlayAnswer['goal'] {
+  const inTen = (share: number) => Math.round((10 * share * turns) / looked.length);
+  const own = inTen(left / turns);
+  const next = above.map(({ points, rating }) => ({ points, times: inTen(typicallyTaken(rating)) })).find(({ times }) => own / times >= Math.exp(MATTERS.times));
+  const furthest = above.at(-1);
+  if (!furthest) return undefined;
+  const beside = next ? `Players ${next.points} points higher: ${count(next.times, 'time')} in 10 games.` : own <= inTen(typicallyTaken(furthest.rating)) ? `You leave as few as players ${furthest.points} points higher.` : undefined;
+  return { own: `In 10 games you leave something to be taken ${count(own, 'time')}.`, ...(beside ? { above: beside } : {}) };
+}
+
+const cost = (of: readonly Turn[]) => of.reduce((sum, t) => sum + t.loss, 0);
 
 function taken(record: PlayRecord, said?: Verdict): PlayAnswer {
   const turns = record.looked.flatMap((g) => g.turns).filter(open);
@@ -389,16 +422,61 @@ function taken(record: PlayRecord, said?: Verdict): PlayAnswer {
   if (record.looked.length < LOOKED_GAMES) return FEW;
   const { clumps, spread } = TAKEN;
   const typical = typicallyTaken(record.rating);
-  const seen: Evidence = (d) => (left * d - turns.length * typical * Math.exp(d)) / clumps;
-  const verdict = judge(seen, spread, MATTERS.times, said);
+  const verdict = judge((d) => (left * d - turns.length * typical * Math.exp(d)) / clumps, spread, MATTERS.times, said);
   const mostly = mostlyLeft(record.looked);
+  const goal = left ? lessTaken(left, turns.length, record) : undefined;
   const numbers = `In ${count(record.looked.length, 'game')} you left a piece or pawn to be taken ${count(left, 'time')}, taken or not: ${inForty(left / turns.length)} in every 40 moves while the game was open. Players of your strength do it ${inForty(typical)} times.`;
   return {
     verdict,
-    because: [numbers, ...(left ? [leftHow(turns, mostly)] : [])],
+    // Winning chances go from -1 to 1, a point from 0 to 1.
+    points: (100 * cost(turns.filter(ABOUT.taken))) / 2 / record.looked.length,
+    // Told to work on what the same page calls a strength, a test player thought that nobody had looked: both are true, so both are said.
+    ...(left ? { costs: `${verdict === 'less' ? 'You already leave less to be taken than most players of your strength. Even so, it is' : 'What you leave to be taken is'} ${percent(cost(turns.filter(ABOUT.taken)) / cost(turns.filter(isMistake)))} of all that your mistakes cost you.${mostly ? MOSTLY[mostly] : ''}` } : {}),
+    ...(goal ? { goal } : {}),
+    because: [numbers, ...(left ? [leftHow(turns)] : [])],
     ...(mostly ? { mostly } : {}),
-    ...(verdict === 'unsure' && judge(seen, spread, MATTERS.times, 'less') === 'less' ? { leansGood: true as const } : {}),
   };
+}
+
+/**
+ * What players of the next level do, for "What does somebody 200 points higher do that I don't?". Without it the Coach
+ * answered that the app hasn't counted them, whenever the goal named somebody else. Only what is worth points there: given their
+ * share of quick mates too, it called those the main thing, and missing them costs next to nothing (docs/research/play-questions.md).
+ */
+export function nextLevel({ looked, rating, above = [] }: Pick<PlayRecord, 'looked' | 'rating' | 'above'>): string | undefined {
+  const next = above[0];
+  if (!next || next.rating > MEASURED_TO || looked.length < LOOKED_GAMES) return undefined;
+  const turns = looked.flatMap((g) => g.turns).filter(open).length;
+  const taken = (of: number) => Math.round((10 * typicallyTaken(of) * turns) / looked.length);
+  return `Players ${next.points} points higher leave something to be taken ${count(taken(next.rating), 'time')} in 10 games, and players of the Player's strength ${taken(rating)} (it can happen several times in one game). Once they are winning they score ${percent(typicallyWon(next.rating))}, and players of the Player's strength ${percent(typicallyWon(rating))}. Of what separates players of 900 from players of 1800, two thirds is what they leave to be taken and a quarter is what they miss when the opponent leaves something.`;
+}
+
+/** A game begun this long after the one before it still belongs to the same sitting. */
+const SAME_SITTING = 60 * 60_000;
+const LATE_IN_SITTING = 6;
+
+/**
+ * Whether they do worse right after a loss or late in a sitting, which players ask after a bad evening. Without it the Coach
+ * said that the app hasn't counted it, and then made up a rule, "stop after two losses", that they still quoted days later.
+ * One player's games can't show a difference this small, so what 38,849 players show stands beside their own count.
+ */
+export function playingOn(games: readonly (PlayedGame & { at: number })[]): string | undefined {
+  if (games.length < LOOKED_GAMES) return undefined;
+  const inOrder = games.toSorted((a, b) => a.at - b.at);
+  const afterLoss: PlayedGame[] = [];
+  const late: PlayedGame[] = [];
+  let nth = 0;
+  for (const [i, game] of inOrder.entries()) {
+    const last = inOrder[i - 1];
+    const playedOn = !!last && game.at - last.at <= SAME_SITTING;
+    nth = playedOn ? nth + 1 : 1;
+    if (playedOn && last.score === 0) afterLoss.push(game);
+    if (nth >= LATE_IN_SITTING) late.push(game);
+  }
+  const says = (of: readonly PlayedGame[], which: string) =>
+    of.length < LOOKED_GAMES ? [] : [`${which} they scored ${percent(mean(of.map((g) => g.score)))} (${of.length} games, ${percent(mean(of.map(expectedScore)))} expected against those opponents)`];
+  const own = [...says(afterLoss, 'in games begun within an hour of a loss'), ...says(late, 'from the sixth game of a sitting on')];
+  return `Playing on after a loss, and long sittings: ${own.length ? `${own.join(', and ')}. A few points either way are luck. ` : ''}Of 38,849 players, each compared with themselves, playing on after a loss costs 0.2 points in 100 games, after three losses in a row 1 point, and late in a long sitting nothing. So give no rule about when to stop.`;
 }
 
 const FOUND = {
@@ -451,6 +529,23 @@ export function gamesBehind<P extends PlayedGame, L extends LookedGame>(topic: P
 }
 
 // ---------- Has it changed? ----------
+/** How often a Player left something, over some games: the times, and the moves while the game was open. */
+export interface LeftOver { times: number; moves: number }
+export const leftOver = (turns: readonly Turn[]): LeftOver => {
+  const known = turns.filter(open);
+  return { times: known.filter(ABOUT.taken).length, moves: known.length };
+};
+
+/**
+ * How often luck alone puts what they left in some games so far from what they left in others. Counted by the move, as "in
+ * how many games" is nearly always yes: when somebody leaves half as much, 40 games show it 59 times in 100 this way, and
+ * showed it 19 times that way (docs/research/play-questions.md).
+ */
+export function luckInLeft(now: LeftOver, then: LeftOver): number {
+  const [all, share] = [now.times + then.times, now.moves / (now.moves + then.moves)];
+  return all && share > 0 && share < 1 ? 2 * below(-Math.abs(now.times - all * share) / Math.sqrt(TAKEN.clumps * all * share * (1 - share))) : 1;
+}
+
 // Others of the Player's rating get better with them, so somebody who climbs stays "like other players" in
 // everything above. This holds the Player against themselves, in what changes enough for games to show it.
 

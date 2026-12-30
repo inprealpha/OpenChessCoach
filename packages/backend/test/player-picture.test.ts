@@ -113,12 +113,12 @@ it('compares the Player with others rated as they were in these games, not as th
   const { db } = app.app;
   // The profile's rating says 1500, and so did these games.
   const typical = async () => /do it ([\d.]+) times/.exec((await trait(c, 'taken')).because[0]!)![1];
-  expect(await typical()).toBe('1.5');
+  expect(await typical()).toBe('1.4');
   db.prepare("INSERT OR REPLACE INTO rating_pools (id, pool, blitz) VALUES (1, 'rapid', 900)").run();
   db.prepare(`UPDATE games SET source = 'lichess', pgn = replace(pgn, '[Result', '[Event "Rated rapid game"]\n[Result')`).run();
-  expect(await typical()).toBe('1.5');
+  expect(await typical()).toBe('1.4');
   db.prepare(`UPDATE games SET pgn = replace(pgn, '"1500"', '"1000"')`).run();
-  expect(await typical()).toBe('2.4');
+  expect(await typical()).toBe('2.3');
 });
 
 it('tells the Coach each of the Player’s ratings by name, and which kinds of games were counted', async () => {
@@ -130,7 +130,7 @@ it('tells the Coach each of the Player’s ratings by name, and which kinds of g
   await lookIdle(app.app.context);
   await c.request('coach.ask', { job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question: 'Is my blitz rating improving?' });
   expect(app.coach.lastBrief?.player?.slice(0, 4)).toEqual([
-    'What to work on: Before each move, look at what could be taken after it. No weakness stands out so far. But what stronger players do better, most of all, is to leave less to be taken.',
+    expect.stringMatching(/^What to work on: Before each move: what can be taken\? In 12 games you left a piece or pawn to be taken 0 times/),
     'Rating, Lichess rapid: 1500 now, after 8 rated games in the past year. Too early to say whether it is getting better.',
     'Rating, Lichess blitz: 1210 now, after 4 rated games in the past year. Too early to say whether it is getting better.',
     "Counted in the Player's last 12 games (8 Lichess rapid, 4 Lichess blitz).",
@@ -162,7 +162,7 @@ it('counts losses on time, those in a winning position apart, not games they lef
   // The clock needs no Engine: every loss on time counts before a game is looked through.
   expect((await c.request('play.picture', {})).clock.kinds).toEqual([{ name: 'Lichess rapid', looked: 0, lost: 4, onTime: 1 }]);
   await lookIdle(app.app.context);
-  expect((await c.request('play.picture', {})).clock).toEqual({ kinds: [{ name: 'Lichess rapid', looked: 4, lost: 4, onTime: 1, winning: 1 }], moves: { of: 5, quick: 2 }, mistakes: { of: 2, quick: 2 } });
+  expect((await c.request('play.picture', {})).clock).toMatchObject({ kinds: [{ name: 'Lichess rapid', looked: 4, lost: 4, onTime: 1, winning: 1 }], moves: { of: 5, quick: 2 }, mistakes: { of: 2, quick: 2 } });
   // Of the two that weren't lost on time, they were a queen up when they resigned the second and a queen down in the last.
   expect(await trait(c, 'resigning')).toMatchObject({ verdict: 'few', last: [{ gameId: 2, ply: 10, move: 'move 5' }] });
   await c.request('coach.ask', { job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question: 'How many games did I lose on time?' });
@@ -261,7 +261,7 @@ it('knows a mistake the Player keeps making and one they got over, and offers th
   const fen = playLine(INITIAL_FEN, ['e2e4', 'd7d5', 'e4d5', 'd8d5']).at(-1)!.fenAfter;
   const ask = (moveUci: string) => c.request('coach.ask', { job: 'why', fen, recentMoves: ['e4', 'd5', 'exd5', 'Qxd5'], playerSide: 'white', moveUci, question: 'Why?' });
   await ask('d1g4');
-  expect(app.coach.lastBrief?.player?.[0]).toBe('You went wrong in the same position 3 of 3 times, each time with 3. Qg4.');
+  expect(app.coach.lastBrief?.player?.[0]).toBe('You had this position 3 times and went wrong every time, with 3. Qg4.');
   await ask('b1c3');
   expect(app.coach.lastBrief).not.toHaveProperty('player');
 });
@@ -328,7 +328,7 @@ it('gives the Coach the whole picture, and no position, for a question about the
   expect(reply).toMatchObject({ arrows: [], engineQuestions: 0 });
   const brief = app.coach.lastBrief!;
   expect(brief).toMatchObject({ job: 'about-player', question: 'What should I work on?', candidates: [] });
-  expect(brief.player!.slice(0, 2)).toEqual(['What to work on: Before each move, look at what could be taken after it. No weakness stands out so far. But what stronger players do better, most of all, is to leave less to be taken.', "Counted in the Player's last 12 games."]);
+  expect(brief.player!.slice(0, 2)).toEqual([expect.stringMatching(/^What to work on: Before each move: what can be taken\? In 12 games you left a piece or pawn to be taken 0 times/), "Counted in the Player's last 12 games."]);
   await expect(ask()).rejects.toThrow('There is no question.');
 });
 

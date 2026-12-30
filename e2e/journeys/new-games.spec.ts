@@ -3,7 +3,7 @@
 import { setTimeout as wait } from 'node:timers/promises';
 import type { Page } from '@playwright/test';
 import { updateProfile } from '../../packages/backend/src/profile.ts';
-import { expect, phoneLater, resign, test, type AppFixture } from '../fixtures/app.ts';
+import { engineGate, expect, resign, test, type AppFixture } from '../fixtures/app.ts';
 
 const NOW = Date.parse('2026-01-01T12:00:00Z');
 const HOUR = 3_600_000;
@@ -30,6 +30,8 @@ class Site {
   asked = 0;
   status = 200;
   takes = 2000;
+  /** The Player is in a game at this moment. */
+  playing = false;
   fetch: typeof fetch = async (input, init) => {
     this.asked++;
     // Stops when told to, as a real request does: one left running by a desktop that has closed
@@ -38,7 +40,9 @@ class Site {
     if (this.status !== 200) return new Response('', { status: this.status });
     if (String(input).includes('/api/user/')) return new Response(JSON.stringify({ id: 'owner', username: 'Owner', perfs: { rapid: { games: 40, rating: 1500 } } }));
     const since = Number(new URL(String(input)).searchParams.get('since') ?? 0);
-    return new Response(this.games.filter((g) => g.at >= since).map((g) => JSON.stringify(line(g))).join('\n'));
+    const now = { ...line({ ...LATER, id: 'playing1', at: NOW }), status: 'started' };
+    now.pgn = now.pgn.replace(/1-0/g, '*').replace('[Termination', '[TimeControl "600+0"]\n[Termination');
+    return new Response([...this.games.filter((g) => g.at >= since).map(line), ...(this.playing ? [now] : [])].map((g) => JSON.stringify(g)).join('\n'));
   };
 }
 
@@ -150,6 +154,32 @@ test('a game just lost leads the menu, one tap from the move that cost most, als
   await expect(page.getByText('marta_k · move 4')).toBeVisible();
 });
 
+test('a game that chess.com doesn’t show yet: the menu says so, and pasting it is one tap away', async ({ page, app }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  // Both of its answers were made when the app first looked, and it hands them out for half an hour.
+  const month = 'https://api.chess.com/pub/player/owner/games/2026/01';
+  const [day, month3, year, time] = new Date(NOW).toUTCString().split(' ').slice(1) as [string, string, string, string];
+  const { pgn } = line({ ...LATER, at: NOW - HOUR });
+  site.fetch = async (input) => (String(input).endsWith('/archives') ? Response.json({ archives: [month] })
+    : new Response(String(input).endsWith('/pgn') ? '' : JSON.stringify({ games: [{ url: 'https://www.chess.com/game/live/1', uuid: 'one', rules: 'chess', rated: true, end_time: (NOW - HOUR) / 1000, pgn }] }),
+      { headers: { 'last-modified': `Thursday, ${day}-${month3}-${year} ${time} GMT+0000` } }));
+  updateProfile(app.app.db, { rating: { site: 'chesscom', username: 'Owner', rating: 1500, pool: 'chess_rapid' } });
+  await open(page, app);
+  await expect(page.getByRole('region', { name: '1 new game' })).toContainText('newest_rival', { timeout: 10_000 });
+  const notYet = page.getByText('chess.com can take half an hour to show a game you just finished.');
+  await expect(notYet).toHaveCount(0);
+
+  await (await leaveFor20Minutes(page, app))('visible');
+  await expect(notYet).toBeVisible();
+  await page.getByRole('link', { name: 'paste it' }).click();
+  await expect(page.getByRole('textbox', { name: 'PGN' })).toBeFocused();
+  await expect(notYet).toBeVisible();
+  await page.getByRole('textbox', { name: 'PGN' }).fill('[White "Owner"]\n[Black "just_now"]\n[Result "0-1"]\n\n1. e4 e5 2. Qh5 Nc6 3. Bc4 g6 4. Qg5 Qxg5 0-1');
+  await page.getByRole('button', { name: 'Import PGN' }).click();
+  await expect(page.getByText('Imported: Owner vs just_now.')).toBeVisible();
+  await expect(notYet).toHaveCount(0);
+});
+
 test('a game resigned while winning comes before its mistakes, until it is played on', async ({ page, app }) => {
   // White has just won the queen, and resigns.
   const moves = '1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. O-O Nf6 5. d3 O-O 6. Nc3 d6 7. h3 h6 8. a3 a6 9. Be3 Bxe3 10. fxe3 Be6 11. Bxe6 fxe6 12. Qe1 Qd7 13. Qg3 Qf7 14. Nh4 Qg6 15. Nxg6';
@@ -185,31 +215,22 @@ test.describe('a fresh install', () => {
   for (const [size, viewport] of [['desktop', { width: 1280, height: 800 }], ['phone', { width: 390, height: 664 }]] as const) {
     test(`first run brings the Player's own games in, and the main menu says how far that is (${size})`, async ({ page, app }) => {
       if (size === 'phone') await page.addInitScript(() => Object.defineProperty(navigator, 'userAgent', { get: () => 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)' }));
-      let lessons: number | undefined;
       const top = async (page: Page) => (await page.getByRole('link', { name: /^Lessons/ }).last().boundingBox())!.y;
       await page.setViewportSize(viewport);
       await open(page, app);
       await page.getByRole('radio', { name: 'Lichess' }).check();
       await page.getByLabel('Your username there').fill('Owner');
       await page.getByRole('button', { name: 'Find my games' }).click();
-      if (size === 'desktop') {
-        // They arrive while the Player pairs the phone.
-        const status = page.getByRole('status').filter({ hasText: 'Rated 1500 on Lichess.' });
-        await expect(status).toContainText('Bringing in your games');
-        await expect(status).toContainText('2 games are in.');
-        await phoneLater(page);
-      } else {
-        const card = page.getByRole('region', { name: 'Second chance' });
-        await expect(card).toContainText('Bringing in your games');
-        await expect(card.getByRole('link')).toHaveCount(0);
-        await expect(page.getByRole('link', { name: 'Import your games' })).toHaveCount(0);
-        lessons = await top(page);
-      }
+      const card = page.getByRole('region', { name: 'Second chance' });
+      await expect(card).toContainText('Bringing in your games');
+      await expect(card.getByRole('link')).toHaveCount(0);
+      await expect(page.getByRole('link', { name: 'Import your games' })).toHaveCount(0);
+      const lessons = await top(page);
       await expect(page.getByRole('region', { name: '2 new games' }).getByRole('link')).toHaveCount(2);
       // Then a position of their own, without another tap.
       await expect(page.getByRole('region', { name: 'Second chance' })).toContainText('marta_k', { timeout: 30_000 });
       // It took the place kept for it: nothing under the Player's finger moved.
-      if (lessons !== undefined) expect(Math.abs(await top(page) - lessons)).toBeLessThanOrEqual(2);
+      expect(Math.abs(await top(page) - lessons)).toBeLessThanOrEqual(2);
     });
   }
 
@@ -228,7 +249,7 @@ test.describe('a fresh install', () => {
     await page.clock.fastForward('00:21');
     await expect(lesson).toBeVisible();
     // A position found after that is on its row. The card stays under the Player's finger.
-    await expect(page.getByRole('navigation', { name: 'Main menu' }).getByRole('link', { name: /^Second chances/ })).toContainText(/[1-9] positions? to try today/, { timeout: 30_000 });
+    await expect(page.getByRole('navigation', { name: 'Main menu' }).getByRole('link', { name: /^Second chances/ })).toContainText(/[1-9] of your mistakes to try today/, { timeout: 30_000 });
     await expect(lesson).toBeVisible();
     // It leads the next time the menu opens.
     await page.goto(`${app.url}/#/settings`);
@@ -246,7 +267,6 @@ test.describe('a fresh install', () => {
     await page.getByRole('button', { name: 'Carry on' }).click();
     await page.getByRole('radio', { name: /Club/ }).check();
     await page.getByRole('button', { name: 'Skip to the main menu' }).click();
-    await phoneLater(page);
     await expect(page.getByRole('navigation', { name: 'Main menu' })).toBeVisible();
     // The first look, which the site refuses too, is over before the site answers again.
     await expect.poll(() => site.asked, { timeout: 15_000 }).toBe(3);
@@ -397,4 +417,181 @@ test('games fetched by username offer to bring in the new ones too, and one pres
   await paired.getByRole('button', { name: 'Fetch finished games' }).click();
   await expect(paired.getByRole('status').filter({ hasText: 'already in your list' })).toBeVisible();
   await expect(offer).toHaveCount(0);
+});
+
+test.describe('a notice after a loss on Lichess', () => {
+  /** What the browser would show, and the Player's answer to its question. */
+  const browser = (page: Page) => page.addInitScript(() => {
+    const shown: { title: string; click: () => void }[] = [];
+    class Notice {
+      static permission = 'default';
+      /** As in Edge: no question, only a bell, and no answer until somebody presses that. */
+      static requestPermission = () => Promise.resolve(Notice.permission);
+      onclick = () => {};
+      constructor(title: string) { shown.push({ title, click: () => this.onclick() }); }
+      close() {}
+    }
+    const bell = { onchange: () => {} };
+    navigator.permissions.query = () => Promise.resolve(bell as unknown as PermissionStatus);
+    Object.assign(window, { Notification: Notice, shown, allow: () => {
+      Notice.permission = 'granted';
+      bell.onchange();
+    } });
+  });
+  const shown = (page: Page) => page.evaluate(() => (window as unknown as { shown: { title: string }[] }).shown.map((n) => n.title));
+  const lossAt = (id: string, at: number): Played => ({ ...GAMES[0]!, id, at });
+
+  test('can be asked for while the menu still fills in: nothing moves from under the finger', async ({ page, app }) => {
+    site.takes = 0;
+    site.games = [GAMES[0]!];
+    link(app);
+    // The game isn't looked through until the finger is down.
+    const engine = engineGate(app);
+    engine.hold();
+    await browser(page);
+    await open(page, app);
+    const yes = page.getByRole('button', { name: 'Yes, tell me' });
+    await yes.scrollIntoViewIfNeeded();
+    const at = (await yes.boundingBox())!;
+    const count = page.getByText('worth another try');
+    await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+    await page.mouse.down();
+    engine.release();
+    await expect(count).toBeVisible({ timeout: 15_000 });
+    await page.mouse.up();
+    await expect(page.getByText('press the bell in its address bar')).toBeVisible();
+  });
+
+  test('comes once they have stopped, not while they play, once a day, and leads to the move', async ({ page, app }) => {
+    site.takes = 0;
+    site.games = [GAMES[0]!];
+    link(app);
+    await page.clock.install();
+    await browser(page);
+    await open(page, app);
+    const ask = page.getByRole('region', { name: 'Hear from the app after a loss?' });
+    await ask.getByRole('button', { name: 'Yes, tell me' }).click();
+    await expect(ask.getByRole('status')).toContainText('press the bell in its address bar');
+    await page.evaluate(() => (window as unknown as { allow: () => void }).allow());
+    await expect(page.getByText('Keep a tab of the app open.')).toBeVisible();
+
+    const show = await leaveFor20Minutes(page, app);
+    /** Two minutes pass, and the look they bring is over. */
+    const look = async () => {
+      app.clock.advance(2 * 60_000);
+      const before = site.asked;
+      await page.clock.runFor(2 * 60_000);
+      await expect.poll(() => site.asked).toBeGreaterThan(before);
+      await page.waitForTimeout(300);
+    };
+    await look();
+    await look();
+    // The loss from before they left is no news.
+    expect(await shown(page)).toEqual([]);
+
+    site.games.push(lossAt('second01', NOW - HOUR));
+    await look();
+    expect(await shown(page)).toEqual([]);
+    site.playing = true;
+    await look();
+    await look();
+    expect(await shown(page)).toEqual([]);
+    site.playing = false;
+    await expect(async () => {
+      await look();
+      expect(await shown(page)).toEqual(['You lost to marta_k']);
+    }).toPass({ timeout: 20_000 });
+
+    await page.evaluate(() => (window as unknown as { shown: { click: () => void }[] }).shown[0]!.click());
+    await expect(page).toHaveURL(/#\/second-chances\?game=\d+&position=/);
+    // Enough for today, and the site isn't asked again meanwhile.
+    const asked = site.asked;
+    site.games.push(lossAt('third001', NOW - HOUR / 2));
+    await page.clock.runFor(10 * 60_000);
+    expect(site.asked).toBe(asked);
+    expect(await shown(page)).toHaveLength(1);
+    await show('visible');
+    await page.goto(`${app.url}/#/settings`);
+    await expect(page.getByRole('checkbox', { name: 'Tell me when there is a move to try again' })).toBeChecked();
+  });
+
+  test('isn’t offered again after a no, nor at all for chess.com', async ({ page, app }) => {
+    site.takes = 0;
+    link(app);
+    await browser(page);
+    await open(page, app);
+    const ask = page.getByRole('region', { name: 'Hear from the app after a loss?' });
+    await expect(ask).toHaveCount(0); // They drew after it.
+    site.games = [GAMES[0]!, lossAt('second01', NOW - HOUR)];
+    app.clock.advance(60_000);
+    await page.reload();
+    await ask.getByRole('button', { name: 'No thanks' }).click();
+    await page.reload();
+    await expect(page.getByRole('region', { name: 'Second chance' })).toContainText('You lost to marta_k', { timeout: 15_000 });
+    await expect(ask).toHaveCount(0);
+    await page.goto(`${app.url}/#/settings`);
+    const setting = page.getByRole('checkbox', { name: 'Tell me when there is a move to try again' });
+    await expect(setting).not.toBeChecked();
+    updateProfile(app.app.db, { rating: { site: 'chesscom', username: 'Owner', rating: 1500, pool: 'rapid' } });
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Pair another device' })).toBeVisible();
+    await expect(setting).toHaveCount(0);
+  });
+});
+
+test('a loss leads the menu also when they won after it that evening, and once it is tried the win does', async ({ page, app }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  site.games = [GAMES[1]!];
+  site.takes = 500;
+  link(app);
+  await open(page, app);
+  await expect(page.getByRole('navigation', { name: 'Main menu' }).getByRole('region').first().getByRole('link')).toBeVisible({ timeout: 10_000 });
+  // Three wins since: the list below has only them.
+  site.games.push({ ...GAMES[0]!, at: NOW - 2 * HOUR }, ...[1, 2, 3].map((i) => ({ id: `won0000${i}`, at: NOW - HOUR + i * 60_000, opponent: `rival_${i}`, moves: '1. e4 e5 2. Nf3 d6 3. d4 Qg5 4. Nxg5 h6 5. Nf3 Nc6 6. d5', result: '1-0' })));
+  await (await leaveFor20Minutes(page, app))('visible');
+  const card = page.getByRole('region', { name: 'Second chance' });
+  await expect(card).toContainText('You lost to marta_k');
+  await expect(card).toContainText('White to play · move 4');
+  await expect(page.getByRole('link', { name: /rival_3/ })).toBeVisible();
+  await card.getByRole('link', { name: 'Choose your move' }).click();
+  await expect(page.getByText('marta_k · move 4')).toBeVisible();
+  await page.getByRole('button', { name: 'h5, white queen' }).click();
+  await page.getByRole('button', { name: 'f3, empty' }).click();
+  await expect.poll(async () => (await app.rows('chance_tries')).length).toBe(1);
+  await page.goto(`${app.url}/#/`);
+  await expect(page.getByRole('region', { name: 'Your newest game' })).toContainText('You beat rival_3');
+});
+
+test('a game just won leads the menu, and its Review says what won it', async ({ page, app }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  site.games = [GAMES[1]!];
+  site.takes = 500;
+  link(app);
+  await open(page, app);
+  await expect(page.getByRole('navigation', { name: 'Main menu' }).getByRole('region').first().getByRole('link')).toBeVisible({ timeout: 10_000 });
+  // Black puts the queen where a knight takes her. The game they lost was in the morning.
+  site.games.push({ ...GAMES[0]!, at: NOW - 6 * HOUR }, { id: 'won00001', at: NOW - HOUR, opponent: 'bishop_fan', moves: '1. e4 e5 2. Nf3 d6 3. d4 Qg5 4. Nxg5 h6 5. Nf3 Nc6 6. d5', result: '1-0' });
+  await (await leaveFor20Minutes(page, app))('visible');
+  const card = page.getByRole('region', { name: 'Your newest game' });
+  await expect(card).toContainText('You beat bishop_fan');
+  // The card's game isn't there a second time.
+  await expect(page.getByRole('link', { name: /bishop_fan/ })).toHaveCount(0);
+  // Their positions to try again are one tap away, as ever.
+  await expect(page.getByRole('link', { name: /^Second chances/ })).toBeVisible();
+  let write = () => {};
+  const held = new Promise<void>((done) => { write = done; });
+  const ask = app.coach.ask.bind(app.coach);
+  app.coach.ask = async (...call) => (await held, ask(...call));
+  await card.getByRole('link', { name: 'See how you won' }).click();
+  const summary = page.getByRole('region', { name: 'Game summary' });
+  await expect(summary.locator('p').first()).toHaveText('What won it: 4. Nxg5 after 3… Qg5.');
+  // Once the Coach has told it, it isn't said twice.
+  write();
+  await expect(summary.locator('.overview')).toContainText('3… Qg5');
+  await expect(summary.getByText('What won it')).toHaveCount(0);
+  await summary.getByRole('button', { name: /^Go to move 3… Qg5/ }).click();
+  await expect(page.getByRole('button', { name: 'g5, black queen' })).toBeVisible();
+  // Seen, it makes room for what there is to try.
+  await page.goto(`${app.url}/#/`);
+  await expect(page.getByRole('region', { name: 'Second chance' })).toBeVisible();
 });

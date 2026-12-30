@@ -19,12 +19,12 @@ changes, change this page in the same PR. Words follow `CONTEXT.md`.
 
 The Board, Engine Games, Lessons, Puzzles and Second chances share one frame:
 
-- **Header line** (`Mast.svelte`): the way back, the screen's name, and the board's tools.
-- **Board**, with the Winning Chances bar where the screen shows one.
+- **Header line** (`Mast.svelte`): the way back and the screen's name.
+- **Board**: on a desktop one size on every screen, with its tools and step buttons under it (`BoardBar.svelte`).
 - **Panel**: the words, the moves and the Coach. It scrolls inside itself, so the page doesn't.
-- **Foot**: what to do now. The step buttons stand on either side of the Ask box or the next action.
+- **Foot**: what to do now. On a phone the step buttons too.
 
-Nothing stands between the board and the panel. A Review has its own layout, below.
+Nothing stands between the board and the panel or moves the board. A Review has its own layout, below.
 
 On a phone, design for Safari with its bars showing (390 by 664), not for the bare screen. The board
 keeps its size while the panel scrolls, a Hint arrives or the Player types. A choice the Player must make
@@ -48,7 +48,7 @@ now stands in the first screen with its reason.
   button that says in a few words what is inside.
 - A key moment says why the move failed and what was better. At most one line more stands under it.
   Other good moves wait behind **Compare moves**.
-- One key moment shows at a time. The others are one line each, in the game's summary.
+- One key moment shows at a time. A Review leads through two. The summary lists the rest.
 - Of the Coach's messages the latest shows, and the earlier ones are one tap away.
 - A lasting choice, such as an open section, is kept in `localStorage` and read before the first paint.
 
@@ -104,11 +104,11 @@ At most two arrows show by themselves, or three to judge. The rest come when the
 
 ## Navigation and the main menu
 
-- The menu leads with one position to play. Once it shows, it stays: nothing changes under a finger about
-  to press.
-- Under it stands one row for each thing to do, with what is waiting there. No row only opens another list.
-- The card and the rows fit the first screen of a small phone (320 by 568).
-- Lists are ruled, not boxed: a thick line under the heading, thin lines between the rows, no cards.
+- The menu leads with one position to play, and once with what their games show. Then it stays:
+  nothing moves under a finger.
+- Under it: the agreed piece of work, then a row per thing to do, with what waits there. No row only opens another list.
+- All of it fits a small phone's first screen (320 by 568).
+- Lists are ruled, not boxed: a thick line under the heading, thin lines between the rows.
 - No streaks, points or reminders.
 
 ## Screen recipes

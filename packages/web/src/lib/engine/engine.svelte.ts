@@ -20,6 +20,7 @@ interface Search {
   /** What it has found so far, and who hears about more. */
   soFar?: Analysis;
   following: ((a: Analysis) => void)[];
+  over?: true;
 }
 
 export const engineStatus = $state<{ error: string | null; ready: boolean }>({ error: null, ready: false });
@@ -159,9 +160,14 @@ export async function bestMove(fen: string, options: PlayOptions): Promise<strin
 /** Deep enough to see a fork and what it wins; the numbers in practise-forks.ts were measured with it. */
 const QUICK_DEPTH = 10;
 
-/** The best line from a quick search, for the opponent's choice: a dozen of these fit into the time of one full search. Kept nowhere. */
+/** A quick search of one line: a dozen of these fit into the time of one full search. Kept nowhere. */
+export function quickLook(fen: string, signal?: AbortSignal): Promise<Analysis> {
+  return search((e) => e.analyse(fen, { multiPv: 1, depth: QUICK_DEPTH, nodes: MOST_NODES, ...(signal ? { signal } : {}) }));
+}
+
+/** The best line from a quick search, for the opponent's choice. */
 export async function quickLine(fen: string, signal?: AbortSignal): Promise<EngineLine | undefined> {
-  return (await search((e) => e.analyse(fen, { multiPv: 1, depth: QUICK_DEPTH, nodes: MOST_NODES, ...(signal ? { signal } : {}) }))).lines[0];
+  return (await quickLook(fen, signal)).lines[0];
 }
 
 /** Analyses a position at the configured depth, with the configured lines unless told fewer. Progress updates stream to every caller's `onProgress`, from what is known already. */
@@ -176,6 +182,9 @@ export function analyse(fen: string, onProgress?: (a: Analysis) => void, multiPv
         for (const f of asked.following) f(soFar);
       }));
     }
+    // Whoever followed it is let go once it is over: each held its whole screen in memory for as long as the app was open.
+    const over = () => { asked.over = true; asked.following = []; };
+    asked.result.then(over, over);
     hit = asked;
     cache.set(key, hit);
     if (cache.size > 500) cache.delete(cache.keys().next().value as string);
@@ -183,7 +192,7 @@ export function analyse(fen: string, onProgress?: (a: Analysis) => void, multiPv
   const { soFar } = hit;
   // Never at once: an effect that asks must not come to depend on what its callback reads.
   if (onProgress && soFar) queueMicrotask(() => onProgress(soFar));
-  if (onProgress) hit.following.push(onProgress);
+  if (onProgress && !hit.over) hit.following.push(onProgress);
   return hit.result;
 }
 

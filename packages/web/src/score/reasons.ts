@@ -1,9 +1,10 @@
 // Why a move fails or works, in a sentence or two and with no Coach call: what the reply does, what
 // the Engine's line wins, and how the position changed. These are the facts the Coach is given,
 // said to the Player: each is left out unless the board and the Engine's line confirm it.
+import { LONGEST_MATE } from '@chess-coach/shared/own-move';
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import { isLegalUci, legalMoves, moveLabel, otherSide, outcomeOf, playUci, SIDE_NAMES, turnOf, type Side } from '@chess-coach/shared/chess';
-import { describeFact, describeOutcome, guardsOf, held, lineOutcome, materialOver, moveFacts, pinnedBy, readLine, VALUE, worth, worthSaying, type LineOutcome, type LinePly, type MoveFact, type PieceAt } from '@chess-coach/shared/coach/explain';
+import { describeFact, describeOutcome, guardsOf, held, lineOutcome, missedWin, materialOver, moveFacts, pinnedBy, readLine, VALUE, worth, worthSaying, type LineOutcome, type LinePly, type MoveFact, type PieceAt } from '@chess-coach/shared/coach/explain';
 import type { Score } from '@chess-coach/shared/engine';
 import { numberedMoves } from '@chess-coach/shared/engine-lines';
 import { isSoundGrade, standing, winningChances, type MoveGrade } from '@chess-coach/shared/grader';
@@ -32,11 +33,6 @@ const HELD_PLIES = 8;
 /** A line longer than this is for stepping through, not for reading in a sentence. */
 const READABLE_PLIES = 7;
 
-/**
- * The longest mate given as a reason. A longer one says nothing to a Player who can't follow it: what
- * is won on the way does (docs/research/mates-players-find.md).
- */
-export const LONGEST_MATE = 3;
 
 /** What a move threatens or wins, as opposed to what it merely is (a check, a developing move). */
 const POINT: readonly MoveFact['kind'][] = ['double-attack', 'skewer', 'attacks'];
@@ -299,9 +295,17 @@ function change(side: Side, before: number, after: number): string {
   const name = SIDE_NAMES[side];
   // "From winning to better" sounds like a gain.
   if (from === 'winning' && to === 'better') return `${name} is still better, but no longer winning.`;
+  // "From winning to worse" stood beside 45 to 55%: those numbers are of what people make of it, and these words the Engine's.
+  if (from === 'winning' && to === 'worse') return `${name} is no longer winning.`;
   if (from !== to) return `${name} went from ${from} to ${to}.`;
   if (to === 'level') return `The game is still about level, but a small edge went from ${name} to ${SIDE_NAMES[otherSide(side)]}.`;
   return after > 0 ? `${name} is still ${to}, but by much less.` : `${name} was ${from} already, and this makes it worse.`;
+}
+
+/** Where a move that the Player didn't play would leave them: "White went from better to level" was read as their own move. */
+export function wouldStand({ side, playedScore }: GradedMove): string {
+  const to = standing(winningChances(playedScore));
+  return `${SIDE_NAMES[side]} would ${to === 'level' || to === 'better' ? 'only ' : ''}be ${to}.`;
 }
 
 /** Whether `uci` takes something too, and stays as far ahead as `won`, give or take a pawn: then what `won` counts is not what the other move is better for. */
@@ -318,7 +322,7 @@ function passedUp(m: GradedMove): { won: LineOutcome; first: LinePly; later?: tr
   if (!best) return undefined;
   const plies = readLine(m.fenBefore, best.pv);
   const won = leadsTo(m.side, plies, best.score);
-  if (won.gain > 0 && worthSaying(won, m.fenBefore, best.score)) return { won, first: plies[0]! };
+  if (missedWin(won, m.fenBefore, best.score)) return { won, first: plies[0]! };
   const wins = winsLater(m.fenBefore, best);
   // More goes later on: that doesn't undo what goes at once, "a queen for two bishops" and then a knight.
   if (won.gain > 0 && wins && wins.from >= won.line.length && worthSaying({ ...won, settled: true }, m.fenBefore, best.score)) return { won: inAll(won, plies, { from: 0, to: won.line.length }), first: plies[0]! };
@@ -351,6 +355,9 @@ function whatItMissed(m: GradedMove, replies: readonly string[], chance: 'mate' 
   // Further on, the other side can choose another way: it is the Engine's line that wins it.
   return `${san}, which ${later ? `in the Engine's line ${wins} a few moves on` : wins}`;
 }
+
+/** What the best move wins that `m`, a sound one, doesn't: "Nxe2+, which wins a queen". */
+export const winsMore = (m: GradedMove, replies: readonly string[]) => whatItMissed(m, replies, 'material', 'named');
 
 /**
  * Why a Mistake or a Blunder is one. `replies` is the Engine's line after it, and `chance` what
@@ -401,7 +408,7 @@ export function whyWrong(m: GradedMove, replies: readonly string[], chance: Seco
   const passed = chance ? whatItMissed(m, replies, chance, answer) : undefined;
   const missed = passed ? sentence(`${m.san} misses ${passed}`) : undefined;
   // A piece or a mate that was there to be taken at once is what a Player can see: it comes before what the reply prepares.
-  if (missed && !later && (after > -0.18 || (answer === 'named' && !reply.captured && missedAtOnce(m)))) return { why: [missed], now, plies: rest };
+  if (missed && !later && (after > -0.18 || (answer !== 'hidden' && !reply.captured && missedAtOnce(m)))) return { why: [missed], now, plies: rest };
   // A threat that comes only after more moves is too far to follow where something plainer is known.
   const threat = point || (because && further.threat?.at) ? undefined : threatSentence(m.fenAfter, replies, further);
   const more = [threat, later].filter((s) => s !== undefined);
@@ -483,7 +490,7 @@ export function whyNotTaken({ move, replies, further }: FailedAnswer): string | 
 
 /** What the Player played as the opponent's best answer, next to what the Engine answers: `best`, and `them` by name. */
 export function whatWasExpected({ san, grade }: { san: string; grade: MoveGrade }, best: string | undefined, them: string): string {
-  return san === best ? `You found ${them}’s best answer.` : isSoundGrade(grade) ? `${san} is a good answer for ${them} too.` : `You expected ${san}, but ${them} has ${best}.`;
+  return san === best ? `You found ${them}’s best answer.` : isSoundGrade(grade) ? `${san} is a good answer for ${them} too.` : `${them} has better than ${san}: ${best}.`;
 }
 
 /** Both sides can have a move of the same name, such as Nxd5: `words` about the Player's `san` then say whose it is, next to the `answers` named before them. */
@@ -505,8 +512,10 @@ function stopsThreat(san: string, after: string | undefined, theirs: string, thr
 
 /** What a sound move that takes nothing is for: a threat it stops, one it makes, and what it wins later. */
 function whatElse(fen: string, san: string, line: readonly string[], side: Side, further: SoundPoint): string[] {
-  const stopped = further.stops && threatens(fen, further.stops, true);
   const [move] = readLine(fen, line);
+  // Of a piece that is taken nobody needs to hear what it threatened.
+  const taken = further.stops?.pv[0]?.slice(0, 2) === line[0]?.slice(2, 4);
+  const stopped = further.stops && !taken && threatens(fen, further.stops, true);
   const made = move && further.threat && threatens(move.fenAfter, further.threat);
   // Won with the move itself, it has been said.
   const later = further.wins?.from ? laterSentence(fen, line, further, side) : undefined;
@@ -541,16 +550,30 @@ export function comesLater({ fenBefore, uci }: Pick<GradedMove, 'fenBefore' | 'u
 
 /**
  * "The rook is lost after Kf5 too, but not with check.": said after `why` where all that shows is a piece that goes, and
- * the best move doesn't keep it either. `best` names that move, or is "the best move" while it stays back.
+ * the best move doesn't keep it either. `best` names that move, or is "the best move" while it stays back. And why that
+ * one is better all the same: "The knight is lost after Bc5 too" left somebody asking what Bc5 was good for.
  */
-export function goesToo(goes: GoesAnyway | undefined, best: string, why: readonly string[]): string | undefined {
+export function goesToo({ side, playedScore, winLoss }: Pick<GradedMove, 'side' | 'playedScore' | 'winLoss'>, goes: GoesAnyway | undefined, best: string, why: readonly string[]): string | undefined {
   const said = why.join(' ');
   if (!goes || /threatening|checkmate| mates? in |In the Engine’s line|promotes/.test(said)) return undefined;
   const counted = / loses /.test(said);
   // What the reply attacks besides says more than the piece it takes.
   if (!counted && / (?:attacks|traps|pins) /.test(said)) return undefined;
   const names = counted ? ` loses an? ${goes.role}\\b` : `\\b${goes.role} (?:on [a-h][1-8]|where)\\b`;
-  return new RegExp(names).test(said) ? `The ${goes.role} is lost after ${best} too${goes.check ? ', but not with check' : ''}.` : undefined;
+  if (!new RegExp(names).test(said)) return undefined;
+  const after = winningChances(playedScore);
+  const stays = standing(Math.min(1, after + winLoss));
+  const all = goes.check ? ', but not with check'
+    : stays === standing(after) || stays === 'worse' || stays === 'losing' ? ''
+    : stays === 'level' ? ', but the game stays about level' : `, but ${SIDE_NAMES[side]} is still ${stays} there`;
+  return `The ${goes.role} is lost after ${best} too${all}.`;
+}
+
+/** `does`, what the best move does, without a piece it keeps from being won when that piece goes later all the same (`goesToo`). */
+export function withoutKept(does: readonly string[], goes: GoesAnyway | undefined): string[] {
+  const kept = goes ? does.find((s) => new RegExp(` would no longer .*\\b${goes.role}\\b`).test(s)) : undefined;
+  // What came after it began with "It also".
+  return does.filter((s) => s !== kept).map((s) => (kept ? s.replace(/^It also /, `${kept.split(' ')[0]} `) : s));
 }
 
 /** Whether `said`, the words above, already tell what happens after that capture: by its moves, or as "If White takes on f6". */

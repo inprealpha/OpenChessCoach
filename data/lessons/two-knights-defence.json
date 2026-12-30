@@ -11,7 +11,10 @@
  "side": "black",
  "eco": "C58",
  "puzzleTags": [
-  "Italian_Game_Two_Knights_Defense"
+  "Italian_Game_Two_Knights_Defense",
+  "Italian_Game_Anti-Fried_Liver_Defense",
+  "Italian_Game_Paris_Defense",
+  "Italian_Game_Hungarian_Defense"
  ],
  "puzzleThemes": [],
  "intro": {
@@ -693,7 +696,25 @@
       ]
      },
      "notes": {
-      "text": "White's bishop on c4 aims at f7. 3...Nf6, the Two Knights Defence, develops your other knight (brings it off its starting square) and attacks the e4 pawn, which nothing defends, so White has to think about defence too. 3...Bc5 is the other main move. White does not have to play 4.Ng5: after 4.d3 or 4.Nc3 you keep developing, for example with ...Bc5 or ...Be7, and then castle."
+      "text": "White's bishop on c4 aims at f7. 3...Nf6, the Two Knights Defence, develops your other knight (brings it off its starting square) and attacks the e4 pawn, which nothing defends, so White has to think about defence too. 3...Bc5 is the other main move.",
+      "others": [
+       {
+        "moves": [
+         "d2d3",
+         "f8c5"
+        ],
+        "text": "White guards e4 quietly. You bring out your bishop, and can castle next."
+       },
+       {
+        "moves": [
+         "b1c3",
+         "f6e4",
+         "c3e4",
+         "d7d5"
+        ],
+        "text": "The knight guards e4, but you can take there all the same. When White takes back, your d-pawn attacks the knight and the bishop together, and wins the piece back."
+       }
+      ]
      },
      "wrong": {
       "c6d4": "White can trade knights on d4. Your pawn that takes back gets stranded there, and White later wins it."
@@ -1445,8 +1466,70 @@
      "mainSan": "h6",
      "popular": {
       "beginner": [],
-      "casual": [],
-      "club": []
+      "casual": [
+       {
+        "uci": "h7h6",
+        "san": "h6",
+        "percent": 68.3,
+        "games": 523
+       },
+       {
+        "uci": "f8c5",
+        "san": "Bc5",
+        "percent": 12.6,
+        "games": 523
+       },
+       {
+        "uci": "f6d5",
+        "san": "Nd5",
+        "percent": 7.1,
+        "games": 523
+       },
+       {
+        "uci": "f8e7",
+        "san": "Be7",
+        "percent": 5.9,
+        "games": 523
+       },
+       {
+        "uci": "f8d6",
+        "san": "Bd6",
+        "percent": 3.8,
+        "games": 523
+       }
+      ],
+      "club": [
+       {
+        "uci": "h7h6",
+        "san": "h6",
+        "percent": 84.6,
+        "games": 259
+       },
+       {
+        "uci": "f8c5",
+        "san": "Bc5",
+        "percent": 5.4,
+        "games": 259
+       },
+       {
+        "uci": "f8e7",
+        "san": "Be7",
+        "percent": 4.2,
+        "games": 259
+       },
+       {
+        "uci": "f8d6",
+        "san": "Bd6",
+        "percent": 3.5,
+        "games": 259
+       },
+       {
+        "uci": "e5e4",
+        "san": "e4",
+        "percent": 1.2,
+        "games": 259
+       }
+      ]
      },
      "notes": {
       "text": "8.Be2, the bishop back to e2, is the safe square. 8...h6 hits the knight on g5 with a pawn, so it has to move for the third time."
@@ -1469,8 +1552,46 @@
      "mainSan": "Nf3",
      "popular": {
       "beginner": [],
-      "casual": [],
-      "club": []
+      "casual": [
+       {
+        "uci": "g5f3",
+        "san": "Nf3",
+        "percent": 90.6,
+        "games": 403
+       },
+       {
+        "uci": "g5h3",
+        "san": "Nh3",
+        "percent": 6.7,
+        "games": 403
+       },
+       {
+        "uci": "g5f7",
+        "san": "Nxf7",
+        "percent": 2.7,
+        "games": 403
+       }
+      ],
+      "club": [
+       {
+        "uci": "g5f3",
+        "san": "Nf3",
+        "percent": 84.7,
+        "games": 190
+       },
+       {
+        "uci": "g5h3",
+        "san": "Nh3",
+        "percent": 14.7,
+        "games": 190
+       },
+       {
+        "uci": "g5f7",
+        "san": "Nxf7",
+        "percent": 0.5,
+        "games": 190
+       }
+      ]
      }
     },
     {
@@ -1481,8 +1602,46 @@
      "mainSan": "e4",
      "popular": {
       "beginner": [],
-      "casual": [],
-      "club": []
+      "casual": [
+       {
+        "uci": "e5e4",
+        "san": "e4",
+        "percent": 87.5,
+        "games": 313
+       },
+       {
+        "uci": "f8d6",
+        "san": "Bd6",
+        "percent": 8.3,
+        "games": 313
+       },
+       {
+        "uci": "f8c5",
+        "san": "Bc5",
+        "percent": 2.9,
+        "games": 313
+       }
+      ],
+      "club": [
+       {
+        "uci": "e5e4",
+        "san": "e4",
+        "percent": 93.8,
+        "games": 194
+       },
+       {
+        "uci": "f8d6",
+        "san": "Bd6",
+        "percent": 5.2,
+        "games": 194
+       },
+       {
+        "uci": "f8c5",
+        "san": "Bc5",
+        "percent": 1,
+        "games": 194
+       }
+      ]
      },
      "notes": {
       "text": "9.Nf3 went back, and 9...e4 hits the knight again with a pawn. Count the moves: White has played nine, yet only a knight and a bishop are out, and the knight must move once more. That lead makes up for the pawn you are down, and your bishop on f8 and castling come next."

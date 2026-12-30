@@ -14,10 +14,11 @@ True everywhere:
 
 ## Main menu
 
-`#/`. Journeys: `menu`, `new-games`.
+`#/`. Journeys: `menu`, `new-games`, `work`.
 
-- The card shows the first of these that fits: a game in progress, a second chance, the next game once the day's practice is done, the next Lesson. A game left alone for 12 hours comes after a second chance.
+- The card shows the first of these that fits: a game in progress, the newest game if the Player has just lost or won it, a second chance, the next game once the day's practice is done, the next Lesson. A game left alone for 12 hours comes after a second chance.
 - `Try a sample Review` shows until the Player has a game of their own. The sample never counts towards the Player Profile.
+- `Yes, work on it` in How you play puts a line here, which counts only later games.
 - `#/menu` opens the menu on an `empty` run, before first run is done.
 
 ## First run and Player Profile
@@ -30,12 +31,12 @@ An `empty` run, then `#/profile` and `#/settings`. Journeys: `first-run`, `coach
 
 ## Pairing and the phone
 
-The QR code at start and in Settings. Journeys: `pairing`, `phone`, `lan`.
+The QR code at start, on the menu and in Settings. Journeys: `pairing`, `phone`, `lan`.
 
 - `coachctl pair` pairs a device and `coachctl db get devices` lists them. A reset also revokes the run's own token, so do it last.
 - Only a phone or tablet counts as a phone. In a journey, use a second browser context with an iPhone's user agent.
-- The Wi-Fi address is plain http, which browsers don't trust: no service worker there and no `crypto.randomUUID`. Only `lan.spec.ts` sees that.
-- After two minutes without a phone, first run offers another way in. Move the page's clock on with `page.clock.fastForward('02:00')`.
+- The Wi-Fi address is plain http, which browsers don't trust: no service worker, no `crypto.randomUUID`. Only `lan.spec.ts` sees that.
+- After two minutes without a phone, the menu's line offers another way in. Move the page's clock on with `page.clock.fastForward('02:00')`.
 - `CHESS_COACH_DESKTOP_SYSTEM=windows` shows the words for Windows.
 
 ## Board
@@ -67,7 +68,7 @@ The Coach panel beside a board, or `Ask why` on a phone. Journeys: `board`, `rev
 
 ## Review
 
-`#/review/<gameId>`, one screen before, during and after the Review is made. Journeys: `scoresheet`, `imported-game`, `review-words`, `review-return`, `review-draft`, `auto-reply`, `how-common`.
+`#/review/<gameId>`, one screen before, during and after the Review is made. Journeys: `scoresheet`, `imported-game`, `review-words`, `review-return`, `review-draft`, `auto-reply`, `how-common`, `about-this-game`.
 
 - `coachctl review --game 1` makes one. `?ply=21` opens it at 11. Bxf7+.
 - It opens as soon as it is graded, with no Coach call. The Coach then writes the open moment and the next one, so count the rows in `coach_calls`.
@@ -86,7 +87,6 @@ The Coach panel beside a board, or `Ask why` on a phone. Journeys: `board`, `rev
 - `#/puzzles/safe-moves` shows other people's positions on the same screen. Verify mode has them only with `npm run verify` or `newPositions` in a test's options.
 - They ask a Player below 1400 which of three moves are mistakes, and a stronger one for a move. `UPDATE profile SET level = 'club'` gives the second kind.
 - A first move in a Lesson that is a Mistake or a Blunder comes back here from the next day: `coachctl db get lesson_misses`.
-- `Play on from here` needs a position that is won. The seeded ones aren't: `second-chances.spec.ts` has one.
 
 ## Engine Game
 
@@ -129,12 +129,19 @@ Regions of `#/profile`. Journeys: `rating`, `player-picture`.
 - The recorded sites have too few games for either. The journeys bring their own.
 - Only the question box in How you play asks the Coach. Opening the screen starts the Engine on the newest 300 games, and the region follows along.
 
+## The piece of work
+
+On the menu, in the summary of a game's Review, after a second chance and in How you play. Journey: `work`.
+
+- It is offered once the Engine has looked through 30 of the Player's games, about a minute after the first ones came in.
+- The Review offers it only where that game has a mistake of the kind. After the yes, games played later say how it went.
+
 ## Away from the desktop
 
-Any screen with the desktop stopped. Journeys: `offline`, `second-chances`.
+Any screen with the desktop stopped. Journeys: `offline`, `lan-alone`, `lost-away`, `second-chances`.
 
-- `offline.spec.ts` stops the app and starts it again on the same port and data folder. For a desktop that falls silent, `kill -STOP <pid>` the run you started, and `kill -CONT <pid>` later.
-- A service worker needs https or `127.0.0.1`, so the plain Wi-Fi address gets no offline app.
+- `offline.spec.ts` restarts the app on the same port and data folder. For a desktop that falls silent, `kill -STOP <pid>` your run, later `kill -CONT <pid>`.
+- The plain Wi-Fi address keeps its files by their headers. Test in a persistent context, without `page.route`.
 - Each address keeps its own token and its own waiting games. A quick tunnel's address changes at every start.
 
 ## Two devices

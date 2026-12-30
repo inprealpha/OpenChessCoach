@@ -1,7 +1,7 @@
 // New games arrive by themselves: when a device opens the app, the desktop asks the Player's linked
 // site for the games finished since it last asked. Nothing here is ever an error to the Player: a
 // site that fails or limits requests is left alone for longer each time, and asked again later.
-import { playLine } from '@chess-coach/shared/chess';
+import { outcomeOf, playLine } from '@chess-coach/shared/chess';
 import { SHORT_GAME } from '@chess-coach/shared/key-moments';
 import type { NewGames, PlayerProfile, Resigned } from '@chess-coach/shared/protocol';
 import { RATING_DAYS } from '@chess-coach/shared/rating';
@@ -14,7 +14,7 @@ import { getProfile, updateProfile } from '../profile.ts';
 import { followRating } from '../rating.ts';
 import { knowsCostliest, leftToTry, nextChance, stoodAtEnd } from '../second-chances.ts';
 import { importGames, type ImportCounts } from './import-games.ts';
-import { fetchRating, isImporting } from './sites.ts';
+import { fetchRating, isImporting, KEPT_ANSWER_MS } from '@chess-coach/shared/sites';
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -35,6 +35,8 @@ const REFUSED_RETRY_AFTER = 5 * MINUTE;
 const RETRY_MAX = 12 * 60 * MINUTE;
 /** A game counts as new for this long, unless it gets a Review first. */
 const NEW_FOR = DAY;
+/** From the start of a lost game to the start of the newest: one evening. */
+const SAME_EVENING = 3 * 60 * MINUTE;
 /** How many of the new games are sent; the rest are in the game list. */
 const NEW_SHOWN = 3;
 
@@ -52,6 +54,10 @@ interface Look {
   failures: number;
   /** The stretch of the past year still to fetch; empty once `from` has reached `until`. */
   past?: { from: number; until: number };
+  /** The Player was in a game against the clock at the last look. Only Lichess says so. */
+  playing?: boolean;
+  /** The last look brought nothing, and the site's answer was from this time: a game finished since can be missing. */
+  missingSince?: number;
 }
 
 const lookKey = ({ site, username }: Account): string => `look:${site}:${username.trim().toLowerCase()}`;
@@ -59,6 +65,13 @@ const lookKey = ({ site, username }: Account): string => `look:${site}:${usernam
 function savedLook(app: AppContext, account: Account): Look {
   const saved = getMeta(app.db, lookKey(account));
   return saved ? (JSON.parse(saved) as Look) : { through: 0, askAgain: 0, failures: 0 };
+}
+
+/** Up to when every game of the linked account is imported, for a device that has to look by itself; nothing before the first look. */
+export function gamesThrough(app: AppContext): { through?: number } {
+  const account = getProfile(app.db).ratingSource;
+  const through = account ? Math.max(savedLook(app, account).through, importedThrough(app.db, account.site, account.username)) : 0;
+  return through ? { through } : {};
 }
 
 const running = new WeakMap<AppContext, { done: Promise<number>; stop: AbortController }>();
@@ -171,9 +184,11 @@ async function look(app: AppContext, account: Account, stopped: AbortSignal): Pr
   const past = before.past ?? (before.through ? undefined : { from: clock.now().getTime() - RATING_DAYS * DAY, until: since });
   const save = (state: Partial<Look>) => setMeta(db, lookKey(account), JSON.stringify({ ...before, through, ...(past ? { past } : {}), ...state }));
   const counts: ImportCounts = { imported: 0, duplicates: 0, skippedUnfinished: 0, unreadable: 0 };
+  let playing = false;
   try {
-    await importGames(app, {
+    const missingSince = await importGames(app, {
       site, username, since, counts,
+      playing: () => void (playing = true),
       signal: AbortSignal.any([app.stopping, stopped]),
       saved: (reached, ids) => {
         through = reached;
@@ -185,7 +200,7 @@ async function look(app: AppContext, account: Account, stopped: AbortSignal): Pr
     // The first look comes right after linking, when the site has just been asked for the rating itself.
     if (counts.imported && before.through) followRating(db);
     await lateRating(app, account, AbortSignal.any([app.stopping, stopped]));
-    save({ askAgain: clock.now().getTime() + LOOK_EVERY, failures: 0 });
+    save({ askAgain: clock.now().getTime() + LOOK_EVERY, failures: 0, playing, missingSince: counts.imported ? undefined : missingSince });
     if (countGames(db) < FEW_GAMES) return counts.imported + (await pastYear(app, account, stopped));
   } catch (err) {
     const code = err instanceof AppError ? err.code : undefined;
@@ -220,26 +235,38 @@ function addNew(app: AppContext, ids: number[]): void {
   if (ids.length) setMeta(app.db, NEW_KEY, JSON.stringify([...arrivals(app), ...ids.map((id) => ({ id, at }))]));
 }
 
+interface Arrived {
+  id: number;
+  reviewed: number;
+  played: string;
+}
+
 /** The games that arrived by themselves and that the Player hasn't got to yet, newest first. */
 export function newGames(app: AppContext): NewGames {
   const { db } = app;
-  const arrived = all<{ id: number; reviewed: number }>(db, `SELECT id, EXISTS (SELECT 1 FROM reviews r WHERE r.game_id = games.id) AS reviewed
+  const arrived = all<Arrived>(db, `SELECT id, played_at AS played, EXISTS (SELECT 1 FROM reviews r WHERE r.game_id = games.id) AS reviewed
       FROM games WHERE id IN (SELECT value FROM json_each(?)) ORDER BY played_at DESC, id DESC`,
     JSON.stringify(arrivals(app).map((a) => a.id)));
   const ids = arrived.filter((g) => !g.reviewed).map((g) => g.id);
-  return { count: ids.length, lost: newestLoss(app, arrived), games: ids.slice(0, NEW_SHOWN).map((id) => ({ ...summary(app, id), moments: moments(app, id) })) };
+  const account = getProfile(db).ratingSource;
+  const won = arrived[0] && !arrived[0].reviewed ? win(app, arrived[0].id) : undefined;
+  const { missingSince, playing } = account ? savedLook(app, account) : {};
+  const late = missingSince !== undefined && app.clock.now().getTime() - missingSince < KEPT_ANSWER_MS;
+  return { ...(late ? { late } : {}), ...(playing ? { playing } : {}), count: ids.length, lost: newestLoss(app, arrived), ...(won ? { won } : {}), games: ids.slice(0, NEW_SHOWN).map((id) => ({ ...summary(app, id), moments: moments(app, id) })) };
 }
 
 /**
  * The newest of these games that the Player lost and hasn't begun to try again, which is what they open the app for: it is
  * looked through before everything else. One in which no move of theirs is worth another try makes room for the loss before it.
  * One they have tried or reviewed doesn't: they are done with their loss, and what comes back today is next.
- * Nor does a win or a draw played since: whoever has just won isn't greeted with the loss before it.
+ * A win or a draw later that evening doesn't take its place: it is the loss they come for.
  */
-function newestLoss(app: AppContext, arrived: readonly { id: number; reviewed: number }[]): NewGames['lost'] {
-  for (const { id, reviewed } of arrived) {
+function newestLoss(app: AppContext, arrived: readonly Arrived[]): NewGames['lost'] {
+  for (const { id, reviewed, played } of arrived) {
+    if (Date.parse(arrived[0]!.played) - Date.parse(played) > SAME_EVENING) return null;
     const { result, playerSide, opponent } = summary(app, id);
-    if (result !== (playerSide === 'white' ? '0-1' : '1-0') || reviewed) return null;
+    if (result !== (playerSide === 'white' ? '0-1' : '1-0')) continue;
+    if (reviewed) return null;
     const { chance, scan, today } = nextChance(app, { gameId: id });
     if (today.tried) return null;
     const resigned = resignedUnbeaten(app, id);
@@ -247,6 +274,17 @@ function newestLoss(app: AppContext, arrived: readonly { id: number; reviewed: n
     if (chance || scan.running) return { opponent, chance: knowsCostliest(app, id) ? chance : null };
   }
   return null;
+}
+
+/** Fewer moves than this by both sides together, and no mate: the opponent only left. */
+const A_GAME = 10;
+
+/** The game with its last position, when the Player won it: half of all evenings end so. The main menu leads with it unless `lost` is there. */
+function win(app: AppContext, id: number): NewGames['won'] {
+  const { opponent, playerSide, result, startFen, moves } = getGame(app.db, id);
+  if (result !== (playerSide === 'white' ? '1-0' : '0-1')) return undefined;
+  const fen = playLine(startFen, moves).at(-1)?.fenAfter;
+  return fen && (moves.length >= A_GAME || outcomeOf(fen)) ? { id, opponent, playerSide, fen } : undefined;
 }
 
 function resignedUnbeaten(app: AppContext, id: number): Resigned | undefined {

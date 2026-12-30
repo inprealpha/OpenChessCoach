@@ -37,7 +37,7 @@ it('finds the Player\'s Mistakes and Blunders with the Engine alone, and gives n
   const { app, c } = await scanned();
   const next = await c.request('chances.next', {});
   expect(rows(app, 'SELECT ply FROM second_chances ORDER BY ply').map((r) => r.ply)).toEqual([21, 23]);
-  expect(next).toMatchObject({ due: 0, fresh: 2, newToday: 0, backIn: null, rate: null, scan: { done: 1, total: 1, running: false } });
+  expect(next).toMatchObject({ due: 0, fresh: 2, newToday: 0, backIn: null, scan: { done: 1, total: 1, running: false } });
   expect(next.chance).toMatchObject({ gameId: 1, playerSide: 'white', games: 1, tried: 0 });
   expect(next.chance!.moves).toHaveLength(next.chance!.ply - 1);
   expect(positionKey(fenOf(next.chance!))).toBe(next.chance!.position);
@@ -391,18 +391,37 @@ it('reads nothing more once the desktop is stopped while other work waits for th
   await expect(waiting).resolves.toBeUndefined();
 });
 
-it('goes on counting mistakes over the games looked through when many new ones arrive', async () => {
+it('goes on looking for positions before other work until three wait for the Player', async () => {
   const { app, c, db } = await scanned();
-  for (let i = 0; i < 4; i++) copyGame(db);
-  const { rate } = await c.request('chances.next', {});
-  expect(rate).toMatchObject({ games: 5 });
-  vi.spyOn(app.app.context.desktopEngine, 'sweep').mockImplementation(() => new Promise(() => {}));
-  for (let i = 0; i < 40; i++) {
-    const id = copyGame(db);
-    db.prepare("UPDATE games SET played_at = '2030-01-01T00:00:00.000Z' WHERE id = ?").run(id);
-    db.prepare('DELETE FROM game_scans WHERE game_id = ?').run(id);
-  }
-  expect((await c.request('chances.next', {})).rate).toEqual(rate);
+  // Two games looked through, two positions: that was the whole of a first evening.
+  copyGame(db);
+  const more = copyGame(db);
+  db.prepare('DELETE FROM game_scans WHERE game_id = ?').run(more);
+  let go!: () => void;
+  const { sweep } = app.app.context.desktopEngine;
+  vi.spyOn(app.app.context.desktopEngine, 'sweep').mockImplementation(async (...args) => { await new Promise<void>((r) => { go = r; }); return sweep.apply(app.app.context.desktopEngine, args); });
+  await c.request('chances.next', {});
+  let over = false;
+  const first = chancesFirst(app.app.context).then(() => { over = true; });
+  await new Promise((r) => setTimeout(r, 50));
+  expect(over).toBe(false);
+  go();
+  await first;
+});
+
+it('doesn’t ask for a better move where the game’s own was a premove', async () => {
+  const app = await instance();
+  const c = await client(app);
+  const { db, context } = app.app;
+  const { moves, startFen } = await c.request('games.get', { gameId: 1 });
+  // chess.com takes a tenth of a second for one: here the Player's 11th, 21 plies in.
+  const clocks = playLine(startFen, moves).map((m, i) => `${m.san} {[%clk 0:0${i < 20 ? '9' : '8'}:59${i === 18 ? '' : i === 20 ? '.9' : ''}]}`);
+  const pgn = clocks.map((m, i) => (i % 2 ? m : `${i / 2 + 1}. ${m}`)).join(' ').replace(clocks[18]!, clocks[18]!.replace('0:09:59', '0:09:00'));
+  db.prepare("UPDATE games SET source = 'chesscom', pgn = ? WHERE id = 1").run(`[TimeControl "600"]\n\n${pgn} *`);
+  await c.request('chances.next', {});
+  await scanIdle(context);
+  expect(rows(app, 'SELECT ply, reach FROM second_chances WHERE reach = 0')).toEqual([{ ply: 21, reach: 0 }]);
+  expect(await c.request('chances.next', {})).toMatchObject({ fresh: 1, chance: { ply: 23 } });
 });
 
 it('looks through the game the Player is waiting for before the others', async () => {
@@ -457,6 +476,19 @@ it('grades the newest games ahead of their Review, after everything anybody wait
   expect(ahead).toHaveLength(2);
 });
 
+it('grades the newest games again after a restart, once, when there is nothing left to look through', async () => {
+  const app = await instance();
+  const c = await client(app);
+  const { db, context } = app.app;
+  db.prepare("UPDATE games SET source = 'pgn' WHERE id = 1").run();
+  db.prepare("INSERT INTO game_scans (game_id, scanned_at, decisions, mistakes, held) VALUES (1, ?, 9, 2, 0)").run(context.clock.now().toISOString());
+  vi.spyOn(context.desktopEngine, 'lanes').mockResolvedValue(2);
+  const graded = vi.spyOn(context.desktopEngine, 'gradeGame').mockResolvedValue([]);
+  for (const _ of [1, 2]) expect((await c.request('chances.next', {})).scan).toMatchObject({ done: 1, running: false });
+  const { moves } = await c.request('games.get', { gameId: 1 });
+  await vi.waitFor(() => expect(graded.mock.calls).toEqual([[moves, INITIAL_FEN, undefined, context.stopping, 'nobody']]));
+});
+
 it('asks for a game’s other mistakes when the Player was told the better moves of its worst ones during the game', async () => {
   const { app, c, db } = await scanned();
   // The worst five are one mistake over and over, told each time. The better moves of the other two show in none of its lines, nor in each other's.
@@ -490,7 +522,7 @@ it('offers the biggest mistake while the rest of the game is still being looked 
     return grade(fen, uci, ply, signal);
   });
   await c.request('chances.next', { gameId: 1 });
-  await vi.waitFor(() => expect(asked).toHaveLength(2));
+  await vi.waitFor(() => expect(asked).toHaveLength(2), { timeout: 30_000 });
   const early = await c.request('chances.next', { gameId: 1 });
   expect(early).toMatchObject({ fresh: 1, scan: { done: 0, total: 1, running: true }, chance: { ply: asked[0]! } });
   // The game doesn't count as looked through yet, so a restart here would look again.
@@ -903,4 +935,36 @@ it('asks about the move that let the opponent repeat a won position, and says so
   expect(wonButNotWon(await c.request('games.get', { gameId: game.id }), review)).toMatchObject({ byMove: true, text: expect.stringContaining('three times') });
   await c.request('coach.ask', { job: 'why', fen: review.moves[14]!.fenBefore, moveUci: 'g1f3', recentMoves: review.moves.slice(0, 14).map((m) => m.san), gameId: game.id, playerSide: 'white', question: 'Why?' });
   expect(app.coach.lastBrief!.move?.draw).toMatch(/^Nf3 lets Black repeat the position a third time with Nc6, which is a draw\./);
+});
+
+it('has the Coach’s words written before the Player needs them, and gives them only with the verdict', async () => {
+  const engineStarter = async () => Object.assign(await createNodeEngine(1), { lanes: 2 });
+  const { app, c } = await scanned({ engineStarter });
+  const calls = () => rows(app, "SELECT * FROM coach_calls WHERE job = 'try'").length;
+  const at = (ply: number) => rows<{ position: string; data: string }>(app, 'SELECT * FROM second_chances WHERE ply = ?', ply)[0]!;
+  // The best move of the other one takes a bishop, and its mistake gives one away: the app says that itself.
+  const plain = at(21);
+  for (const uci of [null, JSON.parse(plain.data).uci]) await c.request('chances.ahead', { position: plain.position, uci });
+  expect(calls()).toBe(0);
+  const { position, data } = at(23);
+  const mistake = JSON.parse(data);
+  app.coach.script({ kind: 'reply', reply: { text: 'It opens the way for your bishop.' } });
+  expect(await c.request('chances.ahead', { position, uci: null })).toEqual({});
+  app.coach.script({ kind: 'reply', reply: { text: 'It leaves your king in the open.' } });
+  expect(await c.request('chances.ahead', { position, uci: mistake.uci })).toEqual({});
+  expect(calls()).toBe(2);
+
+  const failed = await c.request('chances.answer', { position, uci: mistake.uci });
+  expect(failed).toMatchObject({ said: 'It leaves your king in the open.', solution: null });
+  expect(JSON.stringify(failed)).not.toContain('your bishop');
+  expect(await c.request('chances.answer', { position, uci: null })).toMatchObject({ move: null, solution: { said: 'It opens the way for your bishop.' } });
+  expect(await c.request('chances.answer', { position, uci: mistake.candidates[0].uci })).toMatchObject({ said: 'It opens the way for your bishop.' });
+  // Asked for once more, on this day or another, they are there.
+  await c.request('chances.ahead', { position, uci: null });
+  expect(calls()).toBe(2);
+  // A model that doesn't speak here isn't asked, and what the other said is gone with it.
+  await c.request('settings.update', { quality: 'balanced' });
+  await c.request('chances.ahead', { position, uci: null });
+  expect(calls()).toBe(2);
+  expect((await c.request('chances.answer', { position, uci: null })).solution).not.toHaveProperty('said');
 });

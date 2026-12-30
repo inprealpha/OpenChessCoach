@@ -2,12 +2,16 @@
 // fit, how the Player scored and whether that is more than luck. That verdict is worked out here and never by the
 // model: somebody who may ask many things always finds a pattern, and in most players it is chance.
 import { SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
+import { traitSays } from '@chess-coach/shared/player-picture';
 import { expectedScore, fairlyJudged, gamesWithTaken, luckApart, SELDOM, type PlayedGame } from '@chess-coach/shared/traits';
 import { gameRatings, speedOf, type Speed } from './game-record.ts';
 import type { AppContext } from './handlers/index.ts';
 import { dayOf, drawnBy, gameLine, mistakesIn, moveCount, outcome } from './lately.ts';
-import { ownRows, played, ratingIn, timeRanOut, type OwnGame } from './player-picture.ts';
+import { endingBegan, type EndingKind } from './endings.ts';
+import { openingFamily as family } from './own-openings.ts';
+import { ownRows, pictureOf, played, ratingIn, scoreOf, timeRanOut, type OwnGame } from './player-picture.ts';
 import { hasOf, quickLooks, quickLookSays, type KeptBack, type MistakeKind, type QuickLook } from './quick-look.ts';
+import { WENT_WRONG } from './since.ts';
 
 export interface GameFilters {
   /** Only these games, and what they are held against: each speed has a rating of its own. */
@@ -26,10 +30,12 @@ export interface GameFilters {
   /** They were winning, and didn't win. */
   gotAway?: boolean | undefined;
   mistake?: MistakeKind | undefined;
+  /** They came to an ending of this kind. */
+  ending?: EndingKind | undefined;
 }
 
-/** How far players’ true scores differ, one standard deviation in points a game: measured on 10,788 players, but for dates, a guess. Next to nobody is much worse in one opening. Games of some length have no such number: see `LENGTH`. */
-const SPREAD = { opening: 0.022, color: 0.021, opponent: 0.031, dates: 0.03 };
+/** How far players’ true scores differ, one standard deviation in points a game: measured on 10,788 players, but for dates and endings, a guess. Next to nobody is much worse in one opening. Games of some length have no such number: see `LENGTH`. */
+const SPREAD = { opening: 0.022, color: 0.021, opponent: 0.031, dates: 0.03, ending: 0.03 };
 /**
  * Said in place of a verdict on games of some length. Of 37 players who scored badly past move 40, 31 stood badly before it
  * and played on (docs/research/play-questions.md).
@@ -127,6 +133,29 @@ function standingAt(lost: readonly OwnGame[], move: number | undefined, looks: R
   return [`Of the ${looked.length} they lost that were looked through, they were already losing at move ${move} in ${looked.filter((l) => l.losingAt(move)).length}.`];
 }
 
+const IN_ENDINGS = { worse: 'worse, and more than luck', better: 'better, and more than luck', luck: 'a difference that may well be luck' };
+
+/**
+ * The score in the endings they came to, against how they stood as each began: "you keep losing endgames" is mostly said of
+ * games that were lost before. The Winning Chances are those of the Player's level.
+ */
+function endingScore(reached: readonly { g: OwnGame; from: number }[], looks: ReadonlyMap<number, QuickLook>): string[] {
+  const open: { score: number; stood: number }[] = [];
+  let [lost, won] = [0, 0];
+  for (const { g, from } of reached) {
+    const stood = looks.get(g.id)!.stoodAfter(from);
+    if (stood === 'lost') lost++;
+    else if (stood === 'won') won++;
+    else open.push({ score: scoreOf(g), stood });
+  }
+  const before = `As the ending began, ${lost} were as good as lost already and ${won} as good as won.`;
+  if (open.length < ENOUGH) return [`${before} That leaves ${open.length}, too few to say how they play such endings.`];
+  const [score, stood] = [mean(open.map((o) => o.score)), mean(open.map((o) => o.stood))];
+  const { verdict, luckInTen } = fairlyJudged(score - stood, open.length, Infinity, SPREAD.ending);
+  const said = luckInTen || verdict === 'no' || verdict === 'unsure' ? 'luck' : verdict === 'more' ? 'worse' : 'better';
+  return [`${before} In the other ${open.length} they scored ${percent(score)}, where ${percent(stood)} would be expected from how they stood as it began: ${IN_ENDINGS[said]}. That is how well they play such endings; how many they lost isn't.`];
+}
+
 const tally = (of: readonly OwnGame[]) => (['won', 'lost', 'drew'] as const).map((o) => `${o} ${of.filter((g) => outcome(g) === o).length}`).join(', ');
 
 /** How many of the wins and of the losses were on time; nothing without one. */
@@ -154,13 +183,23 @@ function shareLine(here: readonly [number, number], others: readonly [number, nu
 }
 
 /**
+ * What "How you play" says of a kind of mistake beside other players, where no share of games was measured. Told only that it
+ * isn't counted here, the Coach said that nobody has counted it, with the numbers in front of it.
+ */
+function besideOthers(app: AppContext, mistake: MistakeKind | undefined): string {
+  const trait = mistake && pictureOf(app).traits.find((t) => WENT_WRONG[t.topic] === mistake);
+  if (!trait) return ' How often other players do that isn’t counted.';
+  return ` Beside other players, in all their games slower than bullet: ${traitSays(trait) ?? 'too few chances so far to say.'}`;
+}
+
+/**
  * How often other players do it, as far as that was measured. Told only "12 of 22", the Coach called it the mistake the
  * Player keeps making, and it is what everybody of their rating does.
  */
-function usualLine(f: GameFilters, [n, of]: readonly [number, number], looked: readonly OwnGame[]): string {
+function usualLine(app: AppContext, f: GameFilters, [n, of]: readonly [number, number], looked: readonly OwnGame[]): string {
   const rating = ratingIn(looked);
   const measured = f.mistake === 'left a piece' && !f.gotAway && (!f.result || f.result === 'lost') && f.minMoves === undefined && f.maxMoves === undefined;
-  if (!measured || rating === undefined || looked.some((g) => speedOf(g) === 'bullet')) return ' How often other players do that isn’t counted here.';
+  if (!measured || rating === undefined || looked.some((g) => speedOf(g) === 'bullet')) return besideOthers(app, f.mistake);
   const usual = gamesWithTaken(f.result === 'lost' ? 'lost' : 'all', rating);
   // Players of a strength are so many that their share is as good as exact.
   const luck = luckApart([n, of], [Math.round(10_000 * usual), 10_000]);
@@ -180,7 +219,14 @@ export function findGames(app: AppContext, f: GameFilters, keptBack?: KeptBack):
   const now = app.clock.now();
   const stronger = f.opponent ? strongerBy(mine) : new Map<number, number>();
   const wanted = f.opening ? plain(f.opening).split(' ') : [];
+  const looks = quickLooks(app);
+  const began = new Map<number, number>();
   const fit = mine.filter((g) => {
+    if (f.ending) {
+      const from = looks.has(g.id) ? endingBegan(g.start_fen, g.moves.split(' '), f.ending) : undefined;
+      if (from === undefined) return false;
+      began.set(g.id, from);
+    }
     const day = localDay(g.played_at);
     const moves = moveCount(g);
     const opening = plain(g.opening).split(' ');
@@ -199,7 +245,6 @@ export function findGames(app: AppContext, f: GameFilters, keptBack?: KeptBack):
   );
 
   // What is only asked for in the games they lost is held against their other losses: most losses have a mistake in them.
-  const looks = quickLooks(app);
   const wrong = (g: OwnGame) => {
     const look = looks.get(g.id);
     return !!look && (!f.gotAway || (look.hadWon && outcome(g) !== 'won')) && (!f.mistake || hasOf(f.mistake, look));
@@ -217,12 +262,12 @@ export function findGames(app: AppContext, f: GameFilters, keptBack?: KeptBack):
   const [here, there] = [share(some), share(others)];
   const listed = ended(some).filter((g) => !picky || wrong(g));
   return [
-    `${some.length} of their ${mine.length} ${games} since ${dayOf(mine.at(-1)!.played_at, now)}: ${tally(some)}.`,
+    `${some.length} of their ${f.ending ? `${mine.filter((g) => looks.has(g.id)).length} ${games} that were looked through move by move,` : `${mine.length} ${games}`} since ${dayOf(mine.at(-1)!.played_at, now)}: ${tally(some)}.`,
     ...(f.opponent ? [`${f.opponent === 'stronger' ? 'Stronger' : 'Weaker'} is by ${STRONGER_BY} points or more before the game: closer ones are left out. The ratings chess.com gives are those after it.`] : []),
-    ...(byLength ? [LENGTH, ...standingAt(some.filter((g) => outcome(g) === 'lost'), f.minMoves, looks)] : others.length && spread ? [scoreLine(compare(some, others, spread), leans)] : []),
+    ...(f.ending ? endingScore(some.map((g) => ({ g, from: began.get(g.id)! })), looks) : byLength ? [LENGTH, ...standingAt(some.filter((g) => outcome(g) === 'lost'), f.minMoves, looks)] : others.length && spread ? [scoreLine(compare(some, others, spread), leans)] : []),
     ...onTime(some),
     ...howDrawn(some),
-    ...(!picky ? [] : !here[1] ? [f.gotAway ? 'In none of those looked through move by move so far were they winning.' : 'None of them was looked through move by move yet, so nobody knows.'] : [`Counted in the games${f.gotAway ? ' they were winning at some point' : f.result ? ` they ${f.result}` : ''} that were looked through move by move: ${here.join(' of ')} fit "${[f.gotAway && (f.result ?? 'didn’t win'), f.mistake].filter(Boolean).join('", "')}".${others.length ? ` Of the others: ${there.join(' of ')}.${shareLine(here, there)}` : ''}${usualLine(f, here, ended(some).filter((g) => looks.has(g.id)))}`]),
+    ...(!picky ? [] : !here[1] ? [f.gotAway ? 'In none of those looked through move by move so far were they winning.' : 'None of them was looked through move by move yet, so nobody knows.'] : [`Counted in the games${f.gotAway ? ' they were winning at some point' : f.result ? ` they ${f.result}` : ''} that were looked through move by move: ${here.join(' of ')} fit "${[f.gotAway && (f.result ?? 'didn’t win'), f.mistake].filter(Boolean).join('", "')}".${others.length ? ` Of the others: ${there.join(' of ')}.${shareLine(here, there)}` : ''}${usualLine(app, f, here, ended(some).filter((g) => looks.has(g.id)))}`]),
     ...listed.slice(0, SHOWN).map((g) => {
       const p = played(g);
       const look = looks.get(g.id);
@@ -230,11 +275,9 @@ export function findGames(app: AppContext, f: GameFilters, keptBack?: KeptBack):
       return `${gameLine(g, now)}${p ? ` (${p.rating} against ${p.opponent})` : ''}. ${says}`;
     }),
     ...(listed.length > SHOWN ? [`Those are the newest ${SHOWN} of ${listed.length}.`] : []),
-    ...(wanted.length || f.result || picky || byLength || f.opponent ? [] : byOpening(some, mine)),
+    ...(wanted.length || f.result || picky || byLength || f.opponent || f.ending ? [] : byOpening(some, mine)),
   ].join('\n');
 }
-
-const family = (g: OwnGame) => g.opening.split(':')[0]!;
 
 /** The openings in some games, most played first. */
 function families(of: readonly OwnGame[]): string[] {

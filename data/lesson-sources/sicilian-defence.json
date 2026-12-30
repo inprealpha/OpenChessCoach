@@ -5,93 +5,194 @@
  "track": "openings",
  "level": "intermediate",
  "side": "black",
- "eco": "B76",
+ "eco": "B34",
  "puzzleTags": [
   "Sicilian_Defense"
  ],
- "goal": "As Black against 1.e4, you can play the Sicilian Defence: trade your c-pawn for White's d-pawn, then build the Dragon set-up with ...g6, ...Bg7, castling and ...Nc6.",
+ "goal": "As Black against 1.e4, you can play the Sicilian Defence: trade your c-pawn for White's d-pawn, castle behind a bishop on g7, and take over the centre when White's bishop comes out to c4 early.",
  "priorKnowledge": [
   "opening-principles"
  ],
- "intro": "The Sicilian Defence, 1...c5, is a popular answer to 1.e4. You do not copy White in the centre: your c-pawn fights for the d4 square, and when White opens the game with d4, you trade that side pawn for White's centre pawn. You get an extra pawn in the middle and an open road for your rooks on the c-file, while White gets more space and quicker development. In the Dragon set-up taught here, your bishop goes to g7 and your king castles behind it.",
+ "intro": "The Sicilian Defence, 1...c5, is a popular answer to 1.e4. You do not copy White in the centre: your c-pawn fights for the d4 square, and when White opens the game with d4, you trade that side pawn for White's centre pawn. You get an extra pawn in the middle and a half-open c-file for your rooks, while White gets more space and quicker development. The first part shows that trade. The second shows what to do when White brings a bishop to c4 instead, as many players do.",
  "parts": [
   {
-   "title": "The Dragon Variation",
+   "title": "When White opens the centre",
    "fen": "start",
    "side": "black",
-   "keyIdea": "Fight for the centre from the side, then keep your king safe and put your pieces on lines where they reach far.",
+   "keyIdea": "Trade your side pawn for a centre pawn, castle, and open the centre while White's king still stands in the middle.",
    "url": "https://github.com/lichess-org/chess-openings",
-   "line": "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 g6 Be3 Bg7 f3 O-O Qd2 Nc6",
+   "line": "e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 g6 Nc3 Bg7 Be3 Nf6 f3 O-O Qd2 d5",
    "notes": [
     {
      "ply": 1,
      "san": "c5",
-     "text": "1...c5 controls d4 from the side instead of meeting e4 head on. In a sample of Lichess games, White answers with 2.Nf3 about half the time, often followed by 3.d4 as in this Lesson. Against 2.Bc4, which aims at f7, ...e6 blocks the bishop's diagonal; against 2.c3, which gets ready for d4 with a pawn, 2...Nf6 or 2...d5 attacks e4 at once; against 2.Nc3, the same set-up as here works, with ...g6, ...Bg7, ...d6 and ...Nc6. Against 2.d4, 2...cxd4 takes the pawn, and if 3.c3 follows, 3...Nf6 works as against 2.c3."
+     "text": "1...c5 controls d4 from the side instead of meeting e4 head on. White most often answers with 2.Nf3, as here. The second part of this Lesson is about 2.Bc4.",
+     "others": [
+      {
+       "line": "d4 cxd4 Qxd4 Nc6",
+       "text": "White's queen comes out early. Your knight develops and attacks her, so White has to spend a move on her."
+      },
+      {
+       "line": "Nc3 Nc6",
+       "text": "White's c-pawn stays at home behind the knight. The set-up of this part works here too."
+      },
+      {
+       "line": "c3 Nf6",
+       "text": "White wants to play d4 with a pawn behind it. Attack e4 at once: White's knight cannot guard it from c3 now, because a pawn stands there."
+      }
+     ]
     },
     {
      "ply": 3,
-     "san": "d6",
-     "text": "2...d6 opens a path for your bishop on c8 and covers e5, so White cannot later chase a knight from f6 by pushing the e-pawn to e5. 2...Nc6 and 2...e6 are the other main moves."
+     "san": "Nc6",
+     "text": "2...Nc6 brings out a knight and adds a second guard to d4, the square White wants. 2...d6 and 2...e6 are the other main moves.",
+     "others": [
+      {
+       "line": "Bb5 g6",
+       "text": "White may give this bishop for your knight to double your pawns. That does you little harm, so get ready to put a bishop on the long diagonal."
+      },
+      {
+       "line": "Bc4 e6",
+       "text": "The bishop aims at f7, and your e-pawn closes its road. The second part shows how to go on."
+      }
+     ]
     },
     {
      "ply": 5,
      "san": "cxd4",
-     "text": "White opens the centre with 3.d4. 3...cxd4 takes, and this trade is the heart of the Sicilian. Your c-pawn is gone, but so is White's d-pawn, so you have two pawns on the middle files (d6 and e7) against White's one (e4). The c-file is now half-open: none of your pawns stands on it, so your rooks can use it later."
+     "text": "White opens the centre with 3.d4. 3...cxd4 takes, and this trade is the heart of the Sicilian. Your c-pawn is gone, but White's d-pawn goes too, so you have two pawns on the middle files (d7 and e7) against White's one (e4). The c-file is now half-open: none of your pawns stands on it, so your rooks can use it later."
     },
     {
      "ply": 7,
-     "san": "Nf6",
-     "text": "4...Nf6 develops with a threat: the knight attacks the pawn on e4, so White has to spend a move defending it. 5.Nc3 is the usual answer."
+     "san": "g6",
+     "text": "4...g6 makes room for your bishop on g7, on the long diagonal from h8 to a1. This is the Accelerated Dragon. Your d-pawn has not moved yet, and that will help you later. 4...Nf6 and 4...e5 are played about as often.",
+     "others": [
+      {
+       "line": "Nxc6 bxc6",
+       "text": "Take back with the b-pawn: another pawn comes towards the centre. If the d-pawn takes, White can trade queens, and your king has to take back and can no longer castle."
+      }
+     ]
     },
     {
      "ply": 9,
-     "san": "g6",
-     "text": "5...g6 starts the Dragon Variation, one of the named ways to play the Sicilian. The pawn makes room for your bishop on g7, on the long diagonal from h8 to a1. You can play the same set-up against most of White's sixth moves. In a sample of Lichess games more people choose 5...a6 here, but the Dragon is taught because its set-up is easy to remember: pawn to g6, bishop to g7, castle. Be ready for sharp play if White castles on the other side."
+     "san": "Bg7",
+     "text": "5.Nc3 guards e4. 5...Bg7 puts the bishop on its long diagonal, where it attacks the knight on d4 together with your knight on c6."
     },
     {
      "ply": 11,
-     "san": "Bg7",
-     "text": "6.Be3 brings out White's bishop. 6...Bg7 puts yours on the long diagonal. Once your knight on f6 moves out of the way, the bishop will press on d4 and, further along, on White's queenside. It also clears the way for castling."
+     "san": "Nf6",
+     "text": "6.Be3 gives the knight on d4 a second guard. 6...Nf6 brings out your other knight, which attacks e4 and watches d5. No piece stands between your king and your rook on h8 any more.",
+     "others": [
+      {
+       "line": "Bc4 O-O",
+       "text": "The bishop aims at f7. Castle: your rook then guards that pawn as well as your king."
+      }
+     ]
     },
     {
      "ply": 13,
      "san": "O-O",
-     "text": "7.f3 guards e4 and keeps your knight off g4, where it would attack the bishop on e3. 7...O-O makes your king safe, tucked behind its pawns and the bishop on g7."
+     "text": "7.f3 guards e4 again and keeps your knight off g4, where it would attack the bishop on e3. 7...O-O brings your king to safety behind its pawns and the bishop on g7. White's king is still in the middle."
     },
     {
      "ply": 15,
-     "san": "Nc6",
-     "text": "8.Qd2 lines the queen up with the bishop on e3, ready for Bh6 to trade off your bishop on g7, which guards your king. 8...Nc6 develops your last knight and adds pressure on d4. White often castles queenside next and pushes the kingside pawns at your king, so you fight back on the queenside: a bishop to d7 or e6, a rook to c8 on the half-open c-file, and ...Ne5 or ...d5 to hit the centre."
+     "san": "d5",
+     "text": "8.Qd2 prepares to castle on the queenside and then attack your king. 8...d5 comes first and opens the centre while White's king is still there. Your d-pawn can go two squares at once because it never stopped on d6. If White takes with 9.exd5, your knight takes back and your pieces come to life."
     }
    ],
    "wrong": [
     {
-     "fen": "rnbqkbnr/pp2pppp/3p4/2p5/3PP3/5N2/PPP2PPP/RNBQKB1R b KQkq - 0 3",
+     "fen": "r1bqkbnr/pp1ppppp/2n5/2p5/3PP3/5N2/PPP2PPP/RNBQKB1R b KQkq - 0 3",
      "moves": {
-      "Nc6": "White can push the d-pawn to d5 and attack your knight. It ends up going back to b8, losing you time.",
-      "b6": "White takes your c5 pawn. If your b-pawn takes back, White's queen comes to d5 and attacks f7 and your rook on a8 together.",
-      "Bg4": "White can take your c5-pawn. Your queen wins a pawn back, but White then develops a bishop by attacking her."
+      "e6": "White's d-pawn can push past to d5 and attack your knight, which has no good square to go to."
      }
     },
     {
-     "fen": "rnbqkb1r/pp2pppp/3p1n2/8/3NP3/2N5/PPP2PPP/R1BQKB1R b KQkq - 2 5",
+     "fen": "r1bqkbnr/pp1ppppp/2n5/8/3NP3/8/PPP2PPP/RNBQKB1R b KQkq - 0 4",
      "moves": {
-      "Bg4": "White's f-pawn can attack your bishop and drive it back, and then White's g-pawn gains space on the kingside."
+      "Nxd4": "White's queen takes back and stands strong in the middle, and you have no knight on c6 any more to chase her away."
      }
     },
     {
-     "fen": "rnbqk2r/pp2ppbp/3p1np1/8/3NP3/2N1BP2/PPP3PP/R2QKB1R b KQkq - 0 7",
+     "fen": "r1bqk1nr/pp1pppbp/2n3p1/8/3NP3/2N1B3/PPP2PPP/R2QKB1R b KQkq - 3 6",
      "moves": {
-      "e5": "This leaves your d6 pawn without a pawn to guard it. White's knight jumps to b5 and the pawn falls."
+      "e6": "This leaves nothing to guard d6. White's knight can go to b5 and then land there, right beside your king.",
+      "Qb6": "White's knight can jump to d5 and chase your queen straight back home. Then the other knight comes to b5 and eyes c7.",
+      "a6": "White's knight can jump to d5. From there it eyes b6, which your a-pawn no longer guards, and c7, right beside your queen."
      }
     },
     {
-     "fen": "rnbq1rk1/pp2ppbp/3p1np1/8/3NP3/2N1BP2/PPPQ2PP/R3KB1R b KQ - 2 8",
+     "fen": "r1bqk2r/pp1pppbp/2n2np1/8/3NP3/2N1BP2/PPP3PP/R2QKB1R b KQkq - 0 7",
      "moves": {
-      "e5": "Your d6 pawn no longer has a pawn guarding it. White's knight can jump in and win it.",
-      "Qb6": "Your queen now faces White's bishop, with only a knight between them. She'll have to move again, which costs you time.",
-      "b6": "This puts no pressure on White's centre. With nothing to worry about there, White is free to attack your king."
+      "d6": "This small step costs a move, and it gives away the chance to push that pawn further later.",
+      "d5": "This opens the centre while your own king is still in it. White's bishop can come to b5 and pin your knight."
      }
+    },
+    {
+     "fen": "r1bq1rk1/pp1pppbp/2n2np1/8/3NP3/2N1BP2/PPPQ2PP/R3KB1R b KQ - 2 8",
+     "moves": {
+      "Re8": "This does nothing about White's plan: castle on the queenside, trade off your bishop on g7 and attack your king.",
+      "Nxd4": "White's bishop takes back and stands strong in the middle of the board. White can now castle on the queenside and attack your king.",
+      "d6": "This is solid but slow. White gets the time to castle on the queenside and push pawns at your king."
+     }
+    }
+   ]
+  },
+  {
+   "title": "When White's bishop comes to c4",
+   "fen": "rnbqkbnr/pp1ppppp/8/2p5/2B1P3/8/PPPP1PPP/RNBQK1NR b KQkq - 1 2",
+   "side": "black",
+   "keyIdea": "When a bishop aims at f7 early, close its road with one pawn and attack it with the next.",
+   "text": "You are Black again. The game began 1.e4 c5 2.Bc4: the bishop aims at f7, the pawn that only your king guards. Many players bring it there on move 2 or 3, and you can answer both in the same way. Ask how your pawns can make c4 a poor square for it.",
+   "url": "https://github.com/lichess-org/chess-openings",
+   "line": "e6 Nf3 d5 exd5 exd5 Bb5+ Nc6 O-O Nf6",
+   "notes": [
+    {
+     "ply": 0,
+     "san": "e6",
+     "text": "2...e6 closes the bishop's road to f7. It also opens the way for your bishop on f8 and gives your pawns a say in the centre.",
+     "others": [
+      {
+       "line": "Nc3 Nc6",
+       "text": "White's knight helps the bishop to watch the centre. Bring out your own knight before you push a pawn there."
+      }
+     ]
+    },
+    {
+     "ply": 2,
+     "san": "d5",
+     "text": "3...d5 takes your share of the centre and attacks the bishop. White has to move it or trade pawns, so its early trip costs time.",
+     "others": [
+      {
+       "line": "Bb5+ Bd7",
+       "text": "Block with your bishop. Here a trade of bishops is good for you: your pawn on e6 would shut yours in."
+      }
+     ]
+    },
+    {
+     "ply": 4,
+     "san": "exd5",
+     "text": "4.exd5 trades. 4...exd5 takes back, and your new pawn attacks the bishop again. The road for your bishop on c8 is open too."
+    },
+    {
+     "ply": 6,
+     "san": "Nc6",
+     "text": "5.Bb5+ saves the bishop with a check, its second move already. 5...Nc6 blocks the check and develops a piece. If the bishop takes your knight, your b-pawn takes back."
+    },
+    {
+     "ply": 8,
+     "san": "Nf6",
+     "text": "6.O-O makes White's king safe. 6...Nf6 brings out your other knight and guards d5. You have two knights out and a pawn in the centre, and castling is close.",
+     "others": [
+      {
+       "line": "Re1+ Be7",
+       "text": "The e-file is open, so White can check on it. Block with the bishop, and castle next."
+      },
+      {
+       "line": "d4 Be7",
+       "text": "White fights for the centre as well. Get ready to castle before the middle opens further."
+      }
+     ]
     }
    ]
   }

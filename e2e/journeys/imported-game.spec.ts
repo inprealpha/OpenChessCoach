@@ -303,14 +303,16 @@ test('a refused change says why by the game’s row', async ({ paired, app }) =>
   const table = paired.getByRole('table', { name: 'Game list' });
   const other = await CoachClient.connect(app.url, app.token);
   try {
-    // The game's Review is being made, from another device.
+    await table.getByRole('button', { name: /^More: / }).click();
+    await table.getByRole('button', { name: 'Delete game' }).click();
+    // Another device starts the game's Review while the Player is being asked.
+    await expect(paired.getByRole('alertdialog')).toBeVisible();
     let grading!: () => void;
     const started = new Promise<void>((resolve) => (grading = resolve));
     const reviewing = other.request('review.start', { gameId: 1 }, undefined, () => grading());
     await started;
-    await table.getByRole('button', { name: /^More: / }).click();
-    await table.getByRole('button', { name: 'Delete game' }).click();
-    await paired.getByRole('alertdialog').getByRole('button', { name: 'Yes, delete it' }).click();
+    // By key, as a click here waits its turn, and the Review may be done by then.
+    await paired.getByRole('alertdialog').getByRole('button', { name: 'Yes, delete it' }).press('Enter');
     await expect(table.getByRole('alert')).toContainText('being made right now');
     await reviewing;
   } finally {
@@ -537,7 +539,9 @@ test('a Review lists key moments with Move Grades, and reopening it makes no Coa
 
   // Each moment shows the Player's Winning Chances before and after their move: 11. Bxf7+ (Mistake)
   // took White from 49% to 42%.
-  await expect(moments.first()).toContainText(/11\. Bxf7\+.*Mistake.*49% to 42%/);
+  // It stands second: 12. Bg5 cost more.
+  await expect(moments.first()).toContainText('12. Bg5');
+  await expect(moments.last()).toContainText(/11\. Bxf7\+.*Mistake.*49% to 42%/);
   // The Coach is told the same numbers, without the screen's label (#32), and the fake Coach repeats them.
   const bxf7 = calls.find((c) => c.job === 'review-moment');
   expect(JSON.parse(bxf7?.brief ?? '{}').winningChances).toEqual({ side: 'white', before: '49%', after: '42%' });
@@ -546,9 +550,9 @@ test('a Review lists key moments with Move Grades, and reopening it makes no Coa
   const board = paired.getByRole('group', { name: 'Review board' });
   const comparison = paired.getByRole('region', { name: 'Move comparison' });
   const compared = paired.getByRole('region', { name: 'Compare moves' }).getByRole('button', { name: /^Try / });
-  await moments.first().getByRole('button').click();
+  await moments.last().getByRole('button').click();
   await expect(summary).toHaveCount(0);
-  await expect(paired.getByRole('heading', { name: 'Key moment' })).toBeVisible();
+  await expect(paired.getByRole('heading', { name: 'Earlier in the game' })).toBeVisible();
   // One number for the move played and one for the best: the table has the rest.
   await expect(comparison).toContainText(/Mistake\s*42%/);
   await expect(comparison).not.toContainText('% to ');
@@ -720,8 +724,7 @@ test('a Review of a game the Player had as Black names Black’s Winning Chances
   // In a Review the numbers are the Player's own (guidelines, Numbers and words); only the Board's are White's (#52).
   app.app.db.prepare(`UPDATE games SET player_side = 'black'`).run();
   await paired.goto(`${app.url}/#/review/1`);
-  await paired.getByRole('button', { name: 'Start the Review' }).click();
-  // Black made no Mistake or Blunder, so it opens on its summary, at the start of the game.
+  // Black made no Mistake or Blunder: with nothing to try first the Review starts by itself, and opens on its summary, at the start of the game.
   // The Coach's overview says how the game went, so the app's own line isn't there too.
   const summary = paired.getByRole('region', { name: 'Game summary' });
   await expect(summary).toContainText('Your moves that stood out:', { timeout: 90_000 });
@@ -873,7 +876,7 @@ test('a game set up from a position numbers its moves from that position', async
   await paired.getByRole('radio', { name: 'White' }).check();
   await paired.getByRole('button', { name: 'Import PGN' }).click();
   await expect(paired.getByRole('status').filter({ hasText: 'Imported: Alex vs Endgame' })).toBeVisible();
-  await paired.getByRole('link', { name: 'Review: Endgame, 2020-01-01' }).click();
+  await paired.getByRole('link', { name: 'Review: Endgame, 1 Jan 2020' }).click();
 
   const moves = paired.getByRole('region', { name: 'Game moves' }).getByRole('button');
   await expect(moves).toHaveCount(4);
@@ -891,7 +894,7 @@ test('without a Coach, a Review with no key moments says so in a way that fits h
   await paired.getByRole('radio', { name: 'White' }).check();
   await paired.getByRole('button', { name: 'Import PGN' }).click();
   await expect(paired.getByRole('status').filter({ hasText: 'Imported: Alex vs Sam' })).toBeVisible();
-  await paired.getByRole('link', { name: 'Review: Sam, 2021-02-03' }).click();
+  await paired.getByRole('link', { name: 'Review: Sam, 3 Feb 2021' }).click();
   // With no moment to open, the Review starts on its summary.
   const region = paired.getByRole('region', { name: 'Game summary' });
   await expect(region).toBeVisible({ timeout: 90_000 });
@@ -1010,6 +1013,28 @@ test('a game resigned too early says what chances were left, and can be played o
   await expect(paired.getByRole('heading', { name: 'You have White, and it isn’t lost' })).toBeVisible();
   await paired.getByRole('button', { name: 'Play on', exact: true }).click();
   await expect(paired.getByRole('button', { name: 'c3, white pawn' })).toBeVisible();
+});
+
+test('a lost game’s summary starts with how it ended: the mate no key moment shows, or that it was lost when resigned', async ({ paired, app }) => {
+  const desktop = await CoachClient.connect(app.url, app.token);
+  const lost = async (moves: string) => {
+    const { game } = await desktop.request('games.importPgn', { pgn: `[Site "https://lichess.org/abcdefgh"]\n[White "Alex"]\n[Black "Sam"]\n[Termination "Normal"]\n\n${moves}`, playerSide: moves.endsWith('0-1') ? 'white' : 'black' });
+    await desktop.request('review.start', { gameId: game.id });
+    await paired.goto(`${app.url}/#/review/${game.id}?ply=0`);
+  };
+  const summary = paired.getByRole('region', { name: 'Game summary' });
+  // White has lost the queen already when a capture lets Black mate.
+  await lost('1. e4 e6 2. Nf3 d5 3. exd5 exd5 4. Bd3 c5 5. Bb5+ Nc6 6. Qe2+ Be6 7. Ne5 Ne7 8. Qf3 a6 9. Bxc6+ Nxc6 10. Nxc6 bxc6 11. O-O Bd6 12. Re1 O-O 13. d3 Qh4 14. g3 Qh3 15. Kh1 Rac8 16. Rg1 d4 17. Nd2 Bd5 18. Ne4 f5 19. c4 dxc3 20. bxc3 fxe4 21. dxe4 Rxf3 22. exd5 Rxf2 23. Ba3 Qxh2# 0-1');
+  await expect(summary.getByText('22. exd5 let Black mate in 2.')).toBeVisible({ timeout: 90_000 });
+  await summary.getByRole('button', { name: 'Go to move 22. exd5' }).click();
+  // The board stands before the move, where another one was possible, and says why it failed.
+  await expect.poll(() => fenOf(paired)).toMatch(/ w - - \d+ 22$/);
+  await expect(paired.getByRole('region', { name: 'Move comparison' })).toContainText(/mate/);
+
+  await paired.setViewportSize({ width: 390, height: 844 });
+  await lost('1. e4 e5 2. Nf3 Nc6 3. d4 Bb4+ 4. Nc3 Bxc3+ 5. bxc3 d6 6. d5 Na5 7. Bb5+ c6 8. dxc6 bxc6 9. Ba4 Nf6 10. Bg5 O-O 11. Bxf6 Qxf6 12. O-O Nc4 13. Bxc6 Rb8 14. Rb1 Rxb1 15. Qxb1 Be6 16. Qb4 Rc8 17. Bd5 Bxd5 18. exd5 Nb6 19. h3 Nxd5 20. Qb7 Qe6 21. Ng5 Qe8 22. Qxd5 h6 23. Ne4 g6 24. Nf6+ 1-0');
+  await expect(summary.getByText(/^You were losing when you resigned: your winning chances were \d\d%\.$/)).toBeVisible({ timeout: 90_000 });
+  await expect(summary.getByRole('link', { name: 'Play on from where you resigned' })).toHaveCount(0);
 });
 
 test.describe('a Review being made', () => {
@@ -1137,7 +1162,7 @@ test.describe('a Player with more games than one page', () => {
     // A header row and the first page of 50 games, newest first.
     await expect(table.getByRole('row')).toHaveCount(51);
     await expect(paired.getByText('Showing 50 of 61 games.')).toBeVisible();
-    await expect(table.getByRole('row').nth(1).getByRole('cell').first()).toHaveText('2014-03-01');
+    await expect(table.getByRole('row').nth(1).getByRole('cell').first()).toHaveText('1 Mar 2014');
     await expect(table.getByRole('link', { name: /^Review: ikatsca/ })).toHaveCount(0);
     // This device keeps only the games the Player has been shown.
     await expect.poll(keptOnDevice).toBe(50);
@@ -1146,7 +1171,7 @@ test.describe('a Player with more games than one page', () => {
     await expect(table.getByRole('row')).toHaveCount(62);
     await expect(paired.getByText('Showing all 61 games.')).toBeVisible();
     // The seed's Italian Game of 2013 is the oldest, so it comes last.
-    await expect(table.getByRole('row').last().getByRole('link', { name: 'Review: ikatsca, 2013-01-05' })).toBeVisible();
+    await expect(table.getByRole('row').last().getByRole('link', { name: 'Review: ikatsca, 5 Jan 2013' })).toBeVisible();
     await expect(paired.getByRole('button', { name: 'Show more' })).toHaveCount(0);
     await expect.poll(keptOnDevice).toBe(61);
 
@@ -1201,7 +1226,7 @@ test.describe('a Player with more games than one page', () => {
     const table = paired.getByRole('table', { name: 'Game list' });
     await paired.getByRole('button', { name: 'Show more' }).click();
     await expect(table.getByRole('row')).toHaveCount(62);
-    const last = table.getByRole('link', { name: 'Review: ikatsca, 2013-01-05' });
+    const last = table.getByRole('link', { name: 'Review: ikatsca, 5 Jan 2013' });
     await last.scrollIntoViewIfNeeded();
     const scrolled = await paired.evaluate(() => window.scrollY);
     expect(scrolled).toBeGreaterThan(0);
@@ -1265,7 +1290,7 @@ test.describe('a Player with more games than one page', () => {
     list.holding = true;
     await paired.reload();
     // The list this device kept shows until the desktop's comes.
-    const last = table.getByRole('link', { name: 'Review: ikatsca, 2013-01-05' });
+    const last = table.getByRole('link', { name: 'Review: ikatsca, 5 Jan 2013' });
     await last.scrollIntoViewIfNeeded();
     await expect.poll(() => list.held.length).toBeGreaterThan(0);
     await last.click();
@@ -1284,7 +1309,7 @@ test.describe('a Player with more games than one page', () => {
     await paired.goto(`${app.url}/#/games`);
     const table = paired.getByRole('table', { name: 'Game list' });
     await paired.getByRole('button', { name: 'Show more' }).click();
-    const last = table.getByRole('link', { name: 'Review: ikatsca, 2013-01-05' });
+    const last = table.getByRole('link', { name: 'Review: ikatsca, 5 Jan 2013' });
     await last.scrollIntoViewIfNeeded();
     await last.click();
     await expect(paired.getByRole('heading', { name: 'Review' })).toBeVisible();

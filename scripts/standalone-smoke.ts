@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, statSync, symlinkSync, truncateSync, writeFileSync } from 'node:fs';
-import { createServer } from 'node:http';
+import { createServer, get, type IncomingMessage } from 'node:http';
 import { setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net';
 import { homedir, tmpdir, userInfo } from 'node:os';
 import { basename, delimiter, dirname, join, resolve } from 'node:path';
@@ -15,7 +15,7 @@ import { defaultDataDir } from '../packages/backend/src/paths.ts';
 import { appVersion } from '../packages/backend/src/runtime.ts';
 import { pairingCodeOf, runningInstance } from '../packages/backend/src/running.ts';
 import { CoachClient, pairDevice } from '../packages/backend/src/client.ts';
-import { parseShasums, sha256File } from './build-standalone.ts';
+import { parseShasums, SETUP, sha256File } from './build-standalone.ts';
 
 // Node gives each address of localhost 250 ms, too little while the icon opens a browser on a busy CI Mac.
 setDefaultAutoSelectFamilyAttemptTimeout(10_000);
@@ -61,6 +61,12 @@ function shortcut(): { exists: boolean; target?: string; args?: string } {
     { encoding: 'utf8' },
   ).trim();
   return JSON.parse(raw);
+}
+
+/** The command Windows keeps to remove the app, from Settings → Apps. */
+function listed(): string | undefined {
+  return execFileSync('powershell.exe', ['-NoProfile', '-Command',
+    "(Get-ItemProperty 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\OpenChessCoach' -ErrorAction SilentlyContinue).UninstallString"], { encoding: 'utf8' }).trim() || undefined;
 }
 
 function cleanPath(): string {
@@ -146,7 +152,10 @@ async function pastedLine(): Promise<void> {
   mkdirSync(own, { recursive: true });
   const env = {
     ...process.env, HOME: own, OPENCHESSCOACH_DOWNLOAD_URL: from, XDG_DATA_HOME: '', XDG_CONFIG_HOME: '',
-    CHESS_COACH_CLAUDE: '', CLAUDECODE: '1', ...(mac || win ? {} : { SHELL: '/bin/bash', DISPLAY: '', WAYLAND_DISPLAY: '' }),
+    CHESS_COACH_CLAUDE: '', CLAUDECODE: '1',
+    // As in an agent that was started from PowerShell 7.
+    ...(win ? { PSModulePath: `C:\\Program Files\\PowerShell\\7\\Modules;${process.env.PSModulePath ?? ''}` } : {}),
+    ...(mac || win ? {} : { SHELL: '/bin/bash', DISPLAY: '', WAYLAND_DISPLAY: '' }),
   };
   const written = (file: string, after = '') => {
     const text = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
@@ -264,6 +273,23 @@ async function pastedLine(): Promise<void> {
     assert.notEqual(third.id, atLogin.id);
     assert.equal(await chosen(third.url), true, 'The update forgot that it starts at login');
     console.log('✓ The same line updated the running app and started it again.');
+    if (win) {
+      // As a double click does it: this file only calls the installer above, so it is the update once more.
+      // Not spawnSync, which would stop the release served above.
+      const setup = spawn(join(folder, SETUP), { env, stdio: 'ignore' });
+      const code = await Promise.race([new Promise((done) => setup.on('exit', done)), delay(5 * 60_000, 'nothing', { ref: false })]);
+      assert.equal(code, 0, `${SETUP} ended with ${code}`);
+      assert.notEqual((await running(`after ${SETUP}`)).id, third.id);
+      console.log(`✓ ${SETUP} installed over it, and started it.`);
+      // What the button in Windows' own list of apps runs.
+      const removed = spawnSync(listed()!, { shell: true, env, encoding: 'utf8' });
+      assert.equal(removed.status, 0, removed.stderr);
+      assert.equal(listed(), undefined, 'Windows still lists the removed app');
+      assert(!existsSync(login), 'The system would still start the removed app');
+      // Once more, for the line in INSTALL.md to remove.
+      await say(true);
+      await running('after installing it again');
+    }
     await say(true, '', removal);
     if (win) {
       assert(!shortcut().exists, 'Its icon stayed');
@@ -289,7 +315,7 @@ async function pastedLine(): Promise<void> {
 const savedUserPath = testWinSystem ? getUserPath() : null;
 try {
   const sums = parseShasums(readFileSync(join(dirname(archive), 'SHA256SUMS.txt'), 'utf8'));
-  for (const file of [archive, join(dirname(archive), 'install.sh'), join(dirname(archive), 'install.ps1')]) {
+  for (const file of [archive, join(dirname(archive), 'install.sh'), join(dirname(archive), 'install.ps1'), join(dirname(archive), SETUP)]) {
     assert.equal(sha256File(file), sums.get(basename(file)), 'Build checksum mismatch');
   }
   mkdirSync(home);
@@ -304,7 +330,10 @@ try {
   };
   const id = await checkPackage(probe, async url => {
     installer(true, /running|locked/);
-    assert.equal((await fetch(url)).status, 200, 'Running app became unreachable after refused removal');
+    // Not `fetch`: it takes up its earlier connection, which the app may have closed while the installer held this process.
+    const page = await new Promise<IncomingMessage>((answer, fail) => void get(url, { agent: false }, answer).on('error', fail));
+    page.resume();
+    assert.equal(page.statusCode, 200, 'Running app became unreachable after refused removal');
     console.log('✓ Removal refused while running. Launcher and web app still work.');
   });
   if (win) {

@@ -5,9 +5,14 @@
 // the desktop goes on making the Review and says so, and the screen asks again to join it.
 import type { Review } from '@chess-coach/shared/protocol';
 import { api, ApiError } from './api.svelte.ts';
+import { openingMoment, partsAhead } from './coach-parts.ts';
+import { movePointsStore } from './move-points.svelte.ts';
 
 /** How many dropped connections one Review rides out before it gives up. */
 const RETRIES = 5;
+
+/** How long a finished Review waits for the words it opens with. */
+const WORDS_MS = 2000;
 
 /** Whether a request failed because the connection to the desktop dropped. */
 export function droppedConnection(err: unknown): boolean {
@@ -46,8 +51,9 @@ export class ReviewRun {
   async writeAhead(): Promise<void> {
     if (this.ahead) return;
     this.ahead = true;
-    const { gameId, moments, overviewPending } = await this.done;
-    const parts = [...moments.map((m) => ({ ply: m.ply })), ...(overviewPending ? [{}] : [])];
+    const review = await this.done;
+    const { gameId } = review;
+    const parts = partsAhead(review);
     // A part that fails waits until it is opened, and so do those after it.
     const write = async () => {
       for (let part = parts.shift(); part && api.coachReady; part = parts.shift()) await api.request('review.explain', { gameId, ...part });
@@ -58,7 +64,7 @@ export class ReviewRun {
   private async make(gameId: number): Promise<Review> {
     for (let attempt = 0; ; attempt++) {
       try {
-        return await api.request(
+        const review = await api.request(
           'review.start',
           { gameId },
           undefined,
@@ -67,6 +73,10 @@ export class ReviewRun {
             this.progress = { done: Math.max(0, done - 1), total: total - 1 };
           },
         );
+        // The Review opens with its first words, not a moment before them.
+        const opens = openingMoment(review);
+        if (opens) await Promise.race([movePointsStore.ask(review, opens.ply), new Promise((resolve) => setTimeout(resolve, WORDS_MS))]);
+        return review;
       } catch (err) {
         if (!droppedConnection(err) || attempt >= RETRIES) throw err;
         this.interrupted = true;

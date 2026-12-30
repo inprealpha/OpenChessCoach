@@ -17,7 +17,7 @@
   import { SITE_NAME } from '@chess-coach/shared/rating';
   import { splitPgn } from '@chess-coach/shared/pgn';
   import { api, ApiError } from '../lib/api.svelte.ts';
-  import { dayPlayed } from '../lib/day-played.ts';
+  import { dayInWords } from '../lib/day-played.ts';
   import { forgetEngineGame, pendingGames, syncOfflineGames } from '../lib/offline.ts';
   import { profile } from '../lib/profile.svelte.ts';
   import { outcome } from '../lib/game-words.ts';
@@ -27,15 +27,16 @@
   import { router } from '../lib/router.svelte.ts';
   import Icon from '../score/Icon.svelte';
 
-  /** Opened from the main menu's Import your games or Import more (#/games/import): start at the username. */
-  let { startImport = false }: { startImport?: boolean } = $props();
-  let notation = $state<HTMLTextAreaElement>();
+  /** Opened from the main menu's Import your games or Import more (#/games/import): start at the username, or at the PGN with `paste` (#/games/paste). */
+  let { startImport = false, paste = false }: { startImport?: boolean; paste?: boolean } = $props();
+  let notation = $state<HTMLTextAreaElement | undefined>();
   let history = $state<HTMLDivElement>();
   let usernameInput = $state<HTMLInputElement | undefined>();
   $effect(() => {
-    if (startImport && usernameInput) {
-      usernameInput.focus();
-      usernameInput.scrollIntoView({ block: 'center' });
+    const field = paste ? notation : usernameInput;
+    if (startImport && field) {
+      field.focus();
+      field.scrollIntoView({ block: 'center' });
     }
   });
 
@@ -54,6 +55,15 @@
   $effect(() => {
     const timer = setTimeout(() => (slow = true), 1000);
     return () => clearTimeout(timer);
+  });
+  /** The desktop was away, a moment ago or still: what the note says then stays until the list has come. */
+  let away = $state(false);
+  $effect(() => {
+    if (api.state === 'offline') away = true;
+    else {
+      const timer = setTimeout(() => (away = false), 1000);
+      return () => clearTimeout(timer);
+    }
   });
   let readable = $state<number[]>([]);
   let pending = $state(0);
@@ -238,6 +248,7 @@
       message = r.duplicate ? 'You already imported that game.' : `Imported: ${r.game.white} vs ${r.game.black}.`;
       receipt = r.game;
       if (!r.duplicate) pgn = '';
+      newGames.late = false;
       needsSide = false;
       side = null;
       await refresh(r.duplicate ? 0 : 1);
@@ -360,11 +371,11 @@
 
   const LEFT_SHOWN = 10;
 
-  const dateOf = (g: GameSummary): string => (g.date ? dayPlayed(g.date) : 'Unknown');
+  const dateOf = (g: GameSummary): string => (g.date ? dayInWords(g.date) : 'Unknown');
   /** Where a game is from, unless that is where the Player's games come from. */
   const sourceOf = (g: GameSummary): string =>
     g.source === 'engine' || g.source === linked?.site ? '' : `(${g.source === 'pgn' ? 'PGN' : g.source === 'sample' ? 'sample' : g.source === 'lichess' ? 'Lichess' : 'chess.com'})`;
-  const againstOn = (g: GameSummary): string => `${g.opponent}, ${g.date ? dayPlayed(g.date) : 'date unknown'}`;
+  const againstOn = (g: GameSummary): string => `${g.opponent}, ${g.date ? dayInWords(g.date) : 'date unknown'}`;
   const names = $derived(games.map(againstOn));
   /** How a game is named to a screen reader: the opponent and the day, and what tells it from another game against them that day. */
   const nameOf = (g: GameSummary): string => (names.indexOf(againstOn(g)) !== names.lastIndexOf(againstOn(g)) ? `${againstOn(g)}, ${outcome(g)}, ${g.opening}` : againstOn(g));
@@ -520,10 +531,11 @@
         </ul>
       {/if}
       {#if error}<p class="error" role="alert">{error}</p>{/if}
+      {#if newGames.late}<p class="muted" role="status">chess.com can take half an hour to show a game you just finished. You can paste it here meanwhile.</p>{/if}
       {#if pending}<p class="muted">{pending} Engine {pending === 1 ? 'Game' : 'Games'} played offline will be saved when your desktop is reachable.</p>{/if}
-      {#if listFrom === 'device' && (slow || api.state === 'offline')}
+      {#if listFrom === 'device' && (slow || away)}
         <p class="card muted" role="note">
-          {#if api.state === 'online' || api.state === 'starting'}
+          {#if !away}
             Showing this device’s last game list while the desktop reconnects.
           {:else if readable.length}
             Your desktop can’t be reached. Open a saved copy to study on this device.
@@ -683,7 +695,6 @@
 </section>
 
 <style>
-  .games { max-width: 1300px; }
   .shelf { display: grid; gap: clamp(28px, 4vw, 60px); grid-template-columns: minmax(0, 1fr) minmax(320px, 30%); }
   .history { min-width: 0; scroll-margin-top: var(--app-head); }
   .history:focus { outline: none; }
@@ -712,7 +723,7 @@
   th { font: 500 var(--type-12) var(--mono); letter-spacing: var(--space-wide); color: var(--muted); text-transform: uppercase; border-color: var(--text); }
   :is(th,td):first-child { padding-left: 0; }
   :is(th,td):last-child { padding-right: 0; }
-  .date { white-space: nowrap; }
+  .date { white-space: nowrap; padding-right: 16px; }
   td { overflow-wrap: anywhere; }
   .opponent { font-weight: var(--weight-bold); }
   .source { font-weight: var(--weight-text); font-size: var(--type-14); white-space: nowrap; }
@@ -741,8 +752,10 @@
   .confirm p { margin: 0 0 0.4rem; }
   .refused { margin: 0.2rem 0 0.4rem; }
   .more-games { align-self: center; }
-  fieldset { display: flex; gap: 1rem; margin: 0 2px; padding: 0.35em 0.75em 0.625em; border: 1px solid var(--line); border-radius: var(--round-field); }
-  .names { display: block; min-width: 0; }
+  /* Not a flex box: beside the floated legend WebKit counts its height twice, until something is pressed and the page jumps up. */
+  fieldset { margin: 0 2px; padding: 0.35em 0.75em 0.625em; border: 1px solid var(--line); border-radius: var(--round-field); }
+  fieldset > label { margin-right: 1rem; }
+  .names { min-width: 0; }
   .names .list { display: grid; max-height: 240px; overflow-y: auto; }
   .names label { display: flex; align-items: center; gap: 8px; min-height: 44px; overflow-wrap: anywhere; }
   .names input { min-height: unset; width: 18px; height: 18px; flex: none; margin: 2px; }

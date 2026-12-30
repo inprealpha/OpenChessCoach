@@ -41,8 +41,12 @@ export function gaveUpUnbeaten(score: number): 'winning' | 'better' | 'level' | 
 /** What players of the Player's strength still make of such positions, for the end of a sentence. */
 export const STILL_SAVED = 'players of your strength still win or draw about 1 game in 5';
 
-/** Whether the Player resigned the reviewed game too early. */
-export function resignedEarly(game: Pick<GameDetail, 'pgn' | 'source' | 'result'>, { playerSide, result, moves }: Pick<Review, 'playerSide' | 'result' | 'moves'>): boolean {
+/** Whether the Player resigned the reviewed game, and whether it could still be saved then. Undefined for any other end. */
+export function resignation(game: Pick<GameDetail, 'pgn' | 'source' | 'result'>, { playerSide, result, moves }: Pick<Review, 'playerSide' | 'result' | 'moves'>): 'early' | 'lost' | undefined {
   const score = endFor(moves, playerSide);
-  return score !== undefined && result === (playerSide === 'white' ? '0-1' : '1-0') && resignedOrMated(game) && couldBeSaved(score);
+  if (score === undefined || result !== (playerSide === 'white' ? '0-1' : '1-0') || !resignedOrMated(game) || moves.at(-1)?.san.endsWith('#')) return undefined;
+  return couldBeSaved(score) ? 'early' : 'lost';
 }
+
+/** Whether the Player resigned the reviewed game too early. */
+export const resignedEarly = (...ended: Parameters<typeof resignation>): boolean => resignation(...ended) === 'early';

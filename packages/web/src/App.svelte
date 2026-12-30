@@ -1,12 +1,13 @@
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import { api } from './lib/api.svelte.ts';
   import { lessonCatalogue } from './lib/content.ts';
-  import { keyboardOpen } from './lib/keyboard.ts';
+  import { followKeyboard } from './lib/keyboard.ts';
+  import { lossNotice } from './lib/loss-notice.svelte.ts';
   import { narrow } from './lib/narrow.svelte.ts';
   import { pageTitle } from './lib/page-title.svelte.ts';
   import { phone } from './lib/phone.svelte.ts';
-  import { playOnFrom } from './lib/play-on.ts';
+  import { openingAsked, playOnFrom } from './lib/play-on.ts';
   import { onPhoneOrTablet } from './lib/this-device.ts';
   import { profile } from './lib/profile.svelte.ts';
   import { router } from './lib/router.svelte.ts';
@@ -77,8 +78,10 @@
   const linked = $derived(account ? `${account.site}:${account.username}` : '');
   $effect(() => {
     void api.reconnects;
-    if (api.state === 'online' && linked) void untrack(() => newGames.look(true));
+    if ((api.state === 'online' || api.state === 'offline') && linked) void untrack(() => newGames.look(true));
   });
+
+  $effect(() => lossNotice.watch());
 
   // A desktop browser asks the Player to pair their phone; a pairing reset unpairs it and makes a new
   // QR code. When a device pairs, the event says whether it was the phone (lib/phone.svelte.ts).
@@ -91,24 +94,12 @@
   // Safari resizes the visual viewport, not dvh, when the keyboard opens. A board screen then fits
   // above the keyboard, but Safari has already scrolled the page to the box that was tapped, which
   // would leave the board off the top of the screen: scroll back.
-  $effect(() => {
-    const viewport = window.visualViewport;
-    if (!viewport) return;
-    const root = document.documentElement;
-    const fit = () => {
-      if (!keyboardOpen(viewport)) return root.style.removeProperty('--visible-height');
-      root.style.setProperty('--visible-height', `${viewport.height}px`);
-      const fits = narrow.on && !root.classList.contains('page-scrolls') && document.querySelector('.board-screen > .board-layout');
-      if (fits && viewport.pageTop) requestAnimationFrame(() => window.scrollTo(0, 0));
-    };
-    fit();
-    viewport.addEventListener('resize', fit);
-    viewport.addEventListener('scroll', fit);
-    return () => {
-      viewport.removeEventListener('resize', fit);
-      viewport.removeEventListener('scroll', fit);
-    };
-  });
+  $effect(() => followKeyboard((viewport) => {
+    const fits = narrow.on && !document.documentElement.classList.contains('page-scrolls') && document.querySelector('.board-screen > .board-layout');
+    if (fits && viewport.pageTop) requestAnimationFrame(() => window.scrollTo(0, 0));
+    const field = document.activeElement;
+    if (field instanceof HTMLTextAreaElement) void tick().then(() => field.scrollIntoView({ block: 'nearest' }));
+  }));
 
   const route = $derived(router.route);
   // A utility opened directly from the game can take the Player back to it.
@@ -153,6 +144,12 @@
   const screen = $derived(
     !profile.loaded ? undefined : route.name === '' && needsFirstRun ? 'first-run' : isScreen(route.name) ? route.name : 'menu',
   );
+  let started = false;
+  $effect(() => {
+    if (started || !(screen || api.state === 'unpaired')) return;
+    started = true;
+    void router.start();
+  });
   let counted: typeof screen;
   $effect(() => {
     if (api.state !== 'online' || !screen || screen === counted) return;
@@ -178,7 +175,7 @@
 <svelte:window onfocus={() => newGames.look()} onbeforeunload={warn} />
 <!-- Coming back from the site's own app or tab: the game just played there is what the Player wants to see. -->
 <svelte:document onvisibilitychange={() => newGames.look(true)} />
-<header class="top" class:visiting={!!away}>
+<header class="top" class:visiting={!!away} class:opening={router.opening}>
   {#if away && api.state !== 'unpaired'}
     <ReviewReturn onback={() => trip.close()} />
   {:else}
@@ -205,7 +202,7 @@
       <button type="button" onclick={() => location.reload()}>Reload app</button>
     </p>
   {:else if losing}
-    <p class="notice error" role="alert">This device can’t save what you do now: its storage is full or turned off. Keep this tab open until your desktop is back.</p>
+    <p class="notice error" role="alert">This device can’t save what you do now: its storage is full, turned off or in use by another tab. Keep this tab open until your desktop is back.</p>
   {:else if engineStatus.error}
     <p class="notice error" role="alert">{engineStatus.error}
       <button type="button" class="secondary" onclick={retryEngine}>Retry Engine</button>
@@ -213,7 +210,7 @@
   {/if}
 </div>
 
-<main bind:this={main} style:--notice-height="{noticeHeight}px">
+<main bind:this={main} class:opening={router.opening} style:--notice-height="{noticeHeight}px">
   {#if reviewId && profile.loaded && api.state !== 'unpaired' && api.state !== 'starting'}
     {#key reviewId}
       <Review gameId={Number(reviewId)} onutility={utility} paused={!!away} />
@@ -222,7 +219,7 @@
   {#if api.state === 'unpaired'}
     <Pair />
   {:else if api.state === 'starting' || !profile.loaded}
-    <p class="screen page muted connecting">Connecting to your desktop…</p>
+    <p class="screen page muted">Connecting to your desktop…</p>
   {:else if route.name === 'first-run' || (needsFirstRun && route.name === '')}
     <FirstRun />
   {:else if route.name === 'board'}
@@ -240,13 +237,13 @@
   {:else if route.name === 'puzzles'}
     {#if route.params[0] === SAFE_MOVES.id}<SecondChances safeMoves />{:else}{#key route.params.join('/')}<Puzzles opening={route.params[0]} />{/key}{/if}
   {:else if route.name === 'games'}
-    {#key route.params[0]}<Games startImport={route.params[0] === 'import'} />{/key}
+    {#key route.params[0]}<Games startImport={route.params[0] === 'import' || route.params[0] === 'paste'} paste={route.params[0] === 'paste'} />{/key}
   {:else if route.name === 'second-chances'}
     {#key route.query.game}<SecondChances gameId={Number(route.query.game) || undefined} first={route.query.position} />{/key}
   {:else if route.name === 'review'}
     <!-- The Review above stays mounted during a trip to a utility. -->
   {:else if route.name === 'engine-game'}
-    {#key route.query.moves}<EngineGame from={playOnFrom(route.query)} />{/key}
+    {#key `${route.query.moves} ${route.query.opening} ${route.query.somebody}`}<EngineGame from={playOnFrom(route.query)} asked={openingAsked(route.query)} />{/key}
   {:else}
     <Menu />
   {/if}
@@ -254,9 +251,8 @@
 <SignsDialog />
 
 <style>
-  /* Mostly over before it could be read. */
-  .connecting { animation: appear 0s 0.6s both; }
-  @keyframes appear { from { visibility: hidden; } }
+  /* The app appears once, whole. When that takes longer, what there is so far shows. */
+  .opening { animation: appear 0s 0.6s both; }
   /* Hide the app's header only once the screen's own navigation is available. */
   :global(body:has(.folio)) .top { display: none; }
   .top {
@@ -277,7 +273,7 @@
   :global(html:has(.top.visiting)) { scroll-padding-top: calc(var(--safe-top) + var(--app-head)); }
   .notice { display: flex; align-items: center; gap: .75rem; margin: 0; padding: .5rem .75rem; border-bottom: 1px solid var(--line); font-size: var(--type-15); }
   .notice button { flex: none; min-height: var(--tap); }
-  .brand { display: flex; align-items: center; gap: 7px; min-height: var(--tap); min-width: 0; overflow: hidden; font-size: var(--type-20); font-weight: var(--weight-heavy); letter-spacing: var(--space-tightest); text-decoration: none; color: var(--text); white-space: nowrap; }
+  .brand { display: flex; align-items: center; gap: 7px; min-height: var(--tap); min-width: 0; overflow: hidden; font-size: min(var(--type-20), 5.2vw); font-weight: var(--weight-heavy); letter-spacing: var(--space-tightest); text-decoration: none; color: var(--text); white-space: nowrap; }
   .brand span { width: 30px; height: 30px; flex: none; }
   .brand:focus-visible { outline-offset: -2px; }
   .end { display: flex; flex-shrink: 0; align-items: center; margin-left: auto; }
@@ -286,7 +282,7 @@
   /* The person alone led nobody to it. Where the word has no room, "Your games" leads there. */
   .icon:has(.word) { gap: 6px; padding-inline: 8px; }
   .word { font-size: var(--type-15); font-weight: var(--weight-medium); white-space: nowrap; }
-  .icon[aria-current='page'] { color: var(--accent); }
+  .icon[aria-current='page'] { font-weight: var(--weight-bold); border-radius: 0; box-shadow: inset 0 -3px var(--text); }
   .conn { font-size: var(--type-13); color: var(--muted); margin-right: 0.6rem; white-space: nowrap; }
   .conn::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--line); }
   .conn.online::before { background: #2e9b47; }

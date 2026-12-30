@@ -2,7 +2,8 @@
 import { expect, it } from 'vitest';
 import file from '../../../data/new-positions.json' with { type: 'json' };
 import deep from '../../../data-prep/new-positions-deep.json' with { type: 'json' };
-import { readLine } from '@chess-coach/shared/coach/explain';
+import { legalMoves } from '@chess-coach/shared/chess';
+import { loosePieces, readLine } from '@chess-coach/shared/coach/explain';
 import { negateScore, winningChances } from '@chess-coach/shared/grader';
 import { losesSomething } from '@chess-coach/shared/second-chance';
 import { NewPositions, type NewPosition } from '../../backend/src/new-positions.ts';
@@ -11,7 +12,7 @@ import { amountsSaid, tooMuch, type DeepLines } from '../../../data-prep/amounts
 import { costsMoreThanAPawn, losesLater, staysBehind } from '../../../data-prep/behind-later.ts';
 import { movesCounted, whatEachLoses, whatItLoses } from '../src/lib/what-it-loses.ts';
 import { whatWorks } from '../src/lib/what-works.ts';
-import { markedForNothing } from '../src/lib/wrong-try.ts';
+import { markedForNothing, whyNothingGoes } from '../src/lib/wrong-try.ts';
 
 const all = (file.positions as unknown as NewPosition[]).filter((p) => p.three);
 const list = new NewPositions(all);
@@ -128,6 +129,26 @@ it('never says that nothing goes after a safe move the Player marked: the pawn t
   expect(said.filter((w) => / cost a pawn/.test(w)).length).toBeGreaterThan(20);
   const c3 = moves.find((m) => m.move.san === 'c3' && m.move.fenBefore.startsWith('r1b1k2r/1pp1qppp/p2b1n2/2p1N3/3PPB2/'))!;
   expect(markedForNothing(c3)).toMatch(/ can cost a pawn/);
+});
+
+it('says why nothing goes after a safe move the Player marked, only where the board shows it', () => {
+  const safe = moves.filter((m) => !losesSomething(m));
+  const said = safe.map((m) => [m, whyNothingGoes(m)] as const);
+  // The rest looks free, or costs a pawn, and then nothing is said.
+  expect(said.filter(([, words]) => words).length / safe.length).toBeGreaterThan(0.6);
+  for (const [{ move }, words] of said.filter(([, w]) => w)) {
+    expect(words!.split(' ').length, words).toBeLessThanOrEqual(15);
+    const takes = legalMoves(move.fenAfter).flatMap((uci) => readLine(move.fenAfter, [uci])).filter((p) => p.captured);
+    expect(!takes.length, `${move.fenBefore} ${move.san}: ${words}`).toBe(/can’t take anything/.test(words!));
+    if (!/ trade: /.test(words!)) expect(loosePieces(move.fenAfter).filter((l) => l.piece.side === move.side), `${move.fenBefore} ${move.san}`).toEqual([]);
+  }
+  const why = (fen: string, san: string) => whyNothingGoes(safe.find((m) => m.move.san === san && m.move.fenBefore.startsWith(`${fen} `))!);
+  expect(why('rn1qkb1r/1ppbpppp/p7/1B1p4/8/2P2N2/PPP1QPPP/R1B1K2R', 'Bd3')).toBe('Black can’t take anything after it.');
+  expect(why('r1b1k2r/2pq1pp1/1pnbpn1p/1B1pN3/p2P4/P1P1P1B1/1P1N1PPP/R2QK2R', 'Bxe5')).toBe('It’s an even trade: bishop for knight.');
+  expect(why('r2q1rk1/ppp2ppp/2npbn2/2b1p1P1/2B1P3/2NPB2P/PPP2P2/R2QK1NR', 'Nd7')).toBe('White’s bishop can take the bishop on c5, but Black can take back.');
+  expect(why('r1bq1rk1/1pp2ppp/p1p2n2/4p3/4P3/P2P1N2/1PP2PPP/RN1QK2R', 'O-O')).toBe('Everything Black can take is guarded.');
+  // Black's pawn can take the knight, and White's queen the pawn: it holds only for what comes after.
+  expect(why('rnbq1bnr/p3k2p/2p2p2/3p2pQ/3Pp2N/2N1P3/PPP2PPP/R1B1K2R', 'Ng6+')).toBeUndefined();
 });
 
 it('gives a reason once, however many of the three go wrong for it', () => {

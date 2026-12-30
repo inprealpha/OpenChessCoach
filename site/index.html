@@ -78,11 +78,15 @@
           <button id="tab-linux" role="tab" aria-controls="steps" aria-selected="false" tabindex="-1">Linux</button>
         </div>
         <div id="steps" role="tabpanel" aria-labelledby="tab-windows" tabindex="0">
-          <h3>Install it with one line</h3>
-          <p id="terminal">Open PowerShell on Windows, paste this line and press Enter.</p>
-          <div class="commands"><pre id="commands">powershell -ExecutionPolicy Bypass -c "irm https://github.com/inprealpha/OpenChessCoach/releases/latest/download/install.ps1 | iex"</pre><button id="copy" class="button">Copy</button></div>
+          <h3 id="how">Download it and open it</h3>
+          <div id="download">
+            <p><a class="button primary" href="https://github.com/inprealpha/OpenChessCoach/releases/latest/download/OpenChessCoach-Setup.exe">Download for Windows</a></p>
+            <p>Your browser may say that few people have downloaded it: choose to keep it. Windows then says “Windows protected your PC”. Press <strong>More info</strong>, then <strong>Run anyway</strong>. It says so because we haven’t paid for a certificate that names us. If there is no <strong>Run anyway</strong>, Windows allows only programs Microsoft knows, and this one won’t open there.</p>
+          </div>
+          <p id="terminal" hidden></p>
+          <div class="commands" id="line" hidden><pre id="commands"></pre><button id="copy" class="button">Copy</button></div>
           <p>It downloads about 100 MB and adds an icon, and the app opens in your browser. If you use Claude Code or Codex, you can <a href="https://github.com/inprealpha/OpenChessCoach#install">paste one sentence there</a> instead.</p>
-          <p>When the browser opens, type your Lichess or Chess.com username to bring in your games. To look around first, press <strong>Choose my level instead</strong>, then <strong>Skip to the main menu</strong>. If it asks about a Coach or your phone, choose <strong>Not now</strong> or <strong>I’ll do it later</strong>. On the main menu, choose <strong>Try a sample Review</strong>.</p>
+          <p>When the browser opens, type your Lichess or Chess.com username to bring in your games. To look around first, press <strong>Choose my level instead</strong>, then <strong>Skip to the main menu</strong>. If it asks about a Coach, choose <strong>Not now</strong>. On the main menu, choose <strong>Try a sample Review</strong>.</p>
           <p class="small">Next time, open it from its icon. To stop it, choose <strong>Settings → Stop the app</strong>.</p>
           <button class="text" id="link">Copy setup link</button>
           <p role="status" id="copied"></p>
@@ -91,7 +95,7 @@
       <details>
         <summary>What stays on my desktop?</summary>
         <p>This two-position puzzle runs in your browser. In the desktop app, the game library and Player Profile live on your desktop. Paired browsers keep some progress and recent Reviews locally. Clearing browser data removes that device’s copy, including any unsynced work.</p>
-        <p>To play on your phone, scan the desktop’s private QR code on the same Wi-Fi. Keep the desktop running.</p>
+        <p>To play on your phone, press <strong>Use it on your phone</strong> on the main menu and scan the private QR code on the same Wi-Fi. Keep the desktop running.</p>
         <p>Nothing goes to a Coach provider until you choose a Coach. Username imports contact the chess site you choose. A public tunnel is optional. The app tells its makers nothing about how you use it unless you say yes. Treat the pairing code and private links like passwords.</p>
       </details>
       <details>
@@ -102,7 +106,7 @@
       </details>
       <details>
         <summary>How do I remove it or report a bug?</summary>
-        <p>Follow <a href="https://github.com/inprealpha/OpenChessCoach/blob/main/INSTALL.md#remove-the-app">these steps</a>. The data folder <code id="data-dir">ai-chess-coach</code> stays separate. Back it up if you want to keep your library.</p>
+        <p>On Windows, use Settings → Apps. On a Mac or Linux, <a href="https://github.com/inprealpha/OpenChessCoach/blob/main/INSTALL.md#remove-the-app">one line</a> removes it. The data folder <code id="data-dir">ai-chess-coach</code> stays separate. Back it up if you want to keep your library.</p>
         <p>To <a href="https://github.com/inprealpha/OpenChessCoach/issues/new/choose">report an issue</a>, use text only. Include the app and OS versions, steps, expected result and what happened. Describe errors in your own words.</p>
         <p><strong>Keep terminal screenshots, QR codes, pairing codes, private addresses, links and games out of public issues.</strong> For a one-line summary, run <code>openchesscoach --support</code> in a terminal. Review it before sharing.</p>
       </details>

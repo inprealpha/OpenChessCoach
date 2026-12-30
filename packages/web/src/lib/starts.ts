@@ -1,0 +1,24 @@
+// Where the button under a Coach's answer leads, and what it says.
+import { SIDE_NAMES } from '@chess-coach/shared/chess';
+import type { Start } from '@chess-coach/shared/coach/types';
+import { playOnLink } from './play-on.ts';
+import { SAFE_MOVES } from './puzzle-sets.ts';
+
+/** A second chance at this position, with the others from the same game where that is named. */
+export const chanceLink = (position: string, gameId?: number): string =>
+  `#/second-chances?${gameId === undefined ? '' : `game=${gameId}&`}position=${encodeURIComponent(position)}`;
+
+export function startLink(start: Start): { text: string; href: string } {
+  switch (start.kind) {
+    case 'again': return { text: 'Play this position again', href: chanceLink(start.position) };
+    case 'chances': return { text: 'Try your second chances', href: '#/second-chances' };
+    case 'safe-moves': return { text: `Practise ${SAFE_MOVES.name}`, href: `#/puzzles/${SAFE_MOVES.id}` };
+    case 'puzzles': return { text: `${start.name} Puzzles`, href: `#/puzzles/${start.id}` };
+    case 'lesson': return { text: `Lesson: ${start.name}`, href: `#/lesson/${start.id}` };
+    case 'review': return { text: 'Open the game', href: `#/review/${start.gameId}?view=score` };
+    case 'game': return { text: 'Play a game', href: '#/engine-game' };
+    case 'somebody': return { text: 'Play somebody you know', href: '#/engine-game?somebody=1' };
+    case 'opening': return { text: `Play the ${start.name} with ${SIDE_NAMES[start.side]}`, href: `#/engine-game?${new URLSearchParams({ opening: start.name, side: start.side }).toString()}` };
+    case 'from-here': return { text: 'Play on from here', href: playOnLink(start, start.side, 'shown') };
+  }
+}

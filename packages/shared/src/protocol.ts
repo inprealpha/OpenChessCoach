@@ -1,5 +1,6 @@
 // The one protocol every client speaks to the backend: typed JSON over a WebSocket.
 // A future GNOME client uses exactly these messages.
+import type { PlayedOpening } from './content/course.ts';
 import type { Candidate, GradedMove } from './analysis.ts';
 import type { Side } from './chess.ts';
 import type { CheckedLine } from './coach/engine-tool.ts';
@@ -7,10 +8,13 @@ import type { CoachReply, CoachRequest } from './coach/types.ts';
 import type { Analysis, Score } from './engine.ts';
 import type { MoveGrade } from './grader.ts';
 import type { KnownMistake } from './chance-answer.ts';
+import type { OwnOpening, Somebody } from './own-openings.ts';
 import type { LevelRecord } from './player-level.ts';
 import type { PlayerPicture } from './player-picture.ts';
 import type { RatingStory } from './rating.ts';
-import type { MistakeRate, Tally, Try } from './second-chance.ts';
+import type { PlayTopic } from './traits.ts';
+import type { WorkIn, WorkSoFar } from './work.ts';
+import type { Tally, Try } from './second-chance.ts';
 import type { GoesAnyway } from './material-down.ts';
 import type { LinePoint, MovePoints, SoundPoint } from './second-chance-why.ts';
 import type { Threat } from './threat.ts';
@@ -46,7 +50,8 @@ export interface PlayerProfile {
   rating: number | null;
   /** The Player's rating on Lichess's scale, or what their level stands for: whose games Winning Chances describe. */
   lichessRating: number;
-  ratingSource: { site: RatingSite; username: string } | null;
+  /** `pool`: the site's name for the time control the rating is for, such as "rapid" or "chess_blitz". */
+  ratingSource: { site: RatingSite; username: string; pool?: string } | null;
   lessons: LessonProgress[];
   puzzles: PuzzleStats;
 }
@@ -72,10 +77,16 @@ export interface GameSummary {
 /** Games that arrived from the Player's linked account in the last day and have no Review yet. */
 export interface NewGames {
   count: number;
+  /** The Player was in a game on Lichess when the desktop last looked. chess.com doesn't say. */
+  playing?: boolean;
+  /** The site only had an answer from before now, up to half an hour old, and nothing new in it: a game just finished can be missing. */
+  late?: true;
   /** The newest few. `moments`: how many positions are worth another try, null until the desktop has looked through the game. */
   games: (GameSummary & { moments: number | null })[];
-  /** The newest of them that the Player lost and hasn't tried again yet. No `chance`: the desktop is still looking for their first mistake in it. */
+  /** The newest of them that the Player lost and hasn't tried again yet, also when they won later that evening. No `chance`: the desktop is still looking for their first mistake in it. */
   lost: { opponent: string; chance: SecondChance | null; resigned?: Resigned } | null;
+  /** The newest of them, when the Player won it, with its last position. */
+  won?: Pick<GameSummary, 'id' | 'opponent' | 'playerSide'> & { fen: string };
 }
 
 /** A game the Player resigned when they stood no worse, and haven't played on since: that cost more than any move, so it comes before their mistakes in it. */
@@ -188,11 +199,15 @@ export interface SecondChance {
   level?: number;
   /** The id of the Lesson in which the Player missed it; there is no game and no opponent. */
   lesson?: string;
+  /** Somebody else's position too, for players of about this `level`, but among the Player's own, in place of one they found twice: that would have come back at `due`. */
+  standsFor?: { level: number; due: number };
   /**
    * Below COMPARES_BELOW the question there is which of these three moves are mistakes. The answers
    * come along, so the verdict needs no waiting: a screen says nothing of them before the Player has answered.
    */
   three?: AnsweredMove[];
+  /** Those of the three that the Player was wrong about on an earlier day, and how many days ago last. It gives the answer away too. */
+  misjudged?: { uci: string; days: number }[];
   /** The best move there, where all three are mistakes: shown once they are judged. */
   works?: AnsweredMove;
 }
@@ -227,8 +242,6 @@ export interface SecondChances {
   backIn: number | null;
   /** The desktop looking through recent games for mistakes, with no Coach call. */
   scan: { done: number; total: number; running: boolean; failed: number };
-  /** How often the Player goes wrong; null while too few games were looked through. */
-  rate: MistakeRate | null;
   /** How many different positions the Player has ever tried: the first few come with how it works. */
   everTried: number;
 }
@@ -259,6 +272,8 @@ export interface SecondChanceAnswer {
   repeated: boolean;
   /** The last earlier day on which the Player tried this same move here and it failed: how many days ago, and whether they then found one that works. */
   before?: { days: number; found: boolean };
+  /** They work on leaving nothing to be taken, and this try did so again: how many did this week. Said once a day. */
+  leftAgain?: number;
   /** What the Player expected the opponent to answer, and what that answer is worth. */
   expected?: { uci: string; san: string; grade: MoveGrade };
   /** What the best move wins, if anything: a try can fail by missing that. Which move it is stays unsaid. */
@@ -269,6 +284,8 @@ export interface SecondChanceAnswer {
   goesAnyway?: GoesAnyway;
   /** What the line after the move tried shows beyond its first moves. */
   further: SoundPoint;
+  /** Why the move tried works or fails, in the Coach's words, where they are written already. */
+  said?: string;
   /** Only once the position is over: found, or shown. */
   solution: {
     /** The game's own move, with the Engine's line after it. */
@@ -279,6 +296,8 @@ export interface SecondChanceAnswer {
     common?: number;
     /** What the Coach wrote about this move in the game's Review, when there is one. */
     explained?: string;
+    /** Why the best move works, as `said`. */
+    said?: string;
     /** The Engine's best line, in UCI, and the other sound moves. */
     best: string[];
     bestScore: Score;
@@ -319,6 +338,8 @@ export interface KeptChances {
   games: number;
   /** How many different positions the Player has ever tried: the first few come with how it works. */
   everTried: number;
+  /** Up to when the desktop has every game from the linked account, as its site orders them (ms). A device alone looks for newer ones itself. */
+  through?: number;
 }
 
 /**
@@ -372,6 +393,19 @@ export interface Settings {
   tunnelEnabled: boolean;
   /** How the Player asked the Coach to teach them, in their own words, oldest first. */
   wishes: string[];
+  /** What the Player says is so about them, in their own words, oldest first: what the Coach should know, or had wrong. It goes before what the Coach said earlier. */
+  corrections: string[];
+}
+
+/** Something the Player said to the Coach about their own play. */
+export interface Talk {
+  id: number;
+  at: string;
+  said: string;
+  /** The Coach's answer, where that is what it is reminded of. */
+  answer?: string;
+  /** The move they answered a question of the app's about: "14. fxe6". */
+  about?: string;
 }
 
 /** A change to the settings: only the fields named are changed. */
@@ -527,8 +561,25 @@ export interface RequestMap {
     res: PlayerProfile;
   };
 
+  /** The openings the Player gets most with each colour, most played first, and what their opponents answer in them. */
+  'play.openings': { req: Record<string, never>; res: { openings: OwnOpening[] } };
+  /** How somebody the Player names opens, from their public games there (sending progress as games arrive). The games aren't saved. */
+  'play.somebody': { req: { site: RatingSite; username: string }; res: Somebody };
   /** Who the Player is, counted from the games they have now. */
   'play.picture': { req: Record<string, never>; res: PlayerPicture };
+
+
+  /** How far the desktop is with the Player's games, for the menu; null where little is left. Asking has it go through them. */
+  'play.looking': { req: Record<string, never>; res: { done: number; total: number; minutes: number | null } | null };
+
+  /** What the Player said they would work on, with what the games since show; null where there is nothing. */
+  'play.work': { req: Record<string, never>; res: WorkSoFar | null };
+  /** The piece of work to offer after this second chance: what the app would have them work on, where this mistake is of that kind. */
+  'play.workAt': { req: { position: string }; res: { topic: PlayTopic | null } };
+  /** What the Review of a game says of it: that this wasn't the only one, or how it went with what they agreed to. */
+  'play.workIn': { req: { gameId: number }; res: WorkIn | null };
+  /** They say yes to a piece of work, in place of the one before it, or drop it with null. */
+  'play.keepWork': { req: { topic: PlayTopic | null }; res: WorkSoFar | null };
 
   /** Whether the Player is getting better, by their own ratings, the one to show first first. `fetching`: their games of the past year are on their way. */
   'play.rating': { req: Record<string, never>; res: { stories: RatingStory[]; fetching: boolean } };
@@ -628,7 +679,7 @@ export interface RequestMap {
   /** What this device keeps of the Player's second chances for when the desktop can't be reached. */
   'chances.keep': { req: Record<string, never>; res: KeptChances };
 
-  'lessons.progress': { req: Record<string, never>; res: { lessons: LessonProgress[] } };
+  'lessons.progress': { req: Record<string, never>; res: { lessons: LessonProgress[]; /** Missing while they have too few games to tell. */ openings?: readonly PlayedOpening[] } };
   'lessons.update': { req: { lessonId: string; step: number; completed: boolean }; res: LessonProgress };
   /** The Player's first move at a question of a Lesson, after `moves` from `startFen`. One that goes wrong comes back in Second chances. */
   'lessons.played': { req: { lessonId: string; startFen: string; moves: string[]; uci: string }; res: Record<string, never> };
@@ -647,6 +698,10 @@ export interface RequestMap {
   'coach.find': { req: Record<string, never>; res: CoachProviderInfo[] };
   /** The models of the chosen Coach that are similar to Claude's three, or none when it isn't known to have them. */
   'coach.models': { req: Record<string, never>; res: { models?: CoachModels } };
+  /** Everything the Player and the Coach talked about that the Coach may be reminded of, newest first. */
+  'coach.remembered': { req: Record<string, never>; res: { talks: Talk[] } };
+  /** Takes one of them, or all, out of the log and out of the conversations still going on. Gives what is left. */
+  'coach.forget': { req: { talk: number | 'all' }; res: { talks: Talk[] } };
   'coach.retry': { req: { provider: CoachSelection }; res: CoachStatus };
 
   /** The desktop Engine's top lines in a position, for clients without their own Engine. */
@@ -681,7 +736,8 @@ export interface RequestMap {
 }
 
 export type RequestType = keyof RequestMap;
-export type RequestBody<K extends RequestType> = RequestMap[K]['req'];
+/** The body goes in one object with `v`, `id` and `type`: a field of such a name would take the place of the message's own, and no answer would ever arrive. */
+export type RequestBody<K extends RequestType> = RequestMap[K]['req'] & { v?: never; id?: never; type?: never };
 export type ResponseBody<K extends RequestType> = RequestMap[K]['res'];
 
 // ---------- Server messages ----------

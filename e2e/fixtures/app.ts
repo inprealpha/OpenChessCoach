@@ -3,7 +3,7 @@
 import type { IncomingMessage } from 'node:http';
 import { subscribe, unsubscribe } from 'node:diagnostics_channel';
 import { CoachClient } from '../../packages/backend/src/client.ts';
-import { expect, test as base, type Locator, type Page, type Request } from '@playwright/test';
+import { expect, test as base, type Locator, type Page, type Request, type Response } from '@playwright/test';
 import { startVerifyInstance, type VerifyInstance, type VerifyOptions } from '../../packages/backend/src/verify/instance.ts';
 import type { ScriptedReply } from '../../packages/backend/src/coach/fake.ts';
 import { READABLE_TABLES } from '../../packages/backend/src/db.ts';
@@ -34,6 +34,7 @@ export const test = base.extend<Options & { app: AppFixture; paired: Page }>({
   // before it, though the app loads. Let that load settle and reload again, so the journey goes on
   // from a whole load.
   page: async ({ page, browserName }, use) => {
+    atAPersonsPace(page);
     if (browserName === 'firefox') {
       const reload = page.reload.bind(page);
       page.reload = async (options) => {
@@ -109,6 +110,7 @@ export const test = base.extend<Options & { app: AppFixture; paired: Page }>({
       say('opened', ws.url());
       ws.on('close', () => say('closed', ws.url()));
     });
+    arrives(page);
     await use(page);
     const { status, expectedStatus } = base.info();
     if (status !== expectedStatus && !page.isClosed() && await connection(page).filter({ hasText: /Desktop connected/ }).count() === 0) {
@@ -116,6 +118,60 @@ export const test = base.extend<Options & { app: AppFixture; paired: Page }>({
     }
   },
 });
+
+/** When each page's last tap was, and whether it was on a square. */
+const lastTap = new WeakMap<Page, { at: number; square: boolean }>();
+/** The app may take two taps within this time for one intention (lib/second-tap.ts). */
+const PERSONS_PACE_MS = 900;
+
+/**
+ * A person reads what a tap brought before tapping on that, and the app does nothing on a tap that comes sooner.
+ * So a journey's taps wait for that too, except from square to square. For quicker ones, use `page.touchscreen`.
+ */
+function atAPersonsPace(page: Page): void {
+  const touch = page.touchscreen.tap.bind(page.touchscreen);
+  page.touchscreen.tap = async (x, y) => {
+    await touch(x, y);
+    lastTap.set(page, { at: Date.now(), square: false });
+  };
+  const twice = page.mouse.dblclick.bind(page.mouse);
+  page.mouse.dblclick = async (...at) => {
+    await settled(page).catch(() => undefined);
+    await twice(...at);
+    lastTap.set(page, { at: Date.now(), square: false });
+  };
+  const locators = Object.getPrototypeOf(page.locator('body')) as Record<'click' | 'tap', (this: Locator, options?: object) => Promise<void>> & { paced?: true };
+  if (locators.paced) return;
+  locators.paced = true;
+  for (const way of ['click', 'tap'] as const) {
+    const tap = locators[way];
+    locators[way] = async function (options) {
+      const on = this.page();
+      const square = /\^[a-h][1-8],/.test(String(this));
+      const last = lastTap.get(on);
+      if (last && !(square && last.square)) {
+        await settled(on).catch(() => undefined);
+        await new Promise((go) => setTimeout(go, last.at + PERSONS_PACE_MS - Date.now()));
+      }
+      await tap.call(this, options);
+      lastTap.set(on, { at: Date.now(), square });
+    };
+  }
+}
+
+/** From here on, going somewhere ends once its screen is there: the one before stays in sight until then. */
+function arrives(page: Page): void {
+  for (const way of ['goto', 'goBack', 'goForward', 'reload'] as const) {
+    const go = page[way].bind(page) as (...to: unknown[]) => Promise<Response | null>;
+    Object.assign(page, { [way]: async (...to: unknown[]) => {
+      const response = await go(...to);
+      // The page hears of a new address just after it has it. One that loads itself anew meanwhile can't say so.
+      await page.evaluate(() => new Promise((heard) => setTimeout(heard))).catch(() => undefined);
+      await settled(page);
+      return response;
+    } });
+  }
+}
 
 export { expect };
 
@@ -151,23 +207,12 @@ export function connection(page: Page): Locator {
   return page.getByRole('status', { name: 'Connection' });
 }
 
-/** First run on a desktop asks for the phone last: put it off, which the main menu asks again about in a few days. */
-export async function phoneLater(page: Page): Promise<void> {
-  // An iPhone is a phone already, so it is never asked.
-  if (/iPhone/.test(await page.evaluate(() => navigator.userAgent))) return;
-  await page.getByRole('region', { name: 'Play on your phone' }).getByRole('button', { name: 'I’ll do it later' }).click();
-}
-
-/** Answers first run's questions without an online account. A desktop with no phone then asks for one. */
-export async function answerFirstRun(page: Page, start: 'Skip to the main menu' | 'Start with this Lesson' = 'Skip to the main menu'): Promise<void> {
+/** Answers first run's questions without an online account, and waits until they are saved: a page opened sooner has no level. */
+export async function setUp(page: Page, start: 'Skip to the main menu' | 'Start with this Lesson' = 'Skip to the main menu'): Promise<void> {
   await page.getByRole('button', { name: 'Choose my level instead' }).click();
-  await page.getByRole('button', { name: start }).click();
-}
-
-/** First run without an online account or a phone, up to where it leads. */
-export async function setUp(page: Page, start?: Parameters<typeof answerFirstRun>[1]): Promise<void> {
-  await answerFirstRun(page, start);
-  await phoneLater(page);
+  const go = page.getByRole('button', { name: start });
+  await go.click();
+  await expect(go).toHaveCount(0);
 }
 
 /** Makes a game's Review with everything the Coach writes about it, for a journey that isn't about how those arrive. */
@@ -226,7 +271,20 @@ export async function play(page: Page, uci: string, boardName?: string): Promise
   }
 }
 
+/** Until the next screen or position is ready, the one before is still in sight. */
+export async function settled(page: Page): Promise<void> {
+  await expect(page.locator('body')).not.toHaveAttribute('aria-busy');
+}
+
+/** Where it stands. From one screen to the next the old board goes just before the new one comes, and then there is none to measure. */
+export async function boxOf(shown: Locator): Promise<{ x: number; y: number; width: number; height: number }> {
+  let box: Awaited<ReturnType<Locator['boundingBox']>> = null;
+  await expect.poll(async () => (box = await shown.boundingBox())).not.toBeNull();
+  return box!;
+}
+
 export async function fenOf(page: Page, boardName?: string): Promise<string> {
+  await settled(page);
   return (await board(page, boardName).getAttribute('data-fen')) ?? '';
 }
 

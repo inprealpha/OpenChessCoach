@@ -9,8 +9,10 @@ import {
   answerMoves,
   engineAnswer,
   firstLook,
+  firstLooks,
   howMany,
   MAX_QUESTION_PLIES,
+  moveInWords,
   placeQuestion,
   QuestionError,
   type EngineAnswer,
@@ -236,6 +238,55 @@ describe('the first look', () => {
     expect(firstLook(fen, 'Why not Nd4?', 'e2e3', 'white')).toEqual({ line: ['Nd4'] });
     // Said to be the opponent's, it is their answer to the move.
     expect(firstLook(fen, 'I played e3 because he wants to play Nd4', 'e2e3', 'white')).not.toEqual({ line: ['Nd4'] });
+  });
+});
+
+describe('a move meant in words', () => {
+  // White's knight on c5 attacks the bishop on e6, and Black took on e5 instead of moving it.
+  const fen = 'r2q1rk1/ppb3pp/2n1b3/2NpNp2/3P1B2/7P/PP3PP1/R2Q1RK1 b - - 6 18';
+  const candidates = [['f8e8', 'Re8'], ['c7e5', 'Bxe5'], ['e6c8', 'Bc8'], ['d8f6', 'Qf6'], ['c6e5', 'Nxe5']].map(([uci, san]) => ({ uci: uci!, san: san!, score: { cp: -140 }, pv: [uci!] }));
+  const move = { uci: 'c6e5', san: 'Nxe5', grade: 'Blunder' as const, playedScore: { cp: -437 } };
+  const meant = (question: string, playerSide: 'white' | 'black' = 'black') => moveInWords({ fen, question, move, playerSide, candidates });
+
+  it.each([
+    ['what if my queen comes out instead?', 'Qf6'],
+    ['couldn’t I just take the knight?', 'Bxe5'],
+    ['Why not take the horse with my bishop?', 'Bxe5'],
+    ['CAN I MOVE THE ROOK', 'Re8'],
+    ['why can’t I just move the bishop away?', 'Bc8'],
+    ['why cant i take the pawn with my bishop', undefined],
+    ['couldn’t my bishop take his knight', 'Bxe5'],
+    ['cant i just trade knights', 'Bxe5'],
+    // The opponent's move is meant, not the best one with the piece that he takes.
+    ['cant he just take my bishop now??', undefined],
+    ['what if he takes my rook', undefined],
+    ['couldn’t I move the queen instead of taking the knight', 'Qf6'],
+    ['should i have taken with the bishop', 'Bxe5'],
+    ['what about pushing a pawn', undefined],
+    ['what if they grab the knight with their pawn', undefined],
+    ['if he moved his knight why can’t I take the knight', 'Bxe5'],
+    // It isn't among the Engine's moves, or no piece is named, or they ask why their own move was wrong.
+    ['should my king step aside?', undefined],
+    ['what about something quieter?', undefined],
+    ['why was my knight move so bad?', undefined],
+  ])('%s: %s', (question, san) => {
+    expect(meant(question)).toBe(san);
+  });
+
+  it('knows castling, and "my castle" as no castling', () => {
+    const castles = { fen: 'r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1', playerSide: 'white' as const, candidates: [['a1a8', 'Rxa8+'], ['e1g1', 'O-O'], ['e1c1', 'O-O-O']].map(([uci, san]) => ({ uci: uci!, san: san!, score: { cp: 0 }, pv: [uci!] })) };
+    expect(moveInWords({ ...castles, question: 'should i have castled instead' })).toBe('O-O');
+    expect(moveInWords({ ...castles, question: 'should i have moved my castle' })).toBeUndefined();
+  });
+
+  it('is the piece of whoever is to move', () => {
+    expect(meant('what if my queen comes out instead?', 'white')).toBeUndefined();
+  });
+
+  it('is looked at in place of the better move, after what the played move allows', () => {
+    const ask = { job: 'why' as const, fen, recentMoves: [], playerSide: 'black' as const, move, candidates, replies: [{ uci: 'c5e6', san: 'Nxe6', score: { cp: 437 }, pv: ['c5e6'] }] };
+    expect(firstLooks({ ...ask, question: 'what if my queen comes out instead?' })).toEqual([{ line: ['Nxe5'], move: 'Nxe6' }, { move: 'Qf6' }]);
+    expect(firstLooks({ ...ask, question: 'why was that bad?' })).toEqual([{ line: ['Nxe5'], move: 'Nxe6' }, { line: ['Re8'] }]);
   });
 });
 

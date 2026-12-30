@@ -1,0 +1,165 @@
+// The piece of work on the main menu: what the Player says yes to stays, and code counts what the games since show.
+import { describe, expect, it } from 'vitest';
+import { INITIAL_FEN } from '@chess-coach/shared/chess';
+import type { PlayTopic } from '@chess-coach/shared/traits';
+import type { FakeClock } from '../src/clock.ts';
+import { leftAgain, workIn, workSoFar } from '../src/work.ts';
+import { client, instance } from './helpers.ts';
+
+const TAKEN = 'taken';
+const DAY = 86_400_000;
+
+/** 60 games before today, in half of which the Player left something to be taken. */
+async function setUp() {
+  const app = await instance({ seed: 'empty' });
+  const { db, context } = app.app;
+  const clock = context.clock as FakeClock;
+  db.prepare("UPDATE profile SET rating = 1500, rating_site = 'lichess', rating_username = 'Us'").run();
+  let n = 0;
+  /** `left`: whether something was left to be taken; undefined for a game that wasn't looked through. */
+  const play = (left: boolean | undefined, { bullet = false, at = clock.now().getTime() } = {}) => {
+    const { lastInsertRowid } = db.prepare(`INSERT INTO games (kind, source, source_id, pgn, start_fen, moves, white, black, player_side, result, opening, played_at, imported_at)
+      VALUES ('imported', 'pgn', ?, ?, ?, 'e2e4', 'Us', 'Them', 'white', '1-0', '', ?, '2025-12-31')`)
+      .run(`g${++n}`, `[Site "https://lichess.org/x"]\n[TimeControl "${bullet ? 60 : 600}+0"]\n\n1. e4 *`, INITIAL_FEN, new Date(at).toISOString());
+    if (left !== undefined) db.prepare("INSERT INTO game_turns (game_id, turns, ideas) VALUES (?, ?, '[]')").run(lastInsertRowid, JSON.stringify([[39, 0, left ? 0.3 : 0, Number(left)]]));
+  };
+  for (let i = 0; i < 60; i++) play(i % 2 === 0, { at: clock.now().getTime() - DAY * (i + 1) });
+  const c = await client(app);
+  return { app, clock, play, keep: (topic: PlayTopic | null) => c.request('play.keepWork', { topic }), since: () => workSoFar(context)?.since, c };
+}
+
+it('keeps one thing until the Player changes it or drops it', async () => {
+  const { app, keep, c } = await setUp();
+  expect(await c.request('play.work', {})).toBeNull();
+  expect(await keep(TAKEN)).toMatchObject({ topic: 'taken', since: 'Your next game counts.' });
+  expect(await keep('time')).toEqual({ topic: 'time', since: 'Your next game counts.' });
+  await expect(keep('luck' as PlayTopic)).rejects.toThrow('no piece of work');
+  expect(workSoFar(app.app.context)?.topic).toBe('time');
+  expect(await keep(null)).toBeNull();
+  expect(await c.request('play.work', {})).toBeNull();
+});
+
+it('says what the games since show, and calls a change clear only when luck hardly gives it', async () => {
+  const { app, clock, play, keep, since } = await setUp();
+  await keep(TAKEN);
+  const next = (left?: boolean, bullet = false) => { clock.advance(60_000); play(left, { bullet }); return since(); };
+  expect(next(false)).toBe('1 game since: left nothing. Before that, in 50 of 100 games.');
+  expect(next(true)).toBe('2 games since: left something in 1. Before that, in 50 of 100 games.');
+  expect(next(true, true)).toBe('3 games since, 2 counted (bullet isn’t): left something in 1. Before that, in 50 of 100 games.');
+  // No number that would change while they look at it, but one game that the Engine can't get through doesn't hold up twenty.
+  expect(next()).toBe('4 games since, still being looked through.');
+  await keep(TAKEN);
+  expect(next(true)).toBe('1 game since: left something. Before that, in 50 of 100 games.');
+  await keep(TAKEN);
+  expect(workSoFar(app.app.context)).not.toHaveProperty('counted');
+  for (let i = 0; i < 5; i++) next(false);
+  expect(next(false)).toBe('6 games since: left nothing. Before that, in 51 of 100 games.');
+  for (let i = 0; i < 17; i++) next(false);
+  expect(next(false)).toBe('24 games since: you left something 0 times in 10 games, before that 5. Clearly less often than before.');
+  // The page then leaves its own count of the same thing out: two numbers for it stood side by side.
+  expect(workSoFar(app.app.context)).toMatchObject({ changed: 'Clearly less often than before.', counted: true });
+  await keep(TAKEN);
+  for (let i = 0; i < 9; i++) next(i % 2 === 0);
+  expect(next(false)).toBe('10 games since: you left something 5 times in 10 games, before that 4. No clear change yet.');
+  expect(next()).toBe('11 games since, 10 looked through: you left something 5 times in 10 games, before that 4. No clear change yet.');
+  expect(workSoFar(app.app.context)).not.toHaveProperty('stuck');
+  for (let i = 0; i < 10; i++) next(i % 2 === 0);
+  expect(workSoFar(app.app.context)).toMatchObject({ stuck: true });
+  expect(workSoFar(app.app.context)).not.toHaveProperty('changed');
+});
+
+it('tells the Coach of it before anything the Coach said itself', async () => {
+  const { app, keep, c } = await setUp();
+  await keep(TAKEN);
+  const ask = () => c.request('coach.ask', { job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question: 'What should I work on?' });
+  await ask();
+  await ask();
+  expect(app.coach.lastBrief!.told).toEqual([expect.stringMatching(/^Today, they said they would work on this: “Before .*” Your next game counts\.$/), expect.stringContaining('You said:')]);
+});
+
+it('says that something was left to be taken again: once a day, on another day of the week, and only to somebody who works on it', async () => {
+  const { app, clock, keep } = await setUp();
+  const { db } = app.app;
+  const at = (daysAgo: number, left = 1) => db.prepare('INSERT INTO chance_tries (position, at, uci, first, repeated, left_taken) VALUES (?, ?, ?, 1, 0, ?)').run(`p${daysAgo}`, new Date(clock.now().getTime() - daysAgo * DAY).toISOString(), 'a2a3', left);
+  const says = () => leftAgain(app.app.context, clock.now().getTime());
+  at(9);
+  at(0);
+  await keep(TAKEN);
+  // Last week's is over, and a first time is no return.
+  expect(says()).toBeUndefined();
+  at(3);
+  at(2, 0);
+  expect(says()).toBe(2);
+  await keep('time');
+  expect(says()).toBeUndefined();
+  await keep(TAKEN);
+  at(0);
+  expect(says()).toBeUndefined();
+});
+
+describe('in the Review of a game', () => {
+  /** Three games in which a queen went for a pawn, one that lost a knight, and others where nothing was left. */
+  async function played() {
+    const made = await setUp();
+    const { db, context } = made.app.app;
+    // In the games before, of one move each, nothing was left.
+    db.exec("UPDATE game_turns SET turns = '[[1, 0, 0, 0]]'");
+    let n = 0;
+    const game = (moves: string, turns: [number, number, number, number, string, string][], black: string, result = '0-1') => {
+      made.clock.advance(60_000);
+      db.prepare(`INSERT INTO games (kind, source, source_id, pgn, start_fen, moves, white, black, player_side, result, opening, played_at, imported_at)
+        VALUES ('imported', 'pgn', ?, '[TimeControl "600+0"]', ?, ?, 'Us', ?, 'white', ?, '', ?, '2025-12-31')`).run(`own${++n}`, INITIAL_FEN, moves, black, result, made.clock.now().toISOString());
+      return looked(turns);
+    };
+    const looked = (turns: unknown[]) => {
+      const { id } = db.prepare('SELECT max(id) AS id FROM games').get() as { id: number };
+      db.prepare("INSERT INTO game_turns (game_id, turns, ideas) VALUES (?, ?, '[]')").run(id, JSON.stringify(turns));
+      return id;
+    };
+    const queen = (black: string) => game('e2e4 d7d5 e4d5 d8d5 d1g4 c8g4', [[5, 0, 0.9, 2, 'b1c3', 'c8g4']], black);
+    const knight = (black: string) => game('e2e4 e7e5 g1f3 b8c6 f3e5 c6e5', [[5, 0, 0.5, 2, 'f1b5', 'c6e5']], black);
+    const nothing = (black: string, result: string) => game('e2e4 e7e5', [[1, 0, 0, 0, 'e2e4', '']], black, result);
+    return { ...made, game, queen, knight, nothing, says: (id: number) => workIn(context, id) };
+  }
+
+  it('names the pieces lost the same way in the other games, the dearest first', async () => {
+    const { queen, knight, nothing, says } = await played();
+    const [first, second] = [queen('Ann'), knight('Bob')];
+    const fine = nothing('Cy', '1-0');
+    const tonight = queen('Dee');
+    const said = says(tonight)!;
+    expect(said).toMatchObject({ topic: 'taken', moves: [{ ply: 5, move: '3. Qg4', role: 'queen' }], of: 20 });
+    expect(said.went).toBeUndefined();
+    expect(said.before).toEqual([
+      { gameId: first, ply: 5, move: '3. Qg4', role: 'queen', opponent: 'Ann' },
+      { gameId: second, ply: 5, move: '3. Nxe5', role: 'knight', opponent: 'Bob' },
+    ]);
+    // Nothing to say of a game in which nothing was left.
+    expect(says(fine)).toBeNull();
+  });
+
+  it('names the two moves of a game that lost the most, not its first two', async () => {
+    const { game, says } = await played();
+    // 2. a3 leaves a pawn, 3. Qg4 the queen and 4. Ba6 a bishop.
+    const id = game('e2e4 d7d5 a2a3 d5e4 d1g4 c8g4 f1a6 b8a6', [[3, 0, 0.2, 1, 'e4d5', 'd5e4'], [5, 0, 0.9, 2, 'b1c3', 'c8g4'], [7, 0, 0.3, 2, 'f2f3', 'b8a6']], 'Ann');
+    expect(says(id)!.moves).toEqual([{ ply: 5, move: '3. Qg4', role: 'queen', lost: true }, { ply: 7, move: '4. Ba6', role: 'bishop', lost: true }]);
+  });
+
+  it('says how it went in each game since they agreed, also where it went well', async () => {
+    const { queen, nothing, keep, says } = await played();
+    const before = queen('Ann');
+    await keep(TAKEN);
+    expect(says(before)!.went).toBeUndefined();
+    expect(says(nothing('Bob', '1-0'))).toMatchObject({ went: 'left nothing', moves: [] });
+    // Nobody believes it of a game they lost.
+    expect(says(nothing('Dee', '0-1'))).toBeNull();
+    expect(says(queen('Cy'))).toMatchObject({ went: 'left something', moves: [{ move: '3. Qg4' }], before: [] });
+  });
+
+  it('waits until the game was looked through', async () => {
+    const { app, queen, says } = await played();
+    const id = queen('Ann');
+    app.app.db.prepare('DELETE FROM game_turns WHERE game_id = ?').run(id);
+    expect(says(id)).toBeNull();
+  });
+});

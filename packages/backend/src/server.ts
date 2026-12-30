@@ -379,8 +379,10 @@ function tokenOf(ws: WebSocket): string | undefined {
 }
 
 async function handleHttp(context: AppContext, options: AppOptions, req: IncomingMessage, res: ServerResponse): Promise<void> {
-  // Cross-origin isolation lets Stockfish run multi-threaded where the browser allows it.
-  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+  // Cross-origin isolation lets Stockfish run multi-threaded where the browser allows it. Verify mode has one thread, and
+  // goes without: for this header a browser moves the page to a new process, and Playwright's WebKit lost about 1 in 200
+  // first pages doing so, plain ones too. A phone on the Wi-Fi never does it, as it takes the header only over https.
+  if (!options.engine.singleThread) res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
   res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   const url = addressOf(req);

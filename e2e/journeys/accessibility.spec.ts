@@ -23,7 +23,7 @@ const SCREENS: Record<Screen, [address: string, words: string] | 'opened by hand
   games: ['games', 'Your games'],
   review: 'opened by hand below',
   board: ['board', 'Moves'],
-  profile: ['profile', 'Your mistakes'],
+  profile: ['profile', 'Your rating'],
   settings: ['settings', 'Choose a Coach'],
 };
 const ADDRESSES = Object.values(SCREENS).filter((screen) => typeof screen !== 'string');
@@ -50,6 +50,12 @@ async function arrowTo(page: Page, sq: string): Promise<void> {
   for (let i = 0; i < Math.abs(files); i++) await page.keyboard.press(files > 0 ? 'ArrowRight' : 'ArrowLeft');
   for (let i = 0; i < Math.abs(ranks); i++) await page.keyboard.press(ranks > 0 ? 'ArrowUp' : 'ArrowDown');
   await expect(square(page, sq)).toBeFocused();
+}
+
+/** All that is heard from now on: two parts of a sentence may come in two looks. */
+function allOf(heard: () => Promise<string[]>): () => Promise<string> {
+  let said = '';
+  return async () => (said += ` ${(await heard()).join(' ')}`);
 }
 
 /** The opponent has answered White's first move. "Your move" alone still stands for a moment after a move is played. */
@@ -184,9 +190,9 @@ test('without a mouse or a look at the board, an Engine Game says every move and
   // A Blunder stops the game with a question, and the reason is said once the Player asks for it.
   await type(page, 'g2g4');
   await expect(status).toContainText('What does Black play now?', { timeout: 60_000 });
-  await expect.poll(async () => (await heard()).join(' ')).toContain('What does Black play now? g4 is a Blunder.');
+  await expect.poll(allOf(heard)).toContain('What does Black play now? g4 is a Blunder.');
   await page.getByRole('button', { name: 'Black’s reply' }).press('Enter');
-  await expect.poll(async () => (await heard()).join(' ')).toContain('Black can give checkmate with Qh4#.');
+  await expect.poll(allOf(heard)).toContain('Black can give checkmate with Qh4#.');
   // Every one of the answers goes away once pressed, and none leaves the keyboard at the top of the page.
   await page.getByRole('button', { name: 'Better move' }).press('Enter');
   await expect(page.getByRole('button', { name: 'Better move' })).toHaveCount(0);
@@ -208,7 +214,7 @@ test('on a phone, the reason for a Blunder is said when it comes', async ({ pair
   await answered(page);
   await play(page, 'g2g4');
   await page.getByRole('button', { name: 'Black’s reply' }).click({ timeout: 60_000 });
-  await expect.poll(async () => (await heard()).join(' ')).toContain('Black can give checkmate with Qh4#.');
+  await expect.poll(allOf(heard)).toContain('Black can give checkmate with Qh4#.');
 });
 
 test('a second chance says what to do and the verdict, and each screen opens with the focus on its name', { tag: '@browsers' }, async ({ paired: page, app }) => {
@@ -223,10 +229,10 @@ test('a second chance says what to do and the verdict, and each screen opens wit
   await square(page, 'e2').focus();
   await heard();
   await type(page, mistake.uci);
-  await expect.poll(async () => (await heard()).join(' ')).toMatch(/White bishop takes pawn on f7, check\..*Black has a good answer to that\. Play it\./);
+  await expect.poll(allOf(heard)).toMatch(/White bishop takes pawn on f7, check\..*Black has a good answer to that\. Play it\./);
   await type(page, legalMoves(await fenOf(page))[0]!);
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
-  await expect.poll(async () => (await heard()).join(' ')).toMatch(/11\. Bxf7\+ \? ?Mistake .*You played this in the game too\./);
+  await expect.poll(allOf(heard)).toMatch(/11\. Bxf7\+ \? ?Mistake .*You played this in the game too\./);
 
   await page.getByRole('button', { name: 'Try again' }).press('Enter');
   await expect(board(page)).toBeFocused();
@@ -271,15 +277,15 @@ test('in a Review, the keyboard keeps its place and the grade and the reason are
   const saying = async (): Promise<string> => (said += ` ${(await heard()).join(' ')}`);
   await saying();
   await page.getByRole('button', { name: 'Next key moment' }).press('Enter');
-  await expect.poll(saying).toMatch(/Before 18 .*18\. Qf3, Mistake\. \w+/);
+  await expect.poll(saying).toMatch(/Before 11 .*11\. Bxf7\+, Mistake\. \w+/);
   await expect(page.getByRole('button', { name: 'Next key moment' })).toBeFocused();
 
   // Each of these goes away once pressed.
   await page.getByRole('button', { name: 'Try a move' }).press('Enter');
   await expect(board(page)).toBeFocused();
   await page.keyboard.press('Tab');
-  await type(page, 'd1e2');
-  await expect.poll(saying, { timeout: 60_000 }).toMatch(/White queen to e2\..*18\. Qe2, Best\./);
+  await type(page, 'a3b4');
+  await expect.poll(saying, { timeout: 60_000 }).toMatch(/White pawn .*b4.*11\. axb4, Best\./);
   await page.getByRole('button', { name: 'Retry' }).press('Enter');
   await expect(board(page)).toBeFocused();
   await page.getByRole('button', { name: 'Back to Review' }).press('Enter');

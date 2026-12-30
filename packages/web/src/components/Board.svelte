@@ -7,7 +7,7 @@
   import { illegalReason, isCheck, isPromotion, legalDests, piecesOf, SIDE_NAMES, turnOf, type BoardPiece, type PlayedMove, type Side } from '@chess-coach/shared/chess';
   import { ARROW_LOOK, coachArrows, drawOrder, hides, legendOf, type ArrowKind, type BoardArrow } from '../lib/arrows.ts';
   import { SLIDE_MS } from '../lib/slide.ts';
-  import { FINGER_SLIP, meantCell, MOUSE_SLIP, REACH } from '../lib/finger.ts';
+  import { FINGER_SLIP, mayTurnThePage, meantCell, MOUSE_SLIP, REACH } from '../lib/finger.ts';
   import type { GradeMark } from '../lib/grades.ts';
   import { moveInWords, positionInWords, turnInWords } from '../lib/spoken.ts';
   import GradeSymbol from './GradeSymbol.svelte';
@@ -388,6 +388,8 @@
 
   function pointerDown(e: PointerEvent): void {
     byFinger = e.pointerType === 'touch';
+    // A tap there still counts, by its click.
+    if (byFinger && mayTurnThePage(e.clientX, window.innerWidth)) return;
     const sq = squareAt(e, selected);
     if (!sq) return;
     const p = pieces.get(sq);
@@ -756,6 +758,16 @@
     align-items: baseline;
     gap: 0.1rem 1rem;
   }
+  /* On a desktop it stands in the bar under the board, beside the step buttons (BoardBar.svelte). */
+  @media (min-width: 821px) {
+    :global(.board-col:has(> .board-bar)) .under {
+      position: absolute; top: 100%; right: 0; height: var(--board-bar); max-width: calc(100% - 7rem); margin: 0;
+      align-content: center; align-items: center; justify-content: flex-end; gap: 0 1rem;
+    }
+    :global(.board-col:has(> .board-bar .steps)) .under { max-width: calc(50% - 6.25rem); }
+    :global(.board-col:has(> .board-bar)) .board-status { text-align: right; line-height: 1.25; }
+    :global(.board-col:has(> .board-bar)) .legend { justify-content: flex-end; gap: 0 0.75rem; }
+  }
   .board-status {
     margin: 0;
     font-size: var(--type-14);
@@ -769,8 +781,15 @@
     .legend { gap: 0 0.5rem; font-size: var(--type-11); line-height: 1.2; }
     /* Keep the board anchored and give an unused legend line back to the panel. */
     .under { min-height: 0; margin-top: 0; }
-    .under:has(.legend, .feedback) { margin-top: 0.1rem; }
-    .board-status { font-size: var(--type-13); line-height: 1.2; }
+    .under:has(.legend) { margin-top: 0.1rem; }
+    /* The Coach's arrows come with an answer while it is read: their line is kept free, so nothing moves then. */
+    :global(:is(.board-free, .arrows-come)) .under { min-height: calc(var(--type-11) * 1.2); margin-top: 0.1rem; }
+    /* Over the board's lower edge: a line of its own would push the panel down under the finger. */
+    .board-status.feedback {
+      position: absolute; bottom: 4px; left: 50%; translate: -50%; z-index: 5; pointer-events: none;
+      width: max-content; max-width: calc(100% - 16px); padding: 0.3rem 0.7rem; border-radius: var(--round-field);
+      background: var(--bg); color: var(--text); font-size: var(--type-13); line-height: 1.2;
+    }
     .keys { font-size: var(--type-11); line-height: 1.2; }
   }
   .swatch { display: inline-block; width: 1.1rem; height: 0.22rem; border-radius: 2px; background: var(--swatch); }

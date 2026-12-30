@@ -2,8 +2,8 @@
 // reasons of a Review end at "In the Engine's line …" or at the reply's name, this says what the reply
 // takes and where that leaves the Player, or nothing at all: the arrow and the row of moves show the
 // reply already. Measured on Maia-3's wrong moves: docs/research/wrong-tries.md.
-import { otherSide, SIDE_NAMES } from '@chess-coach/shared/chess';
-import { describeOutcome, lineOutcome, readLine, type LinePly } from '@chess-coach/shared/coach/explain';
+import { legalMoves, otherSide, SIDE_NAMES } from '@chess-coach/shared/chess';
+import { describeOutcome, lineOutcome, loosePieces, readLine, VALUE, type LinePly } from '@chess-coach/shared/coach/explain';
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import { negateScore, standing, winningChances } from '@chess-coach/shared/grader';
 import type { AnsweredMove, SecondChanceAnswer } from '@chess-coach/shared/protocol';
@@ -68,6 +68,41 @@ export function whyTryFails(m: GradedMove, { replies, chance, pawn, further, ope
 /** What is said of one of three moves that the Player marked and that is no Mistake: they may well have seen the pawn it costs. */
 export const markedForNothing = ({ move, replies }: AnsweredMove): string =>
   `You marked it${costs(move.side, move.fenBefore, move.fenAfter, replies) ? '. It can cost a pawn later, but that is' : ', but it is'} no Mistake.`;
+
+/** Whether one of these for the other is an even trade. */
+const even = (a: LinePly['role'], b: LinePly['role']) => Math.abs(VALUE[a] - VALUE[b]) < 1;
+
+/**
+ * Why nothing goes after one of three moves that is no Mistake, from the board alone: nothing can be taken, it is a trade, or
+ * what can be taken is guarded. Undefined where something looks free all the same: only the Engine knows better there.
+ */
+export function whyNothingGoes({ move, replies }: AnsweredMove): string | undefined {
+  const { side, fenBefore, fenAfter } = move;
+  const [own] = readLine(fenBefore, [move.uci]);
+  if (!own || costs(side, fenBefore, fenAfter, replies)) return undefined;
+  const [me, them] = [SIDE_NAMES[side], SIDE_NAMES[otherSide(side)]];
+  const loose = loosePieces(fenAfter).filter((l) => l.piece.side === side);
+  // What the move took is taken back.
+  const swap = own.captured && readLine(fenAfter, replies)[0]?.capturedAt === own.to;
+  if (loose.some((l) => !swap || l.piece.square !== own.to)) return undefined;
+  if (swap) return !own.promotion && even(own.role, own.captured!) ? `It’s an even trade: ${own.role} for ${own.captured}.` : undefined;
+  const takes = legalMoves(fenAfter).flatMap((uci) => readLine(fenAfter, [uci])).filter((p) => p.captured);
+  if (!takes.length) return `${them} can’t take anything after it.`;
+  if (!takes.every((take) => canTakeBack(take))) return undefined;
+  // The piece they were asked about, then the biggest trade on offer: that a guarded pawn can be taken by a piece worries nobody.
+  const feared = takes.filter((p) => p.capturedAt === own.to || (p.captured !== 'pawn' && even(p.role, p.captured!)));
+  const [take] = feared.sort((a, b) => Number(b.capturedAt === own.to) - Number(a.capturedAt === own.to) || VALUE[b.captured!] - VALUE[a.captured!] || VALUE[a.role] - VALUE[b.role]);
+  return take ? `${them}’s ${take.role} can take the ${take.captured} on ${take.capturedAt}, but ${me} can take back.` : `Everything ${them} can take is guarded.`;
+}
+
+/** Whether what `take` took can be taken back, without another piece or the game going for it. */
+function canTakeBack(take: LinePly): boolean {
+  return legalMoves(take.fenAfter).filter((uci) => uci.slice(2, 4) === take.to).some((uci) => {
+    const [back] = readLine(take.fenAfter, [uci]);
+    return !!back && !loosePieces(back.fenAfter).some((l) => l.piece.side === back.side && l.piece.role !== 'pawn')
+      && !legalMoves(back.fenAfter).some((next) => readLine(back.fenAfter, [next])[0]!.san.endsWith('#'));
+  });
+}
 
 /**
  * The words in a game and in a Lesson where `whatItAllows` has none: what `whyTryFails` says, or

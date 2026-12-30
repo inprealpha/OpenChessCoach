@@ -9,6 +9,7 @@ import { materialBalance } from '@chess-coach/shared/coach/explain';
 import type { Score } from '@chess-coach/shared/engine';
 import { formatScore, GRADE_THRESHOLDS, negateScore, scoreToCp } from '@chess-coach/shared/grader';
 import type { Turn } from '@chess-coach/shared/traits';
+import { ABOUT_AN_IDEA, WHAT_KIND } from './coach/prompts.ts';
 import type { Db } from './db.ts';
 import type { AppContext } from './handlers/index.ts';
 import { earlyScore } from './find-games.ts';
@@ -186,6 +187,33 @@ const HABITS: Record<string, string> = {
 
 const capped = (s: Score) => Math.max(-1000, Math.min(1000, scoreToCp(s)));
 
+/** The games in hand and a table of the moves in them, in a database that holds nothing else. The caller closes it. Undefined while no game was looked through. */
+async function moveTable(app: AppContext): Promise<{ games: Map<number, OwnGame>; table: DatabaseSync } | undefined> {
+  const kept = keptTurns(app.db);
+  const games = new Map(ownRows(app.db, -1).filter((g) => kept.get(g.id)?.turns.length).slice(0, NEWEST).map((g) => [g.id, g]));
+  if (!games.size) return undefined;
+  const rows = known.get(app.db) ?? new Map<number, Row[]>();
+  known.set(app.db, rows);
+  const table = new DatabaseSync(':memory:');
+  const columns = ['ply', 'mine', 'elsewhere', ...COLUMNS];
+  table.exec(`CREATE TABLE moves (${columns.join(', ')}); BEGIN`);
+  const insert = table.prepare(`INSERT INTO moves VALUES (${columns.map(() => '?').join(', ')})`);
+  let fresh = 0;
+  for (const [id, g] of games) {
+    if (!rows.has(id) && ++fresh % 10 === 0) await setImmediate(); // the app answers others meanwhile
+    if (!rows.has(id)) rows.set(id, rowsOf(g, new Map(kept.get(id)!.turns.map((t) => [t.ply, t]))));
+    for (const row of rows.get(id)!) insert.run(...columns.map((c) => row[c]!));
+  }
+  table.exec('COMMIT');
+  return { games, table };
+}
+
+/** In how many of the games each side made such a move, game by game. */
+const inGames = (table: DatabaseSync, games: ReadonlyMap<number, OwnGame>, condition: string, mine: 0 | 1): number[] => {
+  const times = new Map(table.prepare(`SELECT game, count(*) AS n FROM moves WHERE mine = ${mine} AND (${condition}) GROUP BY game`).all().map((r) => [r.game, r.n as number]));
+  return [...games.keys()].map((id) => times.get(id) ?? 0);
+};
+
 /**
  * The Player's moves that fit, for the Coach to read. `waiting` are moves that Second chances may still ask about: of
  * those the better move isn't told, and with `quiet` they are no example at all.
@@ -195,31 +223,13 @@ export async function findMoves(app: AppContext, { where, instead }: MoveQuestio
     const word = condition && strangerIn(condition);
     if (word) return `That didn't fit: "${word}" is no column. Write only a condition on the columns.`;
   }
-  const kept = keptTurns(app.db);
-  const games = new Map(ownRows(app.db, -1).filter((g) => kept.get(g.id)?.turns.length).slice(0, NEWEST).map((g) => [g.id, g]));
-  if (!games.size) return 'None of their games was looked through move by move yet.';
-  const rows = known.get(app.db) ?? new Map<number, Row[]>();
-  known.set(app.db, rows);
-  // In a database that holds nothing else.
-  const table = new DatabaseSync(':memory:');
+  const made = await moveTable(app);
+  if (!made) return 'None of their games was looked through move by move yet.';
+  const { games, table } = made;
   try {
-    const columns = ['ply', 'mine', 'elsewhere', ...COLUMNS];
-    table.exec(`CREATE TABLE moves (${columns.join(', ')}); BEGIN`);
-    const insert = table.prepare(`INSERT INTO moves VALUES (${columns.map(() => '?').join(', ')})`);
-    let fresh = 0;
-    for (const [id, g] of games) {
-      if (!rows.has(id) && ++fresh % 10 === 0) await setImmediate(); // the app answers others meanwhile
-      if (!rows.has(id)) rows.set(id, rowsOf(g, new Map(kept.get(id)!.turns.map((t) => [t.ply, t]))));
-      for (const row of rows.get(id)!) insert.run(...columns.map((c) => row[c]!));
-    }
-    table.exec('COMMIT');
     const select = (condition: string) => table.prepare(`SELECT game, ply, loss, elsewhere FROM moves WHERE mine = 1 AND (${condition})`).all() as unknown as Found[];
-    const inGames = (condition: string, mine: 0 | 1) => {
-      const times = new Map(table.prepare(`SELECT game, count(*) AS n FROM moves WHERE mine = ${mine} AND (${condition}) GROUP BY game`).all().map((r) => [r.game, r.n as number]));
-      return [...games.keys()].map((id) => times.get(id) ?? 0);
-    };
     const beside = (condition: string) => {
-      const [own, theirs] = [inGames(condition, 1), inGames(condition, 0)];
+      const [own, theirs] = [inGames(table, games, condition, 1), inGames(table, games, condition, 0)];
       return { theirs: `${theirs.reduce((a, b) => a + b, 0)} times in ${theirs.filter(Boolean).length} of the same games`, verdict: besideOpponents(own, theirs) };
     };
     const besideSays = (condition: string) => {
@@ -240,6 +250,7 @@ export async function findMoves(app: AppContext, { where, instead }: MoveQuestio
     return [
       `Fits: ${share(found, all, games.size)}.${ended(found)}${besideSays(where)}${others ? ` Instead: ${share(others, all, games.size)}.${ended(others)}${besideSays(instead!)}` : ''} Moves without a capture are harder than taking back, so a somewhat higher share alone doesn't make an idea bad.`,
       ...await examples(app, found, games, waiting, quiet, signal),
+      ABOUT_AN_IDEA,
     ].join('\n');
   } catch (err) {
     if (err instanceof Error && 'errcode' in err) return `That didn't fit: ${err.message}`;
@@ -279,6 +290,7 @@ function standsOut(all: readonly Found[], games: number, look: (condition: strin
     `How they play, in ${games} games, beside their opponents in the same games. How often says nothing about whether it is good. Of all their moves ${inHundred(mistakesOf(all).length, judged(all).length)} were a mistake.`,
     ...(lines.length ? lines : ['Nothing stands out.']),
     ...(rest.length ? [`No clear difference: ${rest.join('; ')}.`] : []),
+    WHAT_KIND,
   ].join('\n');
 }
 

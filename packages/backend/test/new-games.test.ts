@@ -8,7 +8,7 @@ import { describe, expect, it, onTestFinished } from 'vitest';
 import { INITIAL_FEN, playLine } from '@chess-coach/shared/chess';
 import type { RatingSite } from '@chess-coach/shared/protocol';
 import { getMeta } from '../src/db.ts';
-import { CHESSCOM, LICHESS } from '../src/imports/sites.ts';
+import { CHESSCOM, LICHESS } from '@chess-coach/shared/sites';
 import { updateProfile } from '../src/profile.ts';
 import { scanIdle } from '../src/second-chances.ts';
 import type { VerifyInstance } from '../src/verify/instance.ts';
@@ -24,6 +24,8 @@ interface Played {
   moves?: string;
   status?: string;
   lost?: boolean;
+  /** Lichess writes the seconds on the clock, or a dash for a game that goes on for days. */
+  clock?: string;
   /** The Player's rating before the game and how far the game moved it. */
   rated?: { event: string; before: number; moved: number };
 }
@@ -59,11 +61,11 @@ function lichess(games: Played[]) {
   return site;
 }
 
-function line({ id, at, moves = '1. e4 e5 2. Nf3 Nc6', status = 'resign', rated, lost }: Played) {
+function line({ id, at, moves = '1. e4 e5 2. Nf3 Nc6', status = 'resign', rated, lost, clock = '600+0' }: Played) {
   const over = status !== 'started';
   const [date, time] = new Date(at).toISOString().split('T') as [string, string];
   const result = over ? (lost ? '0-1' : '1-0') : '*';
-  const pgn = `[Site "${LICHESS}/${id}"]\n[White "Owner"]\n[Black "rival-${id}"]\n[Result "${result}"]\n[UTCDate "${date.replaceAll('-', '.')}"]\n[UTCTime "${time.slice(0, 8)}"]\n${['timeout', 'outoftime'].includes(status) ? '[Termination "Time forfeit"]\n' : '[Termination "Normal"]\n'}${rated ? `[Event "Rated ${rated.event} game"]\n[WhiteElo "${rated.before}"]\n[WhiteRatingDiff "${rated.moved}"]\n` : ''}\n${moves} ${result}\n`;
+  const pgn = `[Site "${LICHESS}/${id}"]\n[White "Owner"]\n[Black "rival-${id}"]\n[Result "${result}"]\n[UTCDate "${date.replaceAll('-', '.')}"]\n[UTCTime "${time.slice(0, 8)}"]\n[TimeControl "${clock}"]\n${['timeout', 'outoftime'].includes(status) ? '[Termination "Time forfeit"]\n' : '[Termination "Normal"]\n'}${rated ? `[Event "Rated ${rated.event} game"]\n[WhiteElo "${rated.before}"]\n[WhiteRatingDiff "${rated.moved}"]\n` : ''}\n${moves} ${result}\n`;
   return { id, status, variant: 'standard', createdAt: at, pgn };
 }
 
@@ -93,6 +95,43 @@ it('the linked rating follows the newest games, without asking the site for it',
   expect(await rating()).toBe(1507);
   expect(rows(app, 'SELECT pool, blitz FROM rating_pools')).toEqual([{ pool: 'rapid', blitz: 1634 }]);
   expect(site.asked.filter((u) => u.pathname.startsWith('/api/user/'))).toEqual([]);
+});
+
+it('says while the Player is in a game against the clock, and not for one that goes on for days', async () => {
+  const site = lichess([{ id: 'first001', at: NOW - DAY }, { id: 'days0001', at: NOW - DAY + MINUTE, status: 'started', clock: '-' }]);
+  const app = await instance({ seed: 'empty', fetch: site.fetch });
+  link(app);
+  const c = await client(app);
+  const look = () => {
+    app.clock.advance(5 * MINUTE);
+    return c.request('games.new', { look: true });
+  };
+  expect((await look()).playing).toBeUndefined();
+  site.games.push({ id: 'now00001', at: NOW + MINUTE, status: 'started' });
+  expect((await look()).playing).toBe(true);
+  expect((await look()).playing).toBe(true);
+  site.games.at(-1)!.status = 'resign';
+  expect((await look()).playing).toBeUndefined();
+});
+
+it('the linked rating goes over to rapid once the Player mostly plays that', async () => {
+  const rapid = Array.from({ length: 40 }, (_, i): Played => ({ id: `rapid${String(i).padStart(3, '0')}`, at: NOW + (i + 1) * MINUTE, rated: { event: 'rapid', before: 1160, moved: 2 } }));
+  const site = lichess([{ id: 'first001', at: NOW - 3 * DAY }]);
+  const app = await instance({ seed: 'empty', fetch: site.fetch });
+  link(app);
+  updateProfile(app.app.db, { rating: { site: 'lichess', username: 'Owner', rating: 942, pool: 'blitz', blitz: 942 } });
+  const c = await client(app);
+  await c.request('games.new', { look: true });
+  const linked = async () => [(await c.request('profile.get', {})).rating, rows<{ pool: string }>(app, 'SELECT pool FROM rating_pools')[0]!.pool];
+  site.games.push(...rapid.slice(0, 20));
+  app.clock.advance(60 * MINUTE);
+  await c.request('games.new', { look: true });
+  expect(await linked()).toEqual([942, 'blitz']);
+  expect((await c.request('profile.get', {})).ratingSource).toEqual({ site: 'lichess', username: 'Owner', pool: 'blitz' });
+  site.games.push(...rapid.slice(20));
+  app.clock.advance(60 * MINUTE);
+  await c.request('games.new', { look: true });
+  expect(await linked()).toEqual([1162, 'rapid']);
 });
 
 it('brings in the last 30 days once, then only what was played since, each game once', async () => {
@@ -371,10 +410,15 @@ it('names the game they have just lost, looks through it before all others, and 
   await expect.poll(async () => (await news()).lost, { timeout: 20_000 }).toMatchObject({ chance: { position: chance!.position } });
   await c.request('chances.answer', { position: chance!.position, uci: 'b1c3' });
   expect((await news()).lost).toBeNull();
-  // Whoever has won since isn't greeted with the loss before it.
+  // It still leads when they won later that evening, but not a win hours later.
   app.app.db.prepare("DELETE FROM chance_tries").run();
+  const wonAt = (at: number) => app.app.db.prepare("UPDATE games SET played_at = ? WHERE source_id = 'won00006'").run(new Date(at).toISOString());
+  wonAt(NOW + 4 * 60 * MINUTE);
+  expect((await news()).lost).toBeNull();
+  wonAt(NOW);
   expect((await news()).lost).toMatchObject({ opponent: 'rival-earlier1' });
-  app.app.db.prepare("UPDATE games SET played_at = ? WHERE source_id = 'won00006'").run(new Date(NOW).toISOString());
+  // Tried, it makes room.
+  await c.request('chances.answer', { position: chance!.position, uci: 'b1c3' });
   expect((await news()).lost).toBeNull();
   // The same result is a loss for the other side.
   app.app.db.prepare("UPDATE games SET player_side = 'black' WHERE source_id = 'won00006'").run();
@@ -384,6 +428,32 @@ it('names the game they have just lost, looks through it before all others, and 
   expect((await news()).lost).not.toBeNull();
   await c.request('review.start', { gameId: app.app.db.prepare("SELECT id FROM games WHERE source_id = 'won00006'").get()!.id as number });
   expect((await news()).lost).toBeNull();
+});
+
+it('names the newest game when they won it, until its Review is made', async () => {
+  const long = '1. d4 d5 2. c4 dxc4 3. e3 b5 4. a4 c6 5. axb5 cxb5 6. Qf3';
+  const site = lichess([
+    { id: 'lost0001', at: NOW - 4 * MINUTE, moves: long, lost: true },
+    { id: 'won00001', at: NOW - 3 * MINUTE, moves: long },
+  ]);
+  const app = await instance({ seed: 'empty', fetch: site.fetch });
+  link(app, 'Owner', 'lichess', 0);
+  const c = await client(app);
+  const news = await c.request('games.new', { look: true });
+  const id = app.app.db.prepare("SELECT id FROM games WHERE source_id = 'won00001'").get()!.id as number;
+  expect(news).toMatchObject({ won: { id, opponent: 'rival-won00001', playerSide: 'white', fen: expect.stringMatching(/^rnbqkbnr\/p3pppp\/8\/1p6\/2pP4\/4PQ2\//) } });
+
+  // A game lost since comes first, and a win that was over before it began has nothing to show.
+  const played = (at: number) => app.app.db.prepare("UPDATE games SET played_at = ? WHERE source_id = 'lost0001'").run(new Date(at).toISOString());
+  played(NOW);
+  expect((await c.request('games.new', {})).won).toBeUndefined();
+  played(NOW - 4 * MINUTE);
+  app.app.db.prepare("UPDATE games SET moves = 'e2e4 e7e5' WHERE id = ?").run(id);
+  expect((await c.request('games.new', {})).won).toBeUndefined();
+  app.app.db.prepare("UPDATE games SET moves = 'e2e4 e7e5 d1h5 b8c6 f1c4 g8f6 h5f7' WHERE id = ?").run(id);
+  expect((await c.request('games.new', {})).won).toMatchObject({ id });
+  await c.request('review.start', { gameId: id });
+  expect((await c.request('games.new', {})).won).toBeUndefined();
 });
 
 it('counts an unrated chess.com game in no rating and in no count of rated games', async () => {
@@ -430,6 +500,114 @@ it('works from chess.com’s monthly archives too', async () => {
   january.push(game(3, NOW + 2 * MINUTE));
   app.clock.advance(5 * MINUTE);
   expect(await c.request('games.new', { look: true })).toMatchObject({ arrived: 2, count: 3 });
+});
+
+describe('a chess.com that hands out each answer for half an hour, as the real one does', () => {
+  interface OnChessCom { id: string; at: number; moves?: string; rated?: boolean; rules?: string; extra?: string }
+  const uuid = (id: string) => `${id}-026b-11f2-abce-4e823d01000f`;
+  const publicLink = (id: string) => `https://www.chess.com/game/live/${Number.parseInt(id, 36)}`;
+
+  /** After half an hour an answer is made again, or found to hold and handed out with its old date. */
+  async function chesscom(games: OnChessCom[]) {
+    const base = `${CHESSCOM}/pub/player/owner/games`;
+    const pgn = (g: OnChessCom, link: string) => {
+      const [date, time] = new Date(g.at).toISOString().split('T') as [string, string];
+      const [day, clock] = [date.replaceAll('-', '.'), time.slice(0, 8)];
+      return `[Event "Live Chess"]\n[Site "Chess.com"]\n[White "Owner"]\n[Black "rival-${g.id}"]\n[Result "0-1"]\n${g.extra ?? ''}[UTCDate "${day}"]\n[UTCTime "${clock}"]\n[EndDate "${day}"]\n[EndTime "${clock}"]\n[Link "${link}"]\n\n${g.moves ?? '1. e4 {[%clk 0:09:58]} 1... e5 {[%clk 0:09:57]}'} 0-1\n`;
+    };
+    const asked: string[] = [];
+    const kept = new Map<string, { made: number; body: string }>();
+    const app = await instance({
+      seed: 'empty',
+      fetch: async (input) => {
+        const url = String(input);
+        asked.push(url.replace(`${base}/`, ''));
+        if (url.endsWith('/archives')) return Response.json({ archives: [`${base}/2026/01`] });
+        const now = app.clock.now().getTime();
+        const body = url.endsWith('/pgn')
+          ? games.toReversed().map((g) => pgn(g, `https://www.chess.com/game/live/${uuid(g.id)}`)).join('\n\n')
+          : JSON.stringify({ games: games.map((g) => ({ url: publicLink(g.id), uuid: uuid(g.id), rules: g.rules ?? 'chess', rated: g.rated ?? true, end_time: g.at / 1000, pgn: pgn(g, `https://www.chess.com/game/live/${uuid(g.id)}`) })) });
+        const last = kept.get(url);
+        const answer = last && (now - last.made < 30 * MINUTE || last.body === body) ? last : { made: now, body };
+        kept.set(url, answer);
+        const [, day, month, year, time] = /, (\d+) (\w+) (\d+) (\S+)/.exec(new Date(answer.made).toUTCString())!;
+        return new Response(answer.body, { headers: { 'last-modified': `Thursday, ${day}-${month}-${year} ${time} GMT+0000` } });
+      },
+    });
+    link(app, 'Owner', 'chesscom');
+    const c = await client(app);
+    return {
+      app, c, asked,
+      play: (g: Omit<OnChessCom, 'at'>) => games.push({ ...g, at: app.clock.now().getTime() }),
+      look: async () => {
+        asked.length = 0;
+        return c.request('games.new', { look: true });
+      },
+      pgns: () => rows<{ pgn: string }>(app, "SELECT pgn FROM games WHERE source = 'chesscom' ORDER BY played_at, id").map((r) => r.pgn),
+    };
+  }
+
+  it('finds the game lost since the app last looked, once, and says when it can’t', async () => {
+    const { app, look, play, asked, pgns } = await chesscom([{ id: 'aaaaaaa1', at: NOW - 60 * MINUTE }]);
+    const first = await look();
+    expect(first).toMatchObject({ arrived: 1 });
+    expect(first.late).toBeUndefined();
+    // Its answer was new: nothing more to ask.
+    expect(asked).toEqual(['archives', '2026/01']);
+
+    app.clock.advance(10 * MINUTE);
+    play({ id: 'aaaaaaa2', rated: false });
+    app.clock.advance(MINUTE);
+    play({ id: 'aaaaaab2', moves: '1. e4 c5' });
+    app.clock.advance(MINUTE);
+    const second = await look();
+    expect(asked).toEqual(['archives', '2026/01', '2026/01/pgn']);
+    expect(second).toMatchObject({ arrived: 2, lost: { opponent: 'rival-aaaaaab2' } });
+    expect(second.late).toBeUndefined();
+
+    // Another within the same half hour: now both answers are old.
+    app.clock.advance(10 * MINUTE);
+    play({ id: 'aaaaaaa3', moves: '1. d4 d5' });
+    app.clock.advance(2 * MINUTE);
+    expect(await look()).toMatchObject({ arrived: 0, late: true });
+    expect(await (await client(app)).request('games.new', {})).toMatchObject({ late: true });
+
+    // Then the site's answer is new again: the game is there, and those from the file are whole.
+    app.clock.advance(20 * MINUTE);
+    const last = await look();
+    expect(last).toMatchObject({ arrived: 1, count: 4 });
+    expect(last.late).toBeUndefined();
+    expect(pgns()).toHaveLength(4);
+    expect(pgns()[1]).toContain('[Event "Casual game"]');
+    expect(pgns()[1]).toContain(`[Link "${publicLink('aaaaaaa2')}"]`);
+
+    // An answer older than half an hour was checked again and holds: nothing more is asked, nothing said.
+    app.clock.advance(3 * 60 * MINUTE);
+    expect((await look()).late).toBeUndefined();
+    expect(asked).toEqual(['archives', '2026/01']);
+  });
+
+  it('leaves variants in the file alone, and a game the Player pasted or deleted meanwhile', async () => {
+    const { app, c, look, play, pgns } = await chesscom([{ id: 'aaaaaaa1', at: NOW - 60 * MINUTE }]);
+    await look();
+    app.clock.advance(5 * MINUTE);
+    play({ id: 'odds0001', rules: 'oddschess', extra: '[SetUp "1"]\n[FEN "rnbqkbnr/pppppppp/8/8/8/8/1PPPPPPP/1NBQKBNR w Kkq - 0 1"]\n' });
+    play({ id: 'pasted01', moves: '1. d4 d5 2. c4 e6' });
+    const { game } = await c.request('games.importPgn', { pgn: `[White "Owner"]\n[Black "rival-pasted01"]\n[Result "0-1"]\n[Link "${publicLink('pasted01')}"]\n\n1. d4 d5 2. c4 e6 0-1` });
+    app.clock.advance(5 * MINUTE);
+    expect(await look()).toMatchObject({ arrived: 0 });
+    play({ id: 'deleted1', moves: '1. c4 c5' });
+    // The file was made a moment ago; half an hour later both answers are new, and the paste gets its place on the site.
+    app.clock.advance(31 * MINUTE);
+    const { arrived, games } = await look();
+    expect(arrived).toBe(1);
+    expect(rows(app, 'SELECT source FROM games WHERE id = ?', game.id)).toEqual([{ source: 'chesscom' }]);
+    expect(pgns()).toHaveLength(3);
+    await c.request('games.delete', { gameId: games[0]!.id });
+    app.clock.advance(MINUTE);
+    expect(await look()).toMatchObject({ arrived: 0 });
+    expect(pgns()).toHaveLength(2);
+  });
 });
 
 it('keeps how long each move took, and adds it to a game that was saved without', async () => {

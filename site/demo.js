@@ -173,9 +173,9 @@ const publicUrl = document.querySelector('link[rel="canonical"]').href;
 const published = location.origin + location.pathname.replace(/index\.html$/, '') === publicUrl;
 const unix = 'curl -fsSLo /tmp/openchesscoach.sh https://github.com/inprealpha/OpenChessCoach/releases/latest/download/install.sh && bash /tmp/openchesscoach.sh';
 const platforms = {
-  windows: ['Windows', 'PowerShell', 'powershell -ExecutionPolicy Bypass -c "irm https://github.com/inprealpha/OpenChessCoach/releases/latest/download/install.ps1 | iex"', '%APPDATA%\\ai-chess-coach'],
-  macos: ['macOS', 'Terminal', unix, '~/Library/Application Support/ai-chess-coach'],
-  linux: ['Linux', 'a terminal', unix, '~/.local/share/ai-chess-coach'],
+  windows: ['', '%APPDATA%\\ai-chess-coach'],
+  macos: ['Open the app called Terminal, paste this line and press Return. Your Mac may say “Possible malware, Paste blocked”. It says that about any line copied from a browser when you hardly ever use Terminal, and you can choose to paste it anyway.', '~/Library/Application Support/ai-chess-coach'],
+  linux: ['Open a terminal, paste this line and press Enter.', '~/.local/share/ai-chess-coach'],
 };
 const tabs = [...document.querySelectorAll('[role=tab]')];
 const os = location.hash.slice(1);
@@ -188,15 +188,18 @@ try {
 
 function setup(key, scroll) {
   platform = key;
-  const [name, terminal, line, dir] = platforms[key];
+  const [say, dir] = platforms[key];
   for (const tab of tabs) {
     const active = tab.id === 'tab-' + key;
     tab.setAttribute('aria-selected', String(active));
     tab.tabIndex = active ? 0 : -1;
   }
   get('steps').setAttribute('aria-labelledby', 'tab-' + key);
-  get('terminal').textContent = `Open ${terminal} on ${name}, paste this line and press Enter.`;
-  get('commands').textContent = line;
+  get('how').textContent = say ? 'Install it with one line' : 'Download it and open it';
+  get('download').hidden = Boolean(say);
+  get('terminal').hidden = get('line').hidden = !say;
+  get('terminal').textContent = say;
+  get('commands').textContent = unix;
   get('data-dir').textContent = dir;
   get('copied').textContent = '';
   get('link').hidden = !published;

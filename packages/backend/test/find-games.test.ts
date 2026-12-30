@@ -195,6 +195,16 @@ it('names the piece that was left to be taken, which need not be the one that mo
   expect(find(app, { mistake: 'left a piece' })).toMatch(/3\. a3\?\? left the queen on h5 to be taken \(it could be taken before the move too\)$/);
 });
 
+it('says of a move that let the opponent mate only that, and nothing of a piece it left', async () => {
+  const app = await empty();
+  const id = add(app, { won: false });
+  app.app.db.prepare("UPDATE games SET moves = 'e2e4 e7e5 f1c4 b8c6 d1h5 g8f6 h5f7' WHERE id = ?").run(id);
+  app.app.db.prepare("UPDATE games SET player_side = 'black' WHERE id = ?").run(id);
+  app.app.db.prepare('INSERT INTO game_turns (game_id, turns, ideas) VALUES (?, ?, ?)').run(id, '[[6, 0, 1, 1, "g7g6", "h5f7"]]', '[[6, "mate", "allowed"]]');
+  expect(find(app, { mistake: 'allowed a mate' })).toMatch(/3… Nf6\?\? allowed a mate in one or two$/);
+  expect(find(app, { mistake: 'left a piece' })).not.toContain('Nf6');
+});
+
 it('says that a piece left to be taken wasn’t taken, and what the opponent played', async () => {
   const app = await empty();
   const said = (moves: string) => {
@@ -215,6 +225,38 @@ it('says when a kind of mistake is what everybody of that rating makes', async (
   };
   expect(await says(13)).toMatch(/13 of 22 fit "left a piece"\. Players of their strength do it in about 1\d of 22 such games, so this is usual, and no habit of their own\./);
   expect(await says(2)).toMatch(/so they do it less often than others\./);
-  // Nobody has measured it for bullet, for won games, or for other mistakes.
-  for (const other of [await says(13, {}, '60'), await says(13, { result: 'won' }), await says(13, { mistake: 'any' })]) expect(other).toContain('How often other players do that isn’t counted here.');
+  // Measured for slower games only, and not for every kind of mistake; of won games, only how often it comes in all games.
+  expect(await says(13, { mistake: 'any' })).toContain('How often other players do that isn’t counted.');
+  expect(await says(13, {}, '60')).toContain('in all their games slower than bullet: too few chances so far to say.');
+  expect(await says(13, { result: 'won' })).toContain('Beside other players, in all their games slower than bullet: Keeping your pieces safe: ');
+});
+
+it('tells how often others miss a mate where “How you play” compares it', async () => {
+  const app = await empty();
+  const says = (f: GameFilters) => find(app, { mistake: 'missed a mate', ...f });
+  many(app, 40, 20, { mine: 1400, theirs: 1400 }).forEach((id, i) => app.app.db.prepare('INSERT INTO game_turns (game_id, turns, ideas) VALUES (?, ?, ?)').run(id, '[[1, 0, 0, 0]]', JSON.stringify(i < 5 ? [] : [[1, 'mate', i < 20 ? 'missed' : 'took']])));
+  expect(says({})).toMatch(/15 of 40 fit "missed a mate"\. Beside other players, in all their games slower than bullet: Seeing a quick mate: .*You had a mate in one or two moves 35 times and played one 20 times \(57%\)\. Players of your strength do in \d+%/);
+  expect(says({})).not.toContain('isn’t counted');
+});
+
+it('holds the score in endings against how they stood as each began, not against how many they lost', async () => {
+  const app = await empty();
+  // King, pawn and rooks against the same after 8 plies, and only kings and pawns after 10.
+  const START = 'r3k3/p7/8/8/8/8/P7/R2QK3 w - - 0 1';
+  const MOVES = 'd1a4 e8f8 a4a7 a8a7 a1b1 a7a2 b1b8 f8g7 b8b2 a2b2 e1d1 b2b8 d1c1 g7g6 c1c2 g6g5';
+  const played = (n: number, won: number, before: number | undefined) => {
+    for (const id of many(app, n, won, {})) {
+      app.app.db.prepare('UPDATE games SET start_fen = ?, moves = ? WHERE id = ?').run(START, MOVES, id);
+      app.app.db.prepare("INSERT INTO game_turns (game_id, turns, ideas) VALUES (?, ?, '[]')").run(id, JSON.stringify([[1, -0.5, 0, 0], ...(before === undefined ? [] : [[5, before, 0, 0]])]));
+    }
+  };
+  played(40, 18, -0.2);
+  played(6, 0, undefined);
+  many(app, 5, 5, {});
+  const rooks = find(app, { ending: 'rooks' });
+  expect(rooks).toMatch(/^46 of their 46 games that were looked through move by move, since .*: won 18, lost 28, drew 0\.\nAs the ending began, 6 were as good as lost already and 0 as good as won\. In the other 40 they scored 45%, where 40% would be expected from how they stood as it began: a difference that may well be luck\./);
+  expect(rooks).not.toContain('By opening');
+  expect(find(app, { ending: 'pawns' })).toMatch(/^None/);
+  app.app.db.prepare('UPDATE game_turns SET turns = replace(turns, ?, ?)').run('-0.2', '0.5');
+  expect(find(app, { ending: 'rooks' })).toContain('scored 45%, where 75% would be expected from how they stood as it began: worse, and more than luck.');
 });

@@ -146,8 +146,8 @@ for (const viewport of [{ width: 390, height: 664 }, { width: 320, height: 568 }
       // The question a Blunder brings first, and the reason once the Player asks for it: three buttons each time.
       const choices = (show: string) => [show, 'Carry on', 'Take the move back'].map((name) => button(p, name));
       await expect(p.getByText('What does Black play now?')).toBeInViewport({ ratio: 1 });
-      await framed(p, choices('Black’s reply'));
-      await button(p, 'Black’s reply').tap();
+      await framed(p, choices('Show answer'));
+      await button(p, 'Show answer').tap();
       await framed(p, choices('Better move'));
       // The whole reason, not its first lines.
       await expect(log).toContainText('give checkmate');

@@ -13,8 +13,9 @@ it('takes the moves it was given for real, however they are written, and the bet
   expect(nowhere('You played 21.Bf4?? and should have played 21. Nd5. Before that came 16. Bg5, 9...cxd4 and 12. 0-0, 3.5 points apart.')).toEqual([]);
 });
 
-it('leaves the first move of each side alone: it names an opening', () => {
-  expect(nowhere('Against 1. d4, answer 1… Nf6 and 2… e6.')).toEqual(['2… e6']);
+it('leaves the first two moves of each side alone: they name an opening, or show how a game is typed', () => {
+  expect(nowhere('Against 1. d4, answer 1… Nf6, 2… e6 and 3… b6.')).toEqual(['3… b6']);
+  expect(nowhere('Type the moves from your paper, like 1. e4 e5 2. Nf3 Nc6.')).toEqual([]);
 });
 
 it.each([

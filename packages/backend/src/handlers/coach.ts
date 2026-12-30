@@ -183,7 +183,9 @@ export const coachHandlers: HandlerMap<'coach.ask' | 'coach.prepare' | 'coach.ca
       const inReview = typed ? beforeMove(app, req) : undefined;
       const inOwn = inReview?.gameId !== undefined;
       // While they still look for a move, a button's name could tell what to look for.
-      const starts = (req.job === 'about-player' && !req.board?.find) || typed ? new Starts(app, { open: req.gameId, elsewhere: typed && !inOwn }) : undefined;
+      const side = turnOf(ask.fen);
+      const move = typed && ask.move ? { uci: ask.move.uci, san: ask.move.san, side, takenBack: !!inReview || (side === ask.playerSide && isBadGrade(ask.move.grade)) } : undefined;
+      const starts = (req.job === 'about-player' && !req.board?.find) || typed ? new Starts(app, { open: req.gameId, elsewhere: typed && !inOwn, move }) : undefined;
       const options: AskOptions = {
         ...(starts ? { starts: starts.names } : {}),
         ...(board ? { board } : {}), ...(onBoard ? { onBoard } : {}),
@@ -207,7 +209,7 @@ export const coachHandlers: HandlerMap<'coach.ask' | 'coach.prepare' | 'coach.ca
       });
       if (!starts && req.job !== 'about-player') return reply;
       const games = req.job !== 'about-player' && !inOwn ? [] : gamesNamed(app, reply.text, [...(ask.player ?? []), ...(ask.lately ?? []), ...(options.games?.said ?? [])], [...(ask.told ?? []), ...said], asked);
-      return { ...reply, ...(games.length ? { games } : {}), ...(picked ? starts?.under(picked, { board: board?.before ?? inReview ?? (typed ? onTheirBoard(req) : undefined), games, ...(typed && ask.move ? { move: { uci: ask.move.uci, takenBack: !!inReview || (turnOf(ask.fen) === ask.playerSide && isBadGrade(ask.move.grade)) } } : {}) }) : {}) };
+      return { ...reply, ...(games.length ? { games } : {}), ...(picked ? starts?.under(picked, { board: board?.before ?? inReview ?? (typed ? onTheirBoard(req) : undefined), games }) : {}) };
     }, deadlineMs).catch((err: unknown) => {
       // Still connected: the Player went on, and didn't close the app.
       if (req.job === 'lesson-turn' && client?.aborted && connected()) countToday(app.db, app.clock, LEFT_LESSON);

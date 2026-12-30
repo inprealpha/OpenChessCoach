@@ -4,6 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { Brief } from '@chess-coach/shared/coach/brief';
+import { withMove } from '@chess-coach/shared/coach/types';
 import { containsInternalText, lastingWish } from '../src/coach/parse.ts';
 import type { BoardTool } from '../src/coach/board-tool.ts';
 import { GamesTool } from '../src/coach/games-tool.ts';
@@ -41,10 +42,10 @@ const CALLS: Record<string, { brief: Brief; looked?: string; people?: boolean; t
   'a try that fails, with something typed': { brief: brief({ ...tried, question: 'is it safe there?' }) },
   'a sound move that isn’t the Lesson’s, with something typed': { brief: brief({ ...found, question: 'is it safe there?' }) },
   'a Why Question': { brief: brief({ question: 'why?' }), people: true, tool: true },
-  'a question about their play, after the Coach told them what to work on': { brief: brief({ job: 'about-player', ...typed }), most: 1000 },
-  'the longest question about their play': { brief: brief({ job: 'about-player', ...everything }), looked: 'l', most: 1200 },
-  'a question in a Review, after the Coach told them what to work on': { brief: brief(typed), people: true, tool: true, most: 1100 },
-  'the longest question in a Review': { brief: brief(everything), looked: 'l', people: true, tool: true, most: 1350 },
+  'a question about their play, after the Coach told them what to work on': { brief: brief({ job: 'about-player', ...typed }), most: 1110 },
+  'the longest question about their play': { brief: brief({ job: 'about-player', ...everything }), looked: 'l', most: 1310 },
+  'a question in a Review, after the Coach told them what to work on': { brief: brief(typed), people: true, tool: true, most: 1210 },
+  'the longest question in a Review': { brief: brief(everything), looked: 'l', people: true, tool: true, most: 1430 },
   'the longest first question, after the opponent’s move': { brief: brief({ question: 'why?', playerSide: 'black', move: { san: 'e4' } as Brief['move'], replies: [{ san: 'e5' }] as Brief['replies'] }), people: true, tool: true, most: 750 },
   'the longest Why Question': { brief: brief({ question: 'why?', summary: 's', ownGame: false, wishes: ['w'] }), looked: 'l', people: true, tool: true, most: 750 },
 };
@@ -74,6 +75,12 @@ describe('the Coach’s instructions', () => {
     const names = [...THE_APP.matchAll(/“([^”…]+?) ?…?”/g)].map((m) => m[1]!);
     expect(names.length).toBeGreaterThan(5);
     for (const name of names) expect(screens, name).toContain(name);
+  });
+
+  it('say from where a game begins when the move they ask about is taken back', () => {
+    const asked = brief({ question: 'let me play it', move: { san: 'Ba6', uci: 'f1a6', grade: 'Blunder', evaluationAfter: '-3.40', does: '' } });
+    expect(systemPromptFor({ brief: asked, starts: [withMove('Ba6', 'white')] })).toContain('"Game: from this position as White" begins before Ba6, to choose again');
+    expect(systemPromptFor({ brief: asked, starts: ['Safe moves'] })).not.toContain('begins before');
   });
 
   it('name only buttons that a Lesson has', () => {

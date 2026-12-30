@@ -1,7 +1,7 @@
 // The button under an answer: the Coach picks a name from the desktop's list, and code finds what it opens.
 import { expect, it } from 'vitest';
 import { INITIAL_FEN, playLine } from '@chess-coach/shared/chess';
-import { FROM_HERE, THIS_AGAIN, type CoachReply, type CoachRequest } from '@chess-coach/shared/coach/types';
+import { FROM_HERE, THIS_AGAIN, withMove, type CoachReply, type CoachRequest } from '@chess-coach/shared/coach/types';
 import type { ScriptedReply } from '../src/coach/fake.ts';
 import { client, instance } from './helpers.ts';
 
@@ -99,6 +99,8 @@ it('plays on from any board they ask about: a line of their own, the Board, a po
   // A move they found stands on the board, and so does the opponent's. A mistake is taken back.
   expect(await start(FROM_HERE.black, undefined, { ...ask, moveUci: 'e4d5' })).toEqual({ ...from, moves: ['e2e4', 'd7d5', 'e4d5'], side: 'black' });
   expect(await start(FROM_HERE.white, undefined, { ...ask, moveUci: 'f1a6' })).toEqual({ ...from, moves: ['e2e4', 'd7d5'], side: 'white' });
+  // Unless they want to prove that it works, which the Coach is told apart.
+  expect(await start(withMove('Ba6', 'white'), undefined, { ...ask, moveUci: 'f1a6' })).toEqual({ ...from, moves: ['e2e4', 'd7d5', 'f1a6'], side: 'white' });
   // With the other side they answer it.
   expect(await start(FROM_HERE.black, undefined, { ...ask, moveUci: 'f1a6' })).toEqual({ ...from, moves: ['e2e4', 'd7d5', 'f1a6'], side: 'black' });
   expect(await start(FROM_HERE.white, undefined, { ...ask, playerSide: 'black', moveUci: 'e4d5' })).toEqual({ ...from, moves: ['e2e4', 'd7d5', 'e4d5'], side: 'white' });

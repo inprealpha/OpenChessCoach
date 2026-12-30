@@ -2,7 +2,7 @@
   import { tick, untrack } from 'svelte';
   import { api } from './lib/api.svelte.ts';
   import { lessonCatalogue } from './lib/content.ts';
-  import { followKeyboard } from './lib/keyboard.ts';
+  import { clearOfAddress, followKeyboard } from './lib/keyboard.ts';
   import { lossNotice } from './lib/loss-notice.svelte.ts';
   import { narrow } from './lib/narrow.svelte.ts';
   import { pageTitle } from './lib/page-title.svelte.ts';
@@ -94,10 +94,11 @@
   // Safari resizes the visual viewport, not dvh, when the keyboard opens. A board screen then fits
   // above the keyboard, but Safari has already scrolled the page to the box that was tapped, which
   // would leave the board off the top of the screen: scroll back.
-  $effect(() => followKeyboard((viewport) => {
+  $effect(() => followKeyboard((viewport, opening) => {
     const fits = narrow.on && !document.documentElement.classList.contains('page-scrolls') && document.querySelector('.board-screen > .board-layout');
     if (fits && viewport.pageTop) requestAnimationFrame(() => window.scrollTo(0, 0));
     const field = document.activeElement;
+    if (!fits && opening) clearOfAddress(viewport, field);
     if (field instanceof HTMLTextAreaElement) void tick().then(() => field.scrollIntoView({ block: 'nearest' }));
   }));
 

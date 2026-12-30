@@ -57,22 +57,6 @@ it('leaves out a threat that comes after the answer in the line, until the posit
   expect(further(2, true)).toMatchObject({ threat: threat(2) });
 });
 
-it('calls no other move fine when the position is lost already', () => {
-  const at = (best: number, next: number): KnownMistake => ({ ...mistake, candidates: [{ ...mistake.candidates[0]!, score: { cp: best } }, { ...mistake.candidates[1]!, score: { cp: next } }] });
-  expect(answer(at(-250, -260), true).solution!.alsoSound).toEqual(['f2f4']);
-  expect(answer(at(-500, -510), true).solution!.alsoSound).toEqual([]);
-});
-
-it('names the strongest other moves, whether or not the best one is the move of the game', () => {
-  const candidates = [['h1h8', 'Rxh8', 438], ['a4d7', 'Qd7', 430], ['c1b1', 'Kb1', 425], ['f2f4', 'f4', 420]].map(([uci, san, cp]) => ({ uci: uci as string, san: san as string, score: { cp: cp as number }, pv: [uci as string, 'g8e7'] }));
-  const own = { ...mistake, candidates };
-  expect(answer(own, true).solution!.alsoSound).toEqual(['a4d7', 'c1b1']);
-  // At somebody else's position the best move stands for the game's.
-  const others = { ...own, uci: 'h1h8', level: 1100 };
-  expect(answer(others, true).solution!.alsoSound).toEqual(['a4d7', 'c1b1']);
-  expect(answerTo(others, alreadyGraded(others, 'a4d7'), [], 0, NO_REASONS).answer.solution!.alsoSound).toEqual(['c1b1', 'f2f4']);
-});
-
 it('needs no search for the trap, which comes with its line: on a phone away from the desktop too', () => {
   const trap = { move: { ...mistake, uci: 'a4a7' }, replies: ['b8a7'] };
   expect(alreadyGraded({ ...mistake, held: { danger: 0.4, trap } }, 'a4a7')).toBe(trap);

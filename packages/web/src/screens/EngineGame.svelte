@@ -1120,7 +1120,7 @@
   <button type="button" role="menuitem" onclick={askNewGame}>New game</button>
   {@render signsItem()}
 {/snippet}
-{#snippet who()}<SomebodyYouKnow bind:found={somebody} {side} asked={askWho} onfound={(s) => { strength = nearestOpponent(s.rating); picked = true; }} />{/snippet}
+{#snippet who()}<SomebodyYouKnow bind:found={somebody} bind:side asked={askWho} onfound={(s) => { strength = nearestOpponent(s.rating); picked = true; }} />{/snippet}
 {#snippet signsItem()}<button type="button" role="menuitem" onclick={() => signs.show(() => mast?.focus())}>{SIGNS}</button>{/snippet}
 
 {#snippet hintButton()}

@@ -4,7 +4,7 @@ import type { DayOfUse } from '../../packages/shared/src/usage.ts';
 import { recordedFetch } from '../../packages/backend/src/verify/recorded-sites.ts';
 import { localDatabase } from '../../scripts/usage-service/local.ts';
 import worker from '../../scripts/usage-service/worker.ts';
-import { answerFirstRun, coachIdle, expect, phoneLater, play, test, type AppFixture } from '../fixtures/app.ts';
+import { setUp, coachIdle, expect, play, test, type AppFixture } from '../fixtures/app.ts';
 
 const { db, d1 } = localDatabase();
 const SERVICE = 'https://usage.test/';
@@ -35,8 +35,7 @@ test.describe('with a service to send to', () => {
 
     await ask.getByRole('button', { name: 'Share the numbers' }).click();
     await expect(page.getByText('Thank you. You can stop at any time in Settings.')).toBeVisible();
-    await answerFirstRun(page);
-    await phoneLater(page);
+    await setUp(page);
     await expect(page.getByRole('heading', { name: 'Main menu' })).toBeVisible();
     // Answered: the menu doesn't ask again.
     await expect(ask).toHaveCount(0);
@@ -56,8 +55,7 @@ test.describe('with a service to send to', () => {
 
   test('left unanswered or answered no, nothing is sent, and a no is final', async ({ page, app }) => {
     await page.goto(`${app.url}/#pair=${app.code}`);
-    await answerFirstRun(page);
-    await phoneLater(page);
+    await setUp(page);
     const ask = page.getByRole('region', { name: 'Help make the app better?' });
     await ask.getByRole('button', { name: 'No thanks' }).click();
     await expect(ask).toHaveCount(0);

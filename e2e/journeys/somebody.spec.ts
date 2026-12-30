@@ -25,7 +25,7 @@ test('the opponent opens as somebody the Player knows does, also after a reload'
   for (const g of games) g.end_time = played.getTime() / 1000;
   month = `https://api.chess.com/pub/player/sam/games/${played.toISOString().slice(0, 7).replace('-', '/')}`;
   await paired.goto(`${app.url}/#/engine-game`);
-  await paired.getByText('Play somebody you know').click();
+  await paired.getByText('First moves like somebody you know').click();
   const name = paired.getByRole('textbox', { name: 'Their username' });
   await paired.getByRole('combobox', { name: 'Where they play' }).selectOption('chesscom');
   await name.fill('nobody');
@@ -61,4 +61,23 @@ test('the opponent opens as somebody the Player knows does, also after a reload'
   expect(await storedOnDevice(paired, 'engineGame')).toMatchObject({ like: { name: 'Sam' } });
   // Their games are nobody's business in the Player's own list.
   expect(await app.rows('games')).toHaveLength(1);
+});
+
+test('whoever beat the Player lately is one press away, to play again', async ({ paired, app }) => {
+  const played = new Date(app.app.context.clock.now().getTime() - 86_400_000);
+  for (const g of games) g.end_time = played.getTime() / 1000;
+  month = `https://api.chess.com/pub/player/sam/games/${played.toISOString().slice(0, 7).replace('-', '/')}`;
+  // One lost to Sam, one won against Nora.
+  const add = (id: number, white: string, black: string) => app.app.db.prepare(`INSERT INTO games (kind, source, source_id, pgn, start_fen, moves, white, black, player_side, result, opening, played_at, imported_at, date_known)
+    SELECT kind, 'chesscom', ?, pgn, start_fen, moves, ?, ?, ?, '1-0', opening, ?, imported_at, 1 FROM games WHERE id = 1`).run(`g${id}`, white, black, white === 'Me' ? 'white' : 'black', played.toISOString());
+  add(2, 'Sam', 'Me');
+  add(3, 'Me', 'Nora');
+  await paired.goto(`${app.url}/#/engine-game`);
+  const lately = paired.getByRole('group', { name: 'Or like the last to beat you:' });
+  await expect(lately.getByRole('button')).toHaveText(['Sam']);
+  await lately.getByRole('button', { name: 'Sam' }).click();
+  await expect(paired.getByText('Begins like Sam.')).toBeVisible();
+  // As strong as Sam, and with the pieces the Player had when they lost.
+  await expect(paired.getByRole('radio', { name: 'Black' })).toBeChecked();
+  await expect(paired.getByRole('radio', { name: 'About 1000' })).toBeChecked();
 });

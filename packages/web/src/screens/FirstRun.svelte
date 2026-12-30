@@ -1,22 +1,17 @@
 <script lang="ts">
   // First run: where the Player plays online comes first, because their own games are the best thing
   // the app has to show them. A Lichess or chess.com username gives the rating, the rating gives the
-  // level, and their games come in at once. "Choose my level instead" needs no account. A desktop
-  // with no phone paired then asks for the phone, which the Player can put off, while their games arrive.
+  // level, and their games come in at once. "Choose my level instead" needs no account. The phone waits
+  // on the main menu: asked for here, it stood between new Players and the first thing worth seeing.
   import { tick } from 'svelte';
   import { suggestNext } from '@chess-coach/shared/content/course';
   import { BANDS } from '@chess-coach/shared/content/lessons';
   import { PLAYER_LEVELS, type CoachProviderInfo, type CoachSelection, type PlayerLevel, type PlayerProfile, type RatingSite } from '@chess-coach/shared/protocol';
   import ShareUsage from '../components/ShareUsage.svelte';
-  import PhonePairing from '../components/PhonePairing.svelte';
   import { api, ApiError } from '../lib/api.svelte.ts';
   import { lessonCatalogue } from '../lib/content.ts';
-  import { newGames } from '../lib/new-games.svelte.ts';
-  import { phone } from '../lib/phone.svelte.ts';
   import { profile } from '../lib/profile.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
-  import { onPhoneOrTablet } from '../lib/this-device.ts';
-  import { ratingName, SITE_NAME } from '@chess-coach/shared/rating';
 
   const LEVEL_TEXT: Record<PlayerLevel, { name: string; description: string }> = {
     beginner: { name: 'Beginner', description: 'I know how the pieces move.' },
@@ -59,7 +54,7 @@
   const setUpBefore = profile.profile?.onboarded === true;
   const draft = setUpBefore ? {} : loadDraft();
 
-  let step = $state<'where' | 'level' | 'coach' | 'phone'>(draft.step === 'level' ? 'level' : 'where');
+  let step = $state<'where' | 'level' | 'coach'>(draft.step === 'level' ? 'level' : 'where');
   let level = $state<PlayerLevel>(
     draft.level && (PLAYER_LEVELS as readonly string[]).includes(draft.level) ? draft.level : (profile.profile?.level ?? 'beginner'),
   );
@@ -88,26 +83,11 @@
   const signedIn = $derived(!setUpBefore && api.coach.provider === 'off' ? (api.coachProviders ?? []).filter((p) => p.available) : []);
   /** Those the Player was asked about, kept once one is chosen. */
   let coaches = $state<CoachProviderInfo[]>([]);
-  const phoneAsked = $derived(!onPhoneOrTablet && (step === 'phone' || phone.info?.phone.paired === false));
-  /** What is asked after the first questions, so the steps are numbered. */
-  const later = $derived([...(coaches.length || signedIn.length ? ['coach'] : []), ...(phoneAsked ? ['phone'] : [])]);
   let coachHeading = $state<HTMLHeadingElement>();
-  /** Where the Player goes once the phone has been asked for. */
+  /** Where the Player goes once everything is answered. */
   let destination = 'menu';
   let levels = $state<HTMLFieldSetElement>();
   let where = $state<HTMLFormElement>();
-  let phoneHeading = $state<HTMLHeadingElement>();
-  let continueButton = $state<HTMLButtonElement>();
-
-  // Asked afresh, not from an answer kept since before a dropped connection.
-  $effect(() => {
-    if (!onPhoneOrTablet && api.state === 'online') void phone.load();
-  });
-
-  // When the phone pairs, Continue here replaces the button that may have had the focus.
-  $effect(() => {
-    if (continueButton && (document.activeElement === document.body || document.activeElement === null)) continueButton.focus();
-  });
 
   /** The other question, with the focus on it rather than lost with the button that led there. */
   async function ask(next: 'where' | 'level'): Promise<void> {
@@ -136,9 +116,9 @@
   }
 
   /**
-   * Saves what the Player answered and goes on. The desktop counts them as set up before it asks for
-   * the phone, so a phone that pairs opens the app rather than these questions again; this page
-   * hears of it in `leave`, or it would be gone already.
+   * Saves what the Player answered and goes on. The desktop counts them as set up from here, so a
+   * phone that pairs opens the app rather than these questions again; this page hears of it in
+   * `leave`, or it would be gone before it asks about a Coach.
    */
   async function save(answers: () => Promise<PlayerProfile>): Promise<void> {
     error = ratingError = '';
@@ -148,8 +128,7 @@
       if (await setUpElsewhere()) return leave();
       profile.set(await answers());
       await api.request('profile.update', { onboarded: true });
-      if (!onPhoneOrTablet) await phone.load();
-      if (!signedIn.length) return await askForPhone();
+      if (!signedIn.length) return leave();
       coaches = signedIn;
       step = 'coach';
       await tick();
@@ -162,21 +141,13 @@
     }
   }
 
-  async function askForPhone(): Promise<void> {
-    if (!phoneAsked) return leave();
-    step = 'phone';
-    await tick();
-    scrollTo(0, 0);
-    phoneHeading?.focus({ preventScroll: true });
-  }
-
   /** Nothing goes to a Coach before this choice. */
   async function chooseCoach(provider: CoachSelection): Promise<void> {
     busy = true;
     error = '';
     try {
       await api.request('settings.update', { coachProvider: provider });
-      await askForPhone();
+      leave();
     } catch (err) {
       error = err instanceof ApiError ? err.message : 'Something went wrong. Try again.';
     } finally {
@@ -246,38 +217,10 @@
         {:else if step === 'level'}Pick a level. You can change it later.
         {:else if step === 'coach'}You can change this in Settings.{/if}
       </p>
-      {#if later.length}<span class="meta">Step {later.indexOf(step) + 2} of {later.length + 1}</span>{/if}
+      {#if coaches.length || signedIn.length}<span class="meta">Step {step === 'coach' ? 2 : 1} of 2</span>{/if}
     </div>
   </header>
-  {#if step === 'phone' && phone.info}
-    {@const linked = profile.profile?.ratingSource}
-    {#if linked && profile.profile?.rating}
-      {@const { rating } = profile.profile}
-      {@const came = Math.max(newGames.found.count, newGames.arrived)}
-      <div class="found" role="status">
-        <p><strong>Rated {rating} on {linked.pool ? ratingName({ site: linked.site, pool: linked.pool }) : SITE_NAME[linked.site]}.</strong></p>
-        <p class="muted">
-          {#if came}{came} {came === 1 ? 'game is' : 'games are'} in. The app is looking for moves worth another try.
-          {:else if newGames.looking}Bringing in your games…
-          {:else}No games from the past year came in. You can import older ones later.{/if}
-        </p>
-      </div>
-    {/if}
-    <section class="phone-step" aria-labelledby="phone-step-title">
-      <h2 id="phone-step-title" tabindex="-1" bind:this={phoneHeading}>Play on your phone</h2>
-      <p>Keep your pairing code private.</p>
-      <PhonePairing info={phone.info} />
-      <div class="next">
-        {#if phone.info.phone.paired}
-          <p>Carry on there, or here.</p>
-          <button type="button" bind:this={continueButton} onclick={leave} disabled={busy}>Continue here</button>
-        {:else}
-          <button type="button" class="secondary" onclick={leave}>I’ll do it later</button>
-          <p class="muted">The code is in Settings too.</p>
-        {/if}
-      </div>
-    </section>
-  {:else if step === 'coach'}
+  {#if step === 'coach'}
     <section class="coach-step" aria-labelledby="coach-step-title">
       <h2 id="coach-step-title" tabindex="-1" bind:this={coachHeading}>Talk to a Coach</h2>
       <p>Ask why about any move, and have your games explained in words.</p>
@@ -393,8 +336,7 @@
   .lesson strong { text-align: right; font-weight: var(--weight-strong); letter-spacing: var(--space-tight); }
   .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .actions button { padding-inline: 6px; font-size: var(--type-15); line-height: 1.2; }
-  .found { display: grid; gap: 4px; }
-  .phone-step > p, .coach-step > p { margin: 14px 0; }
+  .coach-step > p { margin: 14px 0; }
   .next { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 16px; }
   @media (min-width: 680px) {
     .first-run { gap: 16px; }

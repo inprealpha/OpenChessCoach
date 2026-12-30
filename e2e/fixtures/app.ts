@@ -179,23 +179,12 @@ export function connection(page: Page): Locator {
   return page.getByRole('status', { name: 'Connection' });
 }
 
-/** First run on a desktop asks for the phone last: put it off, which the main menu asks again about in a few days. */
-export async function phoneLater(page: Page): Promise<void> {
-  // An iPhone is a phone already, so it is never asked.
-  if (/iPhone/.test(await page.evaluate(() => navigator.userAgent))) return;
-  await page.getByRole('region', { name: 'Play on your phone' }).getByRole('button', { name: 'I’ll do it later' }).click();
-}
-
-/** Answers first run's questions without an online account. A desktop with no phone then asks for one. */
-export async function answerFirstRun(page: Page, start: 'Skip to the main menu' | 'Start with this Lesson' = 'Skip to the main menu'): Promise<void> {
+/** Answers first run's questions without an online account, and waits until they are saved: a page opened sooner has no level. */
+export async function setUp(page: Page, start: 'Skip to the main menu' | 'Start with this Lesson' = 'Skip to the main menu'): Promise<void> {
   await page.getByRole('button', { name: 'Choose my level instead' }).click();
-  await page.getByRole('button', { name: start }).click();
-}
-
-/** First run without an online account or a phone, up to where it leads. */
-export async function setUp(page: Page, start?: Parameters<typeof answerFirstRun>[1]): Promise<void> {
-  await answerFirstRun(page, start);
-  await phoneLater(page);
+  const go = page.getByRole('button', { name: start });
+  await go.click();
+  await expect(go).toHaveCount(0);
 }
 
 /** Makes a game's Review with everything the Coach writes about it, for a journey that isn't about how those arrive. */

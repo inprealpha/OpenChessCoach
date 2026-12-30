@@ -3,7 +3,7 @@
 import type { CoachPort } from '../../packages/backend/src/coach/port.ts';
 import { CoachRouter, PROVIDER_LABELS } from '../../packages/backend/src/coach/router.ts';
 import type { CoachProvider } from '../../packages/shared/src/protocol.ts';
-import { connection, expect, phoneLater, test } from '../fixtures/app.ts';
+import { connection, expect, test } from '../fixtures/app.ts';
 
 const port = (provider: CoachProvider) => ({
   name: provider, provider,
@@ -35,7 +35,6 @@ test.describe('a fresh install', () => {
       const chosen = async () => (await app.rows<{ key: string; value: string }>('settings')).find((r) => r.key === 'coachProvider')?.value;
       expect(await chosen()).toBeUndefined();
       await use.click();
-      await phoneLater(page);
       await expect(page.getByRole('link', { name: /^Play a game/ })).toBeVisible();
       expect(await chosen()).toBe('"claude"');
     });

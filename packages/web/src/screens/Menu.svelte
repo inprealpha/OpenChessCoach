@@ -16,6 +16,7 @@
   import type { GameSummary, NewGames, ResponseBody, SecondChance, SecondChances } from '@chess-coach/shared/protocol';
   import { NEW_PER_DAY } from '@chess-coach/shared/second-chance';
   import LossNotice from '../components/LossNotice.svelte';
+  import PlayOnPhone from '../components/PlayOnPhone.svelte';
   import NewerVersion from '../components/NewerVersion.svelte';
   import ShareUsage from '../components/ShareUsage.svelte';
   import { ApiError, api } from '../lib/api.svelte.ts';
@@ -458,6 +459,7 @@
       <p class="visually-hidden" role="status">{news}</p>
       {#if sampleError}<p class="error" role="alert">{sampleError}</p>{/if}
       <LossNotice />
+      <PlayOnPhone />
       <NewerVersion />
       <ShareUsage />
     </div>

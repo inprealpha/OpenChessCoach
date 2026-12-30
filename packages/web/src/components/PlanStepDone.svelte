@@ -3,7 +3,7 @@
   // own, and two of two who followed a plan only saw on the main menu that they had done the step.
   import { onDestroy } from 'svelte';
   import { keptPlan } from '../lib/plan.svelte.ts';
-  /** In the line of a verdict, where there is more of it: under the reasons it stood below a phone's edge, and told of the next step at the first of five, they would stop there. */
+  /** Practice goes on after it, so it stands in the line of the verdict: under the reasons it was below the edge, unseen. Told of the next step there, they would stop at the first of five. */
   let { beside = false }: { beside?: boolean } = $props();
   onDestroy(() => (keptPlan.justDone = undefined));
   const done = $derived(keptPlan.justDone);

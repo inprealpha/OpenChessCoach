@@ -56,7 +56,7 @@ for (const width of [1280, 390, 320]) {
     else await tryMove(page, legalMoves(await fenOf(page))[0]!);
     await expect.poll(() => app.app.db.prepare('SELECT COUNT(*) AS n FROM chance_tries').get()).toEqual({ n: 1 });
     // Practice has no end of its own, so it says when it has counted for the plan.
-    // It stands beside the verdict: under the reasons it was below a phone's edge.
+    // It stands beside the verdict: under the reasons it was below the edge.
     const saysDone = page.getByText('Plan: step 1 done.');
     const showMe = page.getByRole('button', { name: 'Show me' });
     await expect(saysDone.or(showMe)).toBeVisible();

@@ -540,7 +540,7 @@
             <div bind:this={verdict}>
               <div class="verdict">
                 <p role="status" aria-live="polite" class:lead={finished} class:error={feedback.includes('not the move')}>{feedback} {#if finished && keptPlan.justDone}<PlanStepDone beside />{:else if enough}<strong class="enough">{enoughSaid(narrow.on)}</strong>{/if}</p>
-                {#if enough || keptPlan.justDone}
+                {#if enough || (narrow.on && keptPlan.justDone)}
                   <!-- One link less for once: on a phone there is room for one of the two. -->
                 {:else if ownOne}
                   <a href={chanceLink(ownOne)}>Find one you missed in your own game</a>

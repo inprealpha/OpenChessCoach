@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { Brief } from '@chess-coach/shared/coach/brief';
 import { withMove } from '@chess-coach/shared/coach/types';
-import { containsInternalText, lastingWish } from '../src/coach/parse.ts';
+import { containsInternalText, lastingWish, toRawReply } from '../src/coach/parse.ts';
 import type { BoardTool } from '../src/coach/board-tool.ts';
 import { GamesTool } from '../src/coach/games-tool.ts';
 import { replySchema, SYSTEM_PROMPT, systemPromptFor, THE_APP, userPrompt } from '../src/coach/prompts.ts';
@@ -14,6 +14,16 @@ const WEB = join(import.meta.dirname, '../../web/src');
 
 const engine = { questionsLeft: 3 } as Parameters<typeof systemPromptFor>[0]['engine'];
 const brief = (more: Partial<Brief>): Brief => ({ job: 'why', level: 'casual', sideToMove: 'white', fen: 'f', recentMoves: '', candidates: [], ...more });
+
+it('takes one name as the button and several as a plan that begins with it', () => {
+  const read = (start: unknown) => { const reply = toRawReply({ text: 'x', start }, ''); return [reply.start, reply.plan]; };
+  expect(read(['Safe moves'])).toEqual(['Safe moves', undefined]);
+  expect(read(['Second chances', 'Safe moves'])).toEqual(['Second chances', ['Second chances', 'Safe moves']]);
+  // Pi and OpenCode v2 have no schema to hold them to a list.
+  expect(read('Safe moves')).toEqual(['Safe moves', undefined]);
+  for (const none of [[], null, undefined]) expect(read(none)).toEqual([undefined, undefined]);
+});
+
 const lesson = { opening: 'Italian Game', notes: '' };
 
 const reply = { san: 'Nxa6', uci: 'b8a6', evaluation: '+3.40', grade: 'Best', line: 'exd5 Qxd5', does: 'takes the bishop' } as const;

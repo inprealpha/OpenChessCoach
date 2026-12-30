@@ -325,7 +325,7 @@ describe('in the Review of a game', () => {
     await keep(TAKEN);
     const since = () => workSoFar(context)!.since;
     expect(since()).toBe('Your next game against another person counts.');
-    expect(says(against(queen, lost))).toMatchObject({ uncounted: true, went: 'left something', moves: [{ ply: 5, move: '3. Qg4' }] });
+    expect(says(against(queen, lost))).toMatchObject({ went: 'left something', moves: [{ ply: 5, move: '3. Qg4' }] });
     expect(since()).toBe('Your next game against another person counts. Games against the app aren’t counted, as the app can stop you at a mistake. In your last game against it you left your queen to be taken with 3. Qg4.');
     expect(workSoFar(context)!.day).toBeUndefined();
     // Taken back, it isn't among the game's moves, and "left nothing" would be false.
@@ -337,11 +337,10 @@ describe('in the Review of a game', () => {
     // Taken back for another reason: it let them mate.
     expect(says(against('f2f3 e7e5 e2e4 b8c6', [], { back: [['f2f3 e7e5', 'g2g4']] }))).toMatchObject({ went: 'left nothing to be taken', moves: [] });
     expect(says(against(three, [], { result: '0-1' }))).toMatchObject({ went: 'lost to something else' });
-    // Nothing about time in it, but that it isn't counted is said all the same.
+    // Nothing about time in it, but where they look for their progress it says all the same that it isn't counted.
     await keep('time');
-    const timed = says(against(three, []))!;
-    expect(timed).toMatchObject({ topic: 'time', uncounted: true, moves: [] });
-    expect(timed.went).toBeUndefined();
+    expect(says(against(three, []))).toBeNull();
+    expect(since()).toMatch(/Games against the app aren’t counted, as the app can stop you at a mistake\.$/);
     // With a clock it can say.
     const clocked = (termination: string) => `[TimeControl "300+3"]\n[Termination "${termination}"]\n\n*`;
     expect(says(against(three, [], { result: '0-1', pgn: clocked('Time forfeit') }))!.went).toBe('lost on time');

@@ -2093,10 +2093,10 @@ for (const width of [1280, 390]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/end-${width}.png` });
 
-    // Its Review says the same, and so does How you play.
+    // Its Review says how it went, and How you play also that it isn't counted.
     await page.getByRole('link', { name: 'Review this game' }).click();
     const summary = width === 390 ? await openSummary(page) : page.getByRole('region', { name: 'Game summary' });
-    await expect(summary).toContainText('In this game you left your queen to be taken with 3. Qg4 (you took the move back). Games against the app aren’t counted', { timeout: 60_000 });
+    await expect(summary).toContainText('In this game you left your queen to be taken with 3. Qg4 (you took the move back).', { timeout: 60_000 });
     if (process.env.SHOTS) { await summary.getByText('You are working on this').scrollIntoViewIfNeeded(); await page.screenshot({ path: `${process.env.SHOTS}/review-${width}.png` }); }
     await page.goto(`${app.url}/#/profile`);
     await expect(page.getByText('Your next game against another person counts. Games against the app aren’t counted, as the app can stop you at a mistake. In your last game against it you left your queen to be taken with 3. Qg4 (you took the move back).')).toBeVisible();

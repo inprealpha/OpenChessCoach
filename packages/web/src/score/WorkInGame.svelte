@@ -20,9 +20,9 @@
 <!-- It may come in while the summary is read. -->
 <section aria-live="polite">
   {#if work}
-    {#if work.went || work.uncounted}
+    {#if work.went}
       {@render part('You are working on this')}
-      <WentHow topic={work.topic} {work} uncounted={!!work.uncounted}>
+      <WentHow {work}>
         {#snippet link(ply, move, stop)}{@render to(ply, move, move, stop)}{/snippet}
       </WentHow>
     {:else}

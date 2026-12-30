@@ -50,29 +50,28 @@ export const keptWork = new KeptWork();
 /** What the desktop says of the game in a Review. The Review asks as it opens, so that its summary has it from the start. */
 class OfThisGame<T> {
   private gameId?: number;
-  private saidOf?: unknown;
+  private saidOf?: PlayTopic;
   now = $state.raw<T | null>(null);
 
-  /** `about`: what it is said of beside the game; undefined while nobody knows. */
-  constructor(private readonly ask: (gameId: number) => Promise<T | null>, private readonly about: () => unknown = () => undefined) {}
+  /** `work`: what they work on, where it is said of that too. */
+  constructor(private readonly ask: (gameId: number) => Promise<T | null>, private readonly work: () => PlayTopic | undefined = () => undefined) {}
 
   /** On a first evening the desktop is still at the Player's games when the Review opens. Once it says something, that stays until it is said of something else. */
   follow(of: () => number): void {
     $effect(() => {
       const gameId = of();
       void api.playerPicture;
-      const about = this.about();
-      if (gameId !== this.gameId) [this.gameId, this.now] = [gameId, null];
-      const before = this.saidOf;
-      const saidOf = about === undefined ? before : about;
-      this.saidOf = saidOf;
-      const other = before !== undefined && before !== saidOf;
-      if (gameId && api.state === 'online' && (other || !this.now)) void this.ask(gameId).then((said) => { if (gameId === this.gameId && saidOf === this.saidOf) this.now = other ? said : (this.now ?? said); }, () => undefined);
+      const work = this.work();
+      const other = work !== this.saidOf;
+      if (gameId !== this.gameId) this.now = null;
+      [this.gameId, this.saidOf] = [gameId, work];
+      // What stands there stays until the answer is here: the button they agreed with is in it, and has the focus.
+      if (gameId && api.state === 'online' && (other || !this.now)) void this.ask(gameId).then((said) => { if (gameId === this.gameId && work === this.saidOf && (other || said)) this.now = said; }, () => undefined);
     });
   }
 }
 
 /** What it has in common with the Player's others. */
-export const workInGame = new OfThisGame((gameId) => api.request('play.workIn', { gameId }), () => (keptWork.now === undefined ? undefined : (keptWork.now?.topic ?? null)));
+export const workInGame = new OfThisGame((gameId) => api.request('play.workIn', { gameId }), () => keptWork.shown?.topic);
 /** Whether it was as good as won and got away. */
 export const letGoHere = new OfThisGame(async (gameId) => (await api.request('play.letGo', { gameId })).games[0] ?? null);

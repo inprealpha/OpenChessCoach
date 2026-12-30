@@ -93,20 +93,13 @@ export class Starts {
   }
 
   /**
-   * A plan's steps as the Coach named them, but with the habit that another builds on before it, as that Lesson's first page says.
+   * A plan's steps as the Coach named them, but its Lessons on a habit are the next ones in course order: each builds on the one before.
    * Only the habits: they are for everybody. What else a Lesson builds on may be far below somebody who never took one.
    */
   plan(names: readonly string[]): PlanStep[] {
-    const steps: string[] = [];
-    for (let left = [...names]; left.length;) {
-      const name = left.shift()!;
-      const before = habits.find((l) => lessonName(l) === name)?.priorKnowledge.flatMap((id) => habits.filter((l) => l.id === id).map(lessonName))
-        .find((l) => this.known.has(l) && !steps.includes(l));
-      // It takes that one's place, or the two change places where it comes later anyway. It may build on one itself.
-      if (before) left = [before, ...left.map((l) => (l === before ? name : l))];
-      else steps.push(name);
-    }
-    return steps.flatMap((name) => this.step(name) ?? []);
+    const next = habits.map(lessonName).filter((l) => this.known.has(l));
+    const all = new Set(next);
+    return names.flatMap((name) => this.step(all.has(name) ? next.shift() ?? name : name) ?? []);
   }
 
   /** What stands under the answer: what starts it, and the piece of work the Player can say yes to. */

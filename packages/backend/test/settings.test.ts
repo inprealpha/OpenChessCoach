@@ -66,15 +66,16 @@ describe('Coach quality', () => {
     expect(chooseStartupCoach(again)).toBe('claude');
   });
 
-  it('uses Opus on Best, the default, Sonnet on Balanced and Haiku on Thrifty', async () => {
+  it('uses Opus on Best, the default, Sonnet on Balanced, and on Thrifty Haiku, but Sonnet for what the Player asks', async () => {
     const c = await client(await instance({ seed: 'empty' }));
     const best = await c.request('settings.get', {});
     expect(best).toMatchObject({ coachProvider: 'claude', quality: 'best' });
-    expect(modelFor(best)).toBe('opus');
-    expect(modelFor(await c.request('settings.update', { quality: 'balanced' }))).toBe('sonnet');
-    expect(modelFor(await c.request('settings.update', { quality: 'thrifty' }))).toBe('haiku');
+    const models = (settings: Settings) => (['review-moment', 'lesson-turn', 'why', 'about-player'] as const).map((job) => modelFor(settings, job));
+    expect(models(best)).toEqual(['opus', 'opus', 'opus', 'opus']);
+    expect(models(await c.request('settings.update', { quality: 'balanced' }))).toEqual(['sonnet', 'sonnet', 'sonnet', 'sonnet']);
+    expect(models(await c.request('settings.update', { quality: 'thrifty' }))).toEqual(['haiku', 'haiku', 'sonnet', 'sonnet']);
     // Every other Coach runs on its own default model, whatever Claude's quality is.
-    for (const coachProvider of ['codex', 'pi', 'opencode'] as const) expect(modelFor(await c.request('settings.update', { coachProvider }))).toBe('default');
+    for (const coachProvider of ['codex', 'pi', 'opencode'] as const) expect(models(await c.request('settings.update', { coachProvider }))).toEqual(['default', 'default', 'default', 'default']);
   });
 
   it('says to every device when the chosen Coach leaves a Lesson at its note: Haiku, and every model nobody measured', async () => {

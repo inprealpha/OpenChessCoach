@@ -1160,7 +1160,7 @@
     .full .change { margin-left: auto; font-size: var(--type-14); white-space: nowrap; font-weight: var(--weight-strong); }
     .full .mast .done { margin-left: auto; }
     .full .mast .change + .done { margin-left: 0; }
-    .mast .done { padding: 0 9px; font-weight: var(--weight-bold); }
+    .mast .done { min-width: 44px; }
     .full .detail { container: reading / size; border-top: 1px solid var(--text); padding-top: 8px; mask-image: linear-gradient(black calc(100% - 8px), transparent); }
     .full .detail > :last-child { margin-bottom: 12px; }
     .full .actions { border-top: 1px solid var(--line); }

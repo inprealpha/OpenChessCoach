@@ -157,7 +157,7 @@ test.describe('on a phone', { tag: '@browsers' }, () => {
     expect(seen).toEqual(['', 'Find one you missed in your own game']);
   });
 
-  test('the box about your play stays under the finger while the desktop finds what to work on', async ({ paired: page, app }) => {
+  for (const doing of ['typing', 'choosing a topic']) test(`the box about your play stays under the finger of a Player who is ${doing} while the desktop finds what to work on`, async ({ paired: page, app }) => {
     await playedGames(app);
     await page.goto(app.url);
     await expect.poll(async () => (await app.rows('game_turns')).length, { timeout: 60_000 }).toBeGreaterThan(40);
@@ -181,9 +181,14 @@ test.describe('on a phone', { tag: '@browsers' }, () => {
     await page.goto(`${app.url}/#/profile`);
     await page.reload();
     const box = page.getByRole('region', { name: 'How you play' }).getByRole('textbox', { name: 'Your question' });
-    await box.fill('Why do I');
+    if (doing === 'typing') await box.fill('Why do I');
+    else {
+      // Low enough that the page can be scrolled before there is anything to work on.
+      await page.setViewportSize({ width: 390, height: 450 });
+      await page.getByRole('button', { name: 'Forks' }).evaluate((e) => { e.scrollIntoView({ block: 'start' }); });
+    }
     await page.waitForTimeout(500);
-    const seen = await everyFrame(page, () => Math.round(document.activeElement!.getBoundingClientRect().top), async () => {
+    const seen = await everyFrame(page, () => Math.round(document.querySelector('.coach input')!.getBoundingClientRect().top), async () => {
       (app as unknown as { tell(): void }).tell();
       await expect(page.getByRole('heading', { name: 'What to work on' })).toBeAttached();
       await page.waitForTimeout(300);

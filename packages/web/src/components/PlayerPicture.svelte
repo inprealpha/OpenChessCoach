@@ -69,13 +69,15 @@
     if (picture || failed || api.state === 'offline') contentShown();
   });
 
-  // What to work on may come in above the box while the Player types in it or reads an answer. Safari before 27 doesn't hold the
-  // place then, so the page moves along with it.
+  // What to work on may come in above the box while the Player types in it, reads an answer or has scrolled to the topics. Safari
+  // before 27 doesn't hold the place then, so the page moves along with it.
   $effect.pre(() => {
     void [picture, agreed];
     const box = section?.querySelector('.coach');
-    if (!box || !(untrack(() => coach.entries.length) || box.contains(document.activeElement))) return;
+    if (!box) return;
     const { top } = box.getBoundingClientRect();
+    const scrolledTo = scrollY > 0 && top < innerHeight / 2;
+    if (!scrolledTo && !box.contains(document.activeElement) && !untrack(() => coach.entries.length)) return;
     void tick().then(() => {
       if (!box.isConnected) return;
       const to = scrollY + box.getBoundingClientRect().top - top;

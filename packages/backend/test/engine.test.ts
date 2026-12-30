@@ -97,7 +97,7 @@ describe('the desktop’s Engine', () => {
     const queue: { fen: string; waiting: Waiting; done: () => void }[] = [];
     const engine = {
       lanes: 2,
-      analyse: (fen: string, { waiting }: AnalyseOptions) => new Promise<Analysis>((resolve) => queue.push({ fen, waiting: waiting!, done: () => resolve({ fen, depth: 16, lines: [{ multipv: 1, score: { cp: 0 }, depth: 16, pv: [legalMoves(fen)[0]!] }] }) })),
+      analyse: (fen: string, { waiting }: AnalyseOptions) => new Promise<Analysis>((resolve) => queue.push({ fen, waiting: waiting!, done: () => resolve({ fen, depth: 16, lines: [{ score: { cp: 0 }, depth: 16, pv: [legalMoves(fen)[0]!] }] }) })),
       hurry: (fen: string, _multiPv: number, waiting: Waiting) => queue.filter((job) => job.fen === fen).forEach((job) => (job.waiting = waiting)),
     } as unknown as Engine;
     const service = new EngineService(async () => engine, { depth: 16, multiPv: 5 });

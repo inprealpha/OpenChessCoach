@@ -1136,6 +1136,16 @@ describe('Engine Games', () => {
     expect(await c.request('games.saveEngineGame', { game: record('client-b') })).toMatchObject({ duplicate: false });
   });
 
+  it('knows a game sent twice by a Player who reads the opponent in chess.com’s numbers', async () => {
+    const app = await instance({ seed: 'empty' });
+    const c = await client(app);
+    app.app.db.prepare("UPDATE profile SET rating_site = 'chesscom', rating_username = 'sam' WHERE id = 1").run();
+    const game = { ...record('client-a'), strength: 800 };
+    expect(await c.request('games.saveEngineGame', { game })).toMatchObject({ duplicate: false, game: { opponent: 'Engine (about 550)' } });
+    expect(await c.request('games.saveEngineGame', { game })).toMatchObject({ duplicate: true, game: { opponent: 'Engine (about 550)' } });
+    await expect(c.request('games.saveEngineGame', { game: { ...game, strength: 1000 } })).rejects.toMatchObject({ code: 'game-conflict' });
+  });
+
   it('refuses an illegal move list', async () => {
     const app = await instance({ seed: 'empty' });
     const c = await client(app);

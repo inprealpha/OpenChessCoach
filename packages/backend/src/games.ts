@@ -460,7 +460,9 @@ export function saveEngineGame(db: Db, clock: Clock, record: EngineGameRecord): 
   const existing = findBySource(db, 'engine', record.clientId);
   if (existing) {
     const row = gameRow(db, existing.id);
-    if (row.start_fen !== start || row.moves !== played.map((m) => m.uci).join(' ') || existing.opponent !== engine ||
+    // As it was saved: the Player may read another number for the same opponent.
+    const saved = toSummary(row, 'lichess');
+    if (row.start_fen !== start || row.moves !== played.map((m) => m.uci).join(' ') || saved.opponent !== engine ||
         existing.playerSide !== record.playerSide || existing.result !== record.result ||
         pgnHeaders(row.pgn).Termination !== record.termination) {
       throw new AppError('game-conflict', 'Another game was saved with this id. Keep this one separately.');

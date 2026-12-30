@@ -51,6 +51,8 @@
     if (!who.username || reading !== null) return;
     stop();
     const mine = run;
+    // What comes of it stands under the name, where Safari's keyboard and address were.
+    if (touch()) input?.blur();
     reading = 0;
     try {
       const somebody = await api.request('play.somebody', who, undefined, (done) => { if (mine === run) reading = done; });
@@ -72,10 +74,12 @@
 
   const said = $derived(reading !== null ? (reading ? `Reading their games… ${reading} so far.` : 'Reading their games…') : api.state === 'offline' ? 'This needs your desktop.' : failed);
 
+  const touch = () => matchMedia('(pointer: coarse)').matches;
   function leave(): void {
     found = null;
     open = true;
-    requestAnimationFrame(() => input?.focus());
+    // On a phone the keyboard would come unasked, and Safari's address over the name.
+    requestAnimationFrame(() => (touch() ? row?.closest('details')?.querySelector('summary') : input)?.focus({ preventScroll: true }));
   }
 
   const theirs = $derived(SIDE_NAMES[otherSide(side)]);

@@ -222,6 +222,12 @@ test.describe('on a phone', { tag: '@browsers' }, () => {
     await expect(says).toHaveText(/chess\.com/);
     expect((await boxOf(says)).y + (await boxOf(says)).height).toBeLessThanOrEqual((await boxOf(start)).y);
     expect(Math.abs((await boxOf(sam)).y - before)).toBeLessThanOrEqual(20);
+    // Nor does a phone's keyboard stay over it, once a typed name is looked up.
+    const name = page.getByRole('textbox', { name: 'Their username' });
+    await page.getByText('First moves like somebody you know').click();
+    await name.fill('nobody');
+    await name.press('Enter');
+    await expect(name).not.toBeFocused();
   });
 
   test('the next position comes on the board that is there, and its buttons stay under the finger', async ({ paired: page, app }) => {

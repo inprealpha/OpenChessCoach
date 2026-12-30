@@ -54,7 +54,7 @@
     <button type="button" class="link" onclick={onclose}>{here ? 'Back' : 'Close'}<span class="visually-hidden">{here ? ' to the Review' : ' the board'}</span></button>
   </header>
   <Board fen={line.fen} orientation={shown.side} lastMove={line.lastMove} arrows={coachArrows(board.arrows, undefined, 'aims')} gradeMark={mark} movable={board.busy || missed ? 'none' : board.looking ? shown.side : 'both'} refusal={missed ? 'Press “Try again” first.' : 'One moment…'} onmove={(uci) => board.play(uci)} />
-  <p class="says" role="status">{caption}</p>
+  <p class="says" class:asked={board.asked} role="status">{caption}</p>
   <div class="steps">
     {#if board.looking}
       {#if missed}<button type="button" disabled={board.busy} onclick={tryAgain}>Try again</button>{/if}
@@ -75,7 +75,8 @@
   header :is(a, button) { padding: 0; border: 0; background: none; display: inline-flex; align-items: center; min-height: var(--tap); font-size: var(--type-14); font-weight: var(--weight-strong); color: var(--accent); text-decoration: none; }
   header :is(a, button):hover { text-decoration: underline; }
   /* What comes of a move mostly takes two lines: the buttons under it stay where they are. */
-  .says { min-height: 2lh; margin: 4px 0 8px; font-size: var(--type-15); line-height: 1.4; }
+  .says.asked { min-height: 2lh; }
+  .says { margin: 4px 0 8px; font-size: var(--type-15); line-height: 1.4; }
   /* As in a Review on a phone. What an arrow stands for is said, and a line of its own would come and go above the buttons. */
   @media (max-width: 820px) {
     .talk-board :global(.legend) { position: absolute; clip-path: inset(50%); }

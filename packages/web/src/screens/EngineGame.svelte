@@ -1442,6 +1442,8 @@
   @media (max-width: 820px), (max-height: 500px) {
     .engine-game.preparing { padding-bottom: 0; }
     .setup button { position: sticky; bottom: 8px; margin-bottom: 8px; z-index: 2; box-shadow: 0 0 0 8px var(--bg); }
+    /* Over the keyboard it would cover what is typed. */
+    :global(html.typing) .setup button { position: static; }
   }
   /* A phone on its side: the diagram starts level with the choices and shows whole. */
   @media (min-width: 821px) and (max-height: 500px) {

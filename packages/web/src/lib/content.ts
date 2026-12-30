@@ -46,5 +46,5 @@ export async function loadLesson(id: string): Promise<LessonData | undefined> {
 /** The opening Puzzles and the Theme and endgame Puzzles together. */
 export async function loadPuzzles(): Promise<PuzzleFile> {
   const [a, b] = await Promise.all([content<PuzzleFile>(openingUrl), content<PuzzleFile>(themeUrl)]);
-  return { source: a.source, licence: a.licence, puzzles: [...a.puzzles, ...b.puzzles] };
+  return { source: a.source, puzzles: [...a.puzzles, ...b.puzzles] };
 }

@@ -23,6 +23,7 @@ Only what none of these can hold goes in this file. Don't write decision records
 - **Lesson text is written fresh.** The owner's private chess books decide topics only. A new or changed Lesson is compared with them before it merges, and the PR says who did it.
 - **The Coach's prompts are short and in plain words.** Add an instruction only when real answers are worse without it. Tests that call a real model use the latest Haiku. The fake Coach can't show how a real one writes, so check a Coach change with `.claude/skills/real-coach-check/`.
 - **Screens** follow `docs/design/interface-guidelines.md`.
+- **Only the owner adds a licence or notice.** Keep only those that somebody's licence requires for what we ship or publish: an idea, a language, CC0 data or a package npm installs with its own licence needs none. When a new one is required, tell the owner which and why.
 - **Never print or pass on a pairing code.** Settings shows it, so crop it out of screenshots.
 - **What was tried before.** Before you bring back something that is gone, search the history for it: `git log -S'<word>'`. The decision records up to December 2026, with what was measured and turned down, are there too: `git show b702ad17:docs/adr/`.
 

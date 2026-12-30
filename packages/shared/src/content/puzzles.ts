@@ -24,7 +24,6 @@ export interface PuzzleData {
 
 export interface PuzzleFile {
   source: string;
-  licence: string;
   puzzles: PuzzleData[];
 }
 

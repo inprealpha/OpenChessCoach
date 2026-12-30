@@ -212,7 +212,6 @@ engine.dispose();
 
 const out: PuzzleFile = {
   source: 'Lichess puzzle database (https://database.lichess.org/#puzzles)',
-  licence: 'CC0 1.0',
   puzzles: chosen.map(withIdea).sort((a, b) => a.lessonId.localeCompare(b.lessonId) || a.rating - b.rating),
 };
 const problems = validatePuzzles(out, Object.fromEntries(lessons.map((l) => [l.id, { tags: l.puzzleTags, themes: l.puzzleThemes }])));

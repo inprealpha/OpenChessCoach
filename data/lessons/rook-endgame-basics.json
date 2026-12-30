@@ -25,8 +25,6 @@
    "credit": {
     "source": "Lichess puzzle database, puzzle FLpoL",
     "url": "https://lichess.org/training/FLpoL",
-    "licence": "CC0 1.0",
-    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
     "authors": "Lichess; the position is from a game played there"
    },
    "mainLine": [
@@ -123,8 +121,6 @@
    "credit": {
     "source": "Lichess puzzle database, puzzle hc9LK",
     "url": "https://lichess.org/training/hc9LK",
-    "licence": "CC0 1.0",
-    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
     "authors": "Lichess; the position is from a game played there"
    },
    "mainLine": [
@@ -287,8 +283,6 @@
    "credit": {
     "source": "Lichess puzzle database, puzzle 1B76x",
     "url": "https://lichess.org/training/1B76x",
-    "licence": "CC0 1.0",
-    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
     "authors": "Lichess; the position is from a game played there"
    },
    "mainLine": [

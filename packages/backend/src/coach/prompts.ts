@@ -1,7 +1,7 @@
 // The Coach's instructions, in words a person can read once and follow. Changing this file touches
 // the Coach, so the PR needs the real-Coach check.
-import { otherSide, SIDE_NAMES } from '@chess-coach/shared/chess';
-import { isOpponents, type Brief } from '@chess-coach/shared/coach/brief';
+import { otherSide, SIDE_NAMES, turnOf } from '@chess-coach/shared/chess';
+import type { Brief } from '@chess-coach/shared/coach/brief';
 import { isSoundGrade } from '@chess-coach/shared/grader';
 import { OPPONENT_RATINGS } from '@chess-coach/shared/opponent';
 import { FROM_HERE, THIS_AGAIN, withMove } from '@chess-coach/shared/coach/types';
@@ -109,15 +109,14 @@ ${WHY_BAD}`,
 
   try: `The Player has just tried a move that fails, and may try again.
 ${WHY_BAD}`,
+
+  'review-move': `The Player looks at a move of a finished game, theirs or their opponent's. The better move is on the screen too.
+${oneReason('bad for whoever played it: what it lets the other side do, or what they could have had instead.')} Call the other side "your opponent".`,
 };
 
 /** A try that works. */
 const FOUND_IT = `The Player has just found a move that works.
 ${oneReason("good: what it does, wins or prevents. Don't compare it with the engine's best move.")}`;
-
-/** The opponent's, in a Review. */
-const THEIR_MISTAKE = `The Player looks at a move their opponent played in a finished game.
-${oneReason('bad for the opponent: what it lets the Player do, or what the opponent could have had instead.')} Call the other side "your opponent".`;
 
 /** After the Lesson's own move. */
 const ANSWER_FIRST = `The Player typed "question" with the move. Answer that first, in one short sentence more.`;
@@ -273,9 +272,8 @@ function linesOf({ job, fen, playerSide, rating, move, replies = [], candidates,
   const best = candidates.filter((c) => !c.asked || isSoundGrade(c.grade));
   const line = (c: { san: string; line: string }) => `${c.san} ${c.line}`.trim();
   // The screen draws the best answer to a move that fails. Told of others, the Coach sometimes explained one of those.
-  const drawn = job === 'try' && !isSoundGrade(move!.grade);
-  const theirs = isOpponents({ fen, playerSide });
-  const [mover, whose] = theirs ? ["the opponent", "The opponent's"] : ['the Player', "The Player's"];
+  const drawn = job !== 'live-coaching' && !isSoundGrade(move!.grade);
+  const [mover, whose] = turnOf(fen) !== playerSide ? ["the opponent", "The opponent's"] : ['the Player', "The Player's"];
   const after = (drawn ? replies.slice(0, 1) : replies).map(line).join('; or ') || 'none, the game is over';
   return `Brief:
 Position (FEN): ${fen}
@@ -294,8 +292,8 @@ const inPlainWords = (evaluation: string): string => evaluation.replace(/^(-?)M(
 /** Whether the brief has the better moves (`CoachService.brief`). */
 const toldTheMove = (candidates: Brief['candidates']): boolean => candidates.some((c) => !c.asked);
 
-function taskInPlay({ job, fen, playerSide, move, question, candidates }: Brief): string {
-  if (isOpponents({ fen, playerSide })) return THEIR_MISTAKE;
+function taskInPlay({ job, move, question, candidates }: Brief): string {
+  if (job === 'review-move') return JOBS[job];
   const sound = job === 'try' && isSoundGrade(move!.grade);
   if (!question) return sound ? FOUND_IT : job === 'try' ? JOBS.try : JOBS['live-coaching'];
   return sound

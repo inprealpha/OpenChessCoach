@@ -117,8 +117,8 @@ async function askOf(app: AppContext, req: CoachRequest, asked: OwnGame | undefi
   const game = typeof req.gameId === 'number' ? findGame(app.db, req.gameId) : undefined;
   if (game && (game.source === 'sample' || !ownersGame(getProfile(app.db), game))) ask.ownGame = false;
   else if (req.job === 'why' && ask.move && ask.playerSide === turnOf(ask.fen) && !ask.othersMoves && !ask.lessonFocus) ask.player = aboutMove(app, ask);
-  // Read beside a move that is no key moment, or in a second chance of this game.
-  const said = req.job === 'why' && game && !ask.shown && ask.move ? app.coach.saidOfTry(ask, ask.move.uci) : undefined;
+  // Read beside a move that is no key moment.
+  const said = req.job === 'why' && game && !ask.shown && ask.move ? app.coach.saidOf({ ...ask, job: 'review-move' }, ask.move.uci) : undefined;
   if (said) ask.shown = said;
   // Only for what somebody typed: with nothing to ask of it, it would only distract from the move.
   if (req.job === 'why' && req.question?.trim() && ask.ownGame !== false && !ask.lessonFocus) {
@@ -175,7 +175,7 @@ export const coachHandlers: HandlerMap<'coach.ask' | 'coach.prepare' | 'coach.ca
       // The desktop's Engine sees no Blunder: then there is nothing for the Coach to explain.
       if (req.job === 'live-coaching' && !(ask.move && isBadGrade(ask.move.grade))) throw new AppError('bad-request', 'The move is not a Blunder.');
       if (req.job === 'about-player' && !ask.question?.trim()) throw new AppError('bad-request', 'There is no question.');
-      if (req.job === 'try' && !ask.move) throw new AppError('bad-request', 'There is no move to explain.');
+      if (saidInPlay(req.job) && !ask.move) throw new AppError('bad-request', 'There is no move to explain.');
       signal.throwIfAborted();
       app.coach.assertProvider(provider);
       const said = req.job === 'about-player' ? app.coach.saidIn(req.threadId) : [];

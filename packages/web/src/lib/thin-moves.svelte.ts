@@ -1,6 +1,8 @@
 // The Coach's sentence on a mistake in a Review that is no key moment, the Player's or the opponent's, where the app has
 // no reason of its own to show. There the app missed the point in 12 to 16 of 18 and in 8 of 10, the Coach in 2 and in 3.
 // Where the app has one, that stands: the Coach takes five seconds and still missed 10 to 14 of 46 of the Player's, the app 18 to 21.
+// The better move stands on the screen here, so unlike in a second chance the Coach may name it. Told to keep it back, it said
+// "you miss a chance to use a pin". Without its sentence at an Inaccuracy, 23 of 25 leave the Player with no reason at all.
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import type { Review } from '@chess-coach/shared/protocol';
 import type { Side } from '@chess-coach/shared/chess';
@@ -28,7 +30,7 @@ class ThinMoves {
     this.found.delete(key);
     const timer = setTimeout(async () => {
       this.asked.add(key);
-      const said = await askInPlay({ job: 'try', fen: move.fenBefore, recentMoves: [], playerSide, moveUci: move.uci }).inTime();
+      const said = await askInPlay({ job: 'review-move', fen: move.fenBefore, recentMoves: [], playerSide, moveUci: move.uci }).inTime();
       this.asked.delete(key);
       this.found.set(key, said ?? '');
     }, STAYS_MS);

@@ -24,7 +24,8 @@ const blunder = brief({
 });
 
 const tried = brief({ ...blunder, job: 'try' });
-const theirs = brief({ ...tried, playerSide: 'black' });
+const reviewed = brief({ ...blunder, job: 'review-move' });
+const theirs = brief({ ...reviewed, playerSide: 'black' });
 const found = brief({ ...tried, move: { ...tried.move!, san: 'exd5', uci: 'e4d5', grade: 'Good' } });
 
 /** Something typed about their play or in a Review also comes with their games, a board and the list of what to start. */
@@ -40,6 +41,7 @@ const CALLS: Record<string, { brief: Brief; looked?: string; people?: boolean; t
   'a Blunder in a game': { brief: blunder },
   'a try that fails': { brief: tried },
   'a try that works': { brief: found },
+  'a mistake in a Review': { brief: reviewed },
   'a mistake of the opponent’s': { brief: theirs },
   'a try that fails, with something typed': { brief: brief({ ...tried, question: 'is it safe there?' }) },
   'a sound move that isn’t the Lesson’s, with something typed': { brief: brief({ ...found, question: 'is it safe there?' }) },
@@ -114,10 +116,12 @@ describe('the Coach’s instructions', () => {
     for (const b of [tried, found]) expect(replySchema(b)).toMatchObject({ required: ['text'] });
   });
 
-  it('say of the opponent’s mistake that it was the opponent’s, and what they could have had', () => {
+  it('say in a Review whose move it was, and what they could have had', () => {
+    expect(userPrompt(reviewed)).toContain("The Player's move: Ba6 (Blunder)");
     const said = userPrompt(theirs);
-    for (const line of ["The opponent's move: Ba6 (Blunder)", 'in pawns for the opponent: exd5', 'what it lets the Player do']) expect(said).toContain(line);
-    expect(said).not.toMatch(/The Player's move|may try again|Never name/);
+    for (const line of ["The opponent's move: Ba6 (Blunder)", 'in pawns for the opponent: exd5']) expect(said).toContain(line);
+    expect(said).not.toContain("The Player's move");
+    for (const b of [reviewed, theirs]) expect(userPrompt(b)).not.toMatch(/may try again|Never name/);
   });
 
   it('tell after a try that fails only the answer the screen draws', () => {

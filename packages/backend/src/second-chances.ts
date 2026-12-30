@@ -584,7 +584,7 @@ export async function answerChance(app: AppContext, req: RequestMap['chances.ans
   const { answer, logged } = answerTo(mistake, tried, known.filter((t) => t.at <= when), when, why, from && explained(db, from.game_id, from.ply).explained);
   // As the Engine names it, so the same move is the same try (castling has two spellings).
   const played = tried?.move.uci ?? null;
-  const said = (uci: string | null | undefined) => (uci ? app.coach.saidOfTry({ fen: mistake.fenBefore, playerSide: mistake.side }, uci) : undefined);
+  const said = (uci: string | null | undefined) => (uci ? app.coach.saidOf({ job: 'try', fen: mistake.fenBefore, playerSide: mistake.side }, uci) : undefined);
   const ofTry = said(played);
   if (ofTry) answer.said = ofTry;
   const { solution } = answer;

@@ -208,7 +208,7 @@ for (const width of [1280, 390]) {
     let answer = () => {};
     let moment = () => {};
     app.coach.ask = async (call, onText) => {
-      if (call.job !== 'try') {
+      if (call.job !== 'review-move') {
         if (call.job === 'review-moment') await new Promise<void>((done) => (moment = done));
         return ask(call, onText);
       }
@@ -259,3 +259,27 @@ for (const width of [1280, 390]) {
     expect(JSON.parse(calls.findLast((c) => c.job === 'why')!.brief)).toMatchObject({ shown: 'Your knight looks at nothing from the edge.' });
   });
 }
+
+test('beside the Coach’s words on a move, the app says nothing of the better one, and says it when none come', async ({ paired: page, app }) => {
+  const client = await CoachClient.connect(app.url, app.token);
+  // 3. Nxe5 takes a pawn that nothing guards.
+  const { game } = await client.request('games.importPgn', { playerSide: 'white', pgn: '[White "Ann"]\n[Black "Ben"]\n[Result "1-0"]\n\n1. Nc3 d5 2. Nf3 e5 3. e4 d4 4. Ne2 Nc6 5. Ng3 Qg5 6. h3 Qxg3 1-0' });
+  await client.request('review.start', { gameId: game.id });
+  client.close();
+  const ask = app.coach.ask.bind(app.coach);
+  let text = '';
+  app.coach.ask = async (call, onText) => (call.job === 'review-move' ? { text, arrows: [], highlights: [] } : ask(call, onText));
+  await page.goto(`${app.url}/#/review/${game.id}?ply=5`);
+  await reviewMade(page);
+  await settled(page);
+  const works = 'Nxe5 takes Black’s pawn on e5.';
+  await expect(comparison(page)).toContainText(works);
+  // Opened again, it is asked again.
+  text = 'You missed a free pawn on e5.';
+  const move = (name: RegExp) => page.getByRole('region', { name: 'Game moves' }).getByRole('button', { name });
+  await move(/^2\. Nf3/).click();
+  await expect(comparison(page)).toContainText('2. Nf3');
+  await move(/^3\. e4/).click();
+  await expect(comparison(page)).toContainText(text);
+  await expect(comparison(page)).not.toContainText(works);
+});

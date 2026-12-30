@@ -1209,10 +1209,10 @@
           </div>
         </fieldset>
         {#if toWin && gotAway && !askWho}
-          <!-- One game, not a list to choose from: the next comes after it. Not "in 12 of 100 games you were winning and didn’t win": those lost on time aren’t here, and How you play counts them. -->
+          <!-- One game, not a list to choose from: the next comes after it. Not "you were winning and didn’t win": those lost on time, or won for one unseen move only, aren’t here. The Coach and How you play count them, and one Player met both numbers. -->
           <a class="got-away" href={winItLink(toWin)}>
             <span><strong>Win a game that got away</strong>
-              <span class="muted">There {gotAway.all === 1 ? 'is' : 'are'} {gotAway.all} in your last {gotAway.of} games.{gotAway.won ? ` You have won ${gotAway.won} of them since.` : ''}</span></span>
+              <span class="muted">In {gotAway.all} of your last {gotAway.of} games your moves gave away a clear lead.{gotAway.won ? ` You have won ${gotAway.won} of them since.` : ''}</span></span>
             <Icon name="right" size={19} />
           </a>
         {/if}

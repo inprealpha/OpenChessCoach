@@ -1,7 +1,6 @@
-// Feature map: how many players at the Player's level go wrong, next to a mistake in a Review or a second chance.
+// Feature map: how many players at the Player's level go wrong, next to a mistake in a Review. Not in Second chances: eight of eight readers would have taken it out there.
 import type { AppFixture } from '../fixtures/app.ts';
-import { board, connection, expect, fenOf, finishedReview, reviewMade, test } from '../fixtures/app.ts';
-import { answerTo, tryMove } from '../fixtures/second-chances.ts';
+import { connection, expect, finishedReview, reviewMade, test } from '../fixtures/app.ts';
 
 /** Verify mode has no Maia-3: here, its estimate is that eight in ten make the game's own two mistakes and the
  * others the best move. Estimates that high run a little over real players, so the app says seven. */
@@ -46,25 +45,5 @@ for (const width of [1280, 390]) {
     await reviewMade(page);
     await expect(page.getByText('at your level')).toHaveCount(0);
     expect((await app.rows('coach_calls')).length).toBe(calls);
-  });
-
-  test(`at ${width}px, a second chance says it only once the position is over`, async ({ page, app }) => {
-    await page.setViewportSize({ width, height });
-    await mostGoWrong(app);
-    await page.goto(`${app.url}/#pair=${app.code}`);
-    await expect.poll(async () => (await app.rows('game_scans')).length, { timeout: 30_000 }).toBe(1);
-    await page.goto(`${app.url}/#/second-chances`);
-    await expect(board(page)).toHaveAccessibleName('Second chance board');
-    const mistake = await answerTo(app, await fenOf(page));
-    await tryMove(page, mistake.uci);
-    await expect(page.getByText('You played this in the game too.')).toBeInViewport();
-    await expect(page.getByText('at your level')).toHaveCount(0);
-    await page.getByRole('button', { name: 'Show me' }).click();
-    const said = page.getByText(SAID);
-    await expect(said).toBeVisible();
-    await said.scrollIntoViewIfNeeded();
-    await expect(said).toBeInViewport({ ratio: 1 });
-    await expect(said).toContainText('go wrong here too, as estimated from Lichess games.');
-    expect(await app.rows('coach_calls')).toEqual([]);
   });
 }

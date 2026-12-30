@@ -582,7 +582,7 @@ function overviewAsk(id: string, playerSide: 'white' | 'black' = 'white', game: 
     recentMoves: g.moves.map((m) => m.san),
     playerSide,
     candidates: [],
-    game: game ?? gameFacts({ opening: g.opening, result: '1-0', playerSide }, g.moves, pickKeyMoments(g.moves, playerSide)),
+    game: game ?? gameFacts({ opening: g.opening, result: '1-0', playerSide }, g.moves, pickKeyMoments(g.moves, playerSide), 1450),
   };
 }
 
@@ -602,7 +602,7 @@ describe('a Review overview’s brief', () => {
       moves: [
         { move: '9… d5', by: 'black', grade: 'Best', player: 'level, then level', only: true },
         { move: '11. Bxf7+', by: 'white', grade: 'Mistake', player: 'level, then worse' },
-        { move: '12. Bg5', by: 'white', grade: 'Mistake', player: 'worse, then losing' },
+        { move: '12. Bg5', by: 'white', grade: 'Mistake', player: 'worse, then losing', decided: true },
       ],
     });
     // The whole game, not one position: no candidates, no move, no Winning Chances of the final position.

@@ -1,15 +1,26 @@
 <!-- An opponent that begins as somebody the Player knows does: whose games to read, and what they show. -->
+<script lang="ts" module>
+  export interface Winner { site: RatingSite; username: string; side: Side }
+
+  const WIN = { white: '1-0', black: '0-1' };
+  /** The last two on Lichess or chess.com to beat the Player, whose side it says. */
+  export function lastWinners(games: readonly GameSummary[]): Winner[] {
+    const beaten = games.flatMap((g) => ((g.source === 'lichess' || g.source === 'chesscom') && g.result === WIN[otherSide(g.playerSide)] ? [{ site: g.source, username: g.opponent, side: g.playerSide }] : []));
+    return beaten.filter((w, i) => beaten.findIndex((o) => o.username === w.username) === i).slice(0, 2);
+  }
+</script>
+
 <script lang="ts">
   import { otherSide, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
   import type { Somebody } from '@chess-coach/shared/own-openings';
-  import type { RatingSite } from '@chess-coach/shared/protocol';
+  import type { GameSummary, RatingSite } from '@chess-coach/shared/protocol';
   import { api, ApiError } from '../lib/api.svelte.ts';
   import { howTheyOpen } from '../lib/how-they-open.ts';
   import { profile } from '../lib/profile.svelte.ts';
   import { store } from '../lib/storage.ts';
   import { untrack } from 'svelte';
 
-  let { found = $bindable(null), side = $bindable(), asked = false, onfound }: { found: Somebody | null; side: Side; /** The Player came here for this. */ asked?: boolean; onfound: (somebody: Somebody) => void } = $props();
+  let { found = $bindable(null), side = $bindable(), asked = false, winners, onfound }: { found: Somebody | null; side: Side; /** The Player came here for this. */ asked?: boolean; /** Who beat the Player last: after a loss, half of the new Players came here to type that name. */ winners: readonly Winner[]; onfound: (somebody: Somebody) => void } = $props();
 
   let site = $state<RatingSite>(untrack(() => profile.profile?.ratingSource?.site) ?? 'lichess');
   let username = $state('');
@@ -28,17 +39,6 @@
     if (last && !username) ({ site, username } = last);
   });
 
-  /** Who beat the Player last: after a loss, half of the new Players came here to type that name. It shows outside the fold, as they took the fold for an invitation to a real person. */
-  let winners = $state.raw<{ site: RatingSite; username: string; side: Side }[]>([]);
-  $effect(() => {
-    if (api.state !== 'online') return;
-    void api.request('games.list', { limit: 30 }).then(({ games }) => {
-      const beaten = games.flatMap((g) => ((g.source === 'lichess' || g.source === 'chesscom') && g.result === WIN[otherSide(g.playerSide)] ? [{ site: g.source, username: g.opponent, side: g.playerSide }] : []));
-      winners = beaten.filter((w, i) => beaten.findIndex((o) => o.username === w.username) === i).slice(0, 2);
-    }, () => undefined);
-  });
-  const WIN = { white: '1-0', black: '0-1' };
-
   /** Another name than the one being read: the desktop drops that once the next is asked for. */
   function stop(): void {
     run++;
@@ -51,6 +51,8 @@
     if (!who.username || reading !== null) return;
     stop();
     const mine = run;
+    // What comes of it stands under the name, where Safari's keyboard and address were.
+    if (touch()) input?.blur();
     reading = 0;
     try {
       const somebody = await api.request('play.somebody', who, undefined, (done) => { if (mine === run) reading = done; });
@@ -59,7 +61,10 @@
       found = somebody;
       onfound(somebody);
       void store.set('somebody', who);
-      requestAnimationFrame(() => result?.focus());
+      requestAnimationFrame(() => {
+        result?.focus({ preventScroll: true });
+        result?.parentElement?.scrollIntoView({ block: 'nearest' });
+      });
     } catch (err) {
       if (mine !== run) return;
       reading = null;
@@ -67,10 +72,14 @@
     }
   }
 
+  const said = $derived(reading !== null ? (reading ? `Reading their games… ${reading} so far.` : 'Reading their games…') : api.state === 'offline' ? 'This needs your desktop.' : failed);
+
+  const touch = () => matchMedia('(pointer: coarse)').matches;
   function leave(): void {
     found = null;
     open = true;
-    requestAnimationFrame(() => input?.focus());
+    // On a phone the keyboard would come unasked, and Safari's address over the name.
+    requestAnimationFrame(() => (touch() ? row?.closest('details')?.querySelector('summary') : input)?.focus({ preventScroll: true }));
   }
 
   const theirs = $derived(SIDE_NAMES[otherSide(side)]);
@@ -102,24 +111,28 @@
       <button type="button" class="find" onclick={find} disabled={!username.trim() || reading !== null || api.state !== 'online'}>Find</button>
     </div>
   </details>
+  <!-- In the place of the line over the names, which stay where they are: under them it was behind the button at the foot of a phone. -->
+  <p role="status" class="said" class:failed={Boolean(failed)}>{said}</p>
+  <!-- Outside the fold: Players took that for an invitation to a real person. -->
   {#if winners.length}
     <div class="winners" role="group" aria-labelledby="winners-title">
-      <span class="muted" id="winners-title">Or like the last to beat you:</span>
-      {#each winners as w (w.username)}<button type="button" class="secondary" disabled={reading !== null} onclick={() => { ({ site, username, side } = w); void find(); }}>{w.username}</button>{/each}
+      <span class="muted" class:visually-hidden={said} id="winners-title">Or like the last to beat you:</span>
+      {#each winners as w (w.username)}<button type="button" class="secondary" disabled={reading !== null || api.state !== 'online'} onclick={() => { ({ site, username, side } = w); void find(); }}>{w.username}</button>{/each}
     </div>
   {/if}
-  <p role="status" class="said" class:failed={Boolean(failed)}>{reading !== null ? (reading ? `Reading their games… ${reading} so far.` : 'Reading their games…') : api.state !== 'online' ? 'This needs your desktop.' : failed}</p>
 {/if}
 
 <style>
-  .somebody { min-width: 0; }
+  .somebody { min-width: 0; scroll-margin-bottom: 5rem; }
   .somebody p { margin: 0; padding-block: 4px; overflow-wrap: anywhere; }
-  .said { margin: 0; padding-block: 4px; overflow-wrap: anywhere; }
+  .said { margin: 0; overflow-wrap: anywhere; }
+  .said, .winners > span { padding-block: 4px; font-size: var(--type-14); line-height: 1.4; }
   .somebody p:focus { outline: none; }
   summary { display: flex; align-items: center; min-height: var(--tap); font-weight: var(--weight-strong); cursor: pointer; }
   /* Clear of that button, with two lines for what is said. */
   .row { display: flex; gap: 0.4rem; padding-block: 4px; scroll-margin-bottom: calc(5rem + 48px); }
-  .winners { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; padding-block: 4px; }
+  .winners { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.4rem; padding-bottom: 4px; }
+  .winners > span { flex: 1 0 100%; }
   .winners button { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
   .row input { flex: 1; min-width: 0; }
   .row select { min-width: 0; }

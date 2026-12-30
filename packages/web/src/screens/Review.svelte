@@ -749,7 +749,7 @@
 {/snippet}
 
 {#snippet coachsBoard()}
-  <TalkBoardView board={talk} onclose={() => talk.close()} onanother={api.coachReady && !coach.busy ? () => void askOfGame(ANOTHER) : undefined} here={{ gameId, go: (ply) => void desk?.goTo(ply) }} />
+  <TalkBoardView board={talk} onclose={() => talk.close()} onanother={api.coachReady && !coach.busy ? () => void askOfGame(ANOTHER) : undefined} fetching={coach.busy} here={{ gameId, go: (ply) => void desk?.goTo(ply) }} />
 {/snippet}
 
 {#if paused}

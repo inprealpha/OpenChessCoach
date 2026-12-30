@@ -38,13 +38,15 @@ function ownRated(db: Db): Rated[] {
 }
 export const ratingStories = (db: Db): RatingStory[] => inRatingOrder(ownRated(db).flatMap(({ of, games }) => ratingStory(of, games) ?? []));
 
-/** How each rating moved since a day, the most played first: what it was then, and the story of the games since. */
-export function ratingsSince(db: Db, at: number): { from: number; games: number; story: RatingStory }[] {
+/** How each rating moved since a day, the most played first: the story of the games since, beside what it was then. */
+export function ratingsSince(db: Db, at: number): RatingStory[] {
   return ownRated(db).flatMap(({ of, games }) => {
     const since = games.filter((g) => g.at > at);
     const then = games[games.length - since.length - 1];
     const story = then && since.length ? ratingStory(of, [then, ...since]) : null;
-    return story ? [{ from: then!.rating, games: since.length, story }] : [];
+    if (!story) return [];
+    // Too early to judge is no reason to leave out what it was.
+    return story.verdict === 'early' ? [{ ...story, then: then!.rating, since: then!.at, games: since.length }] : [story];
   }).sort((a, b) => b.games - a.games);
 }
 

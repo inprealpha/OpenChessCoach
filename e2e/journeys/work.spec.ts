@@ -86,7 +86,13 @@ test('the menu says from the first evening what it will say, then how the games 
   // Had nothing gone in them.
   app.app.db.prepare("UPDATE game_turns SET turns = '[]' WHERE game_id IN (SELECT id FROM games ORDER BY played_at DESC, id DESC LIMIT 3)").run();
   await page.goto(app.url);
-  await expect(page.getByText('In today’s 3 games they took nothing you left hanging. In your 58 games before today, you lost such a piece in 30.')).toBeVisible();
+  await expect(page.getByText('In today’s 3 games they took nothing you left hanging while the game was still open. In your 58 games before today, you lost such a piece in 30.')).toBeVisible();
+
+  // One of them was bullet, which isn't counted: the menu says so, and nothing moves.
+  app.app.db.prepare("UPDATE games SET pgn = '[Site \"https://lichess.org/x\"]\n[TimeControl \"60+0\"]\n\n1. e4 *' WHERE id = (SELECT id FROM games ORDER BY played_at DESC, id LIMIT 1)").run();
+  await page.reload();
+  await expect(page.getByText('In today’s 2 non-bullet games they took nothing you left hanging while the game was still open.')).toBeVisible();
+  expect((await games.boundingBox())!.y).toBeCloseTo(y, 0);
   await c.close();
 });
 

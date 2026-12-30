@@ -71,11 +71,11 @@ export function ownRow(db: Db, id: number): Row | undefined {
 export const withGame = (rows: Row[], game: Row | undefined): Row[] => (!game || rows.some((g) => g.id === game.id) ? rows : [game, ...rows]);
 
 /** The Player's own finished games against people, newest first. */
-export function ownRows(db: Db, most = RESULT_GAMES): Row[] {
+export function ownRows(db: Db, most = RESULT_GAMES, after = ''): Row[] {
   const profile = getProfile(db);
   const copies = copiesOf(db);
   return all<Row>(db, `SELECT ${COLUMNS} FROM games
-    WHERE source NOT IN ('sample', 'engine') ORDER BY played_at DESC, id DESC LIMIT ?`, most)
+    WHERE source NOT IN ('sample', 'engine') AND played_at > ? ORDER BY played_at DESC, id DESC LIMIT ?`, after, most)
     .filter((g) => !copies.has(g.id) && ownersGame(profile, g));
 }
 

@@ -5,7 +5,7 @@ import { VALUE } from '@chess-coach/shared/coach/explain';
 import { goneSince, named } from '@chess-coach/shared/material-down';
 import { workOn } from '@chess-coach/shared/player-picture';
 import type { PlayTopic, Turn } from '@chess-coach/shared/traits';
-import { PRACTISE, WORK, type DayAtWork, type LeftPiece, type LostPiece, type LostPieces, type WorkIn, type WorkSoFar } from '@chess-coach/shared/work';
+import { PRACTISE, TOOK_NOTHING, WORK, type DayAtWork, type LeftPiece, type LostPiece, type LostPieces, type WorkIn, type WorkSoFar } from '@chess-coach/shared/work';
 import { all, getMeta, one, setMeta } from './db.ts';
 import { practiceDay } from '@chess-coach/shared/second-chance';
 import { isBadGrade, standing, type MoveGrade } from '@chess-coach/shared/grader';
@@ -136,17 +136,25 @@ function usually(before: readonly Game[], when: string): string | undefined {
 /**
  * How the last day they played went, for whoever works on what can be taken: the other pieces of work come up
  * too seldom to say something of an evening. Each piece that went counts, or "they took none" would be false; named is
- * one that went while the game was still open, where there is one.
+ * one that went while the game was still open, where there is one. All of the day's games, those before they agreed
+ * too: after six games it said "in today’s game".
  */
-function dayAtWork(app: AppContext, { topic, at }: Kept): DayAtWork | undefined {
-  if (topic !== 'taken') return undefined;
+function dayAtWork(app: AppContext, { topic, at }: Kept): Pick<WorkSoFar, 'day' | 'bullet'> {
+  if (topic !== 'taken') return {};
   const now = app.clock.now().getTime();
-  const own = ownRows(app.db).filter((g) => speedOf(g) !== 'bullet');
-  const since = own.filter((g) => Date.parse(g.played_at) > Date.parse(at));
-  const dayOfGame = (g: OwnGame) => practiceDay(Date.parse(g.played_at));
-  const day = since[0] && dayOfGame(since[0]);
-  if (day === undefined || day <= practiceDay(now, -DAYS_BACK)) return undefined;
-  const games = since.filter((g) => dayOfGame(g) === day);
+  const time = (g: OwnGame) => Date.parse(g.played_at);
+  const all = ownRows(app.db);
+  const own = all.filter((g) => speedOf(g) !== 'bullet');
+  const last = own[0] && time(own[0]) > Date.parse(at) ? practiceDay(time(own[0])) : 0;
+  const day = last > practiceDay(now, -DAYS_BACK) ? last : undefined;
+  // Whoever plays bullet too would miss those games, and whoever plays nothing else would wait for this for good.
+  const bullet = all.some((g) => speedOf(g) === 'bullet' && time(g) > (day ?? Date.parse(at)));
+  return { ...(day === undefined ? {} : { day: howItWent(app, own, day, now) }), ...(bullet ? { bullet } : {}) };
+}
+
+/** `own`: every game that counts, the newest first; the first ones are that day's. */
+function howItWent(app: AppContext, own: readonly OwnGame[], day: number, now: number): DayAtWork {
+  const games = own.filter((g) => practiceDay(Date.parse(g.played_at)) === day);
   const says = { day: day === practiceDay(now) ? 'today' : day === practiceDay(now, -1) ? 'yesterday' : new Date(day).toLocaleDateString('en-GB', { weekday: 'long' }), games: games.length };
   const looks = quickLooks(app);
   if (!games.every((g) => looks.has(g.id))) return says;
@@ -197,8 +205,7 @@ export function workSoFar(app: AppContext): WorkSoFar | null {
   const { topic, at } = kept;
   const since = sinceThen(app, at);
   const clearly = changeIn(topic, since);
-  const day = dayAtWork(app, kept);
-  return { ...(day ? { day } : {}), topic, since: `${sinceSays(topic, since)}${newOnesSay(app, topic)}`, ...(clearly ? { changed: CLEARLY[clearly] } : since.looked >= NO_CHANGE ? { stuck: true } : {}) };
+  return { ...dayAtWork(app, kept), topic, since: `${sinceSays(topic, since)}${newOnesSay(app, topic)}`, ...(clearly ? { changed: CLEARLY[clearly] } : since.looked >= NO_CHANGE ? { stuck: true } : {}) };
 }
 
 /** How far back a mistake counts as one that came back. */
@@ -265,7 +272,7 @@ function sinceSays(topic: PlayTopic, since: Since): string {
   if (lost) {
     const usual = usually(since.then, 'you began');
     // Whether it changed is told by all that they left: that shows sooner than by what was taken.
-    return `${counted}: ${wrong ? `you lost a piece you left hanging${of > 1 ? ` in ${wrong}` : ''}` : 'they took nothing you left hanging'}.${usual ? ` ${usual}` : ''}${clearly ? ` You leave something ${CLEARLY[clearly].toLowerCase()}` : usual ? change : ''}`;
+    return `${counted}: ${wrong ? `you lost a piece you left hanging${of > 1 ? ` in ${wrong}` : ''}` : TOOK_NOTHING}.${usual ? ` ${usual}` : ''}${clearly ? ` You leave something ${CLEARLY[clearly].toLowerCase()}` : usual ? change : ''}`;
   }
   const went = WENT[topic];
   return `${counted}: ${wrong ? `${went.wrong}${of > 1 ? ` in ${wrong}` : ''}` : went.right}.${before === null ? '' : ` Before that, in ${before} of 100 games.${change}`}`;

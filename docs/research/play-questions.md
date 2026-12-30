@@ -156,7 +156,7 @@ Of the pieces these three could simply take, 36%, 60% and 73% were pieces to tak
 
 Six of the seven changes were for the better. Where 40 games or more came after the first time it was said, they held in all five. Only pieces left to be taken and the first ten moves change enough for this. Free pieces, mates and won games come up too seldom.
 
-**"You got over this" is rare.** It showed on 3% of visits, for 2 of the 20, as hardly any position comes back often enough. Going back further than 300 games didn't change that.
+**"You got over this" is rare.** It showed on 3% of visits, for 2 of the 20, as hardly any position comes back often enough. Going back further than 300 games didn't change that. Since 30 December 2026 it takes more than three right in a row: shuffling the order of each player's own right and wrong moves in a position gave 35 of the 47 "got over" of 123 players. It is now said only where all the wrong ones would come first at most 1 time in 20 by chance: 20 positions, 7 of them by chance, and right the next time in 28 of 35.
 
 ## Measured again on 3,518 players
 

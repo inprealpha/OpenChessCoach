@@ -155,6 +155,7 @@ export function latelyLines(app: AppContext, { except, keptBack }: { except?: nu
   if (!rows.length) return [];
   const since = practiceDay(now.getTime(), 1 - WEEK);
   const tries = firstTries(db);
+  const tried = triesSay([...tries.values()].flat().filter((t) => t.at >= since));
   const looks = quickLooks(app);
   const week = rows.filter((g) => Date.parse(g.played_at) >= since);
   const lines = rows.filter((g) => g.id !== except).slice(0, GAMES).map((g) => {
@@ -168,7 +169,7 @@ export function latelyLines(app: AppContext, { except, keptBack }: { except?: nu
     return `${gameLine(g, now)}.${clocksAtEnd(g)} ${
       mistakes?.length ? mistakes.join(' | ') : wrong ? 'No mistake that mattered.' : look ? quickLookSays(g, look, 'any', MISTAKES, keptBack) : 'Not looked through yet.'}`;
   });
-  return [...weekLine(week), ...triesLine([...tries.values()].flat().filter((t) => t.at >= since)), ...lines];
+  return [...weekLine(week), ...(tried ? [`In Second chances in the last ${WEEK} days they ${tried}`] : []), ...lines];
 }
 
 /** How the Player's last go at one of their mistakes went. */
@@ -191,12 +192,18 @@ function weekLine(week: readonly OwnGame[]): string[] {
     newest && same.length > 1 ? ` ${newest.name} rating ${same.at(-1)!.rating} in the first of them, ${newest.rating} in the last.` : ''}`];
 }
 
-function triesLine(tries: readonly { sound: boolean; before: boolean }[]): string[] {
-  if (!tries.length) return [];
-  const back = tries.filter((t) => t.before);
+/**
+ * "tried 23 positions for the first time, 12 right at once. 12 times one came back on a later day, 5 right." Not all together
+ * as "35 of their own positions": it counted those that came back again, and other people's that stand in for some of theirs.
+ */
+export function triesSay(tries: readonly { sound: boolean; before: boolean }[]): string | undefined {
+  const [fresh, back] = [tries.filter((t) => !t.before), tries.filter((t) => t.before)];
   const right = (of: typeof tries) => of.filter((t) => t.sound).length;
-  return [`Second chances in the last ${WEEK} days: ${tries.length} of their own positions tried, ${right(tries)} right at once${
-    back.length ? `. ${back.length} of them had come back from an earlier day, ${right(back)} of those right` : ''}.`];
+  const says = [
+    ...(fresh.length ? [`tried ${fresh.length} ${fresh.length === 1 ? 'position' : 'positions'} for the first time, ${right(fresh)} right at once`] : []),
+    ...(back.length ? [`tried one that came back on a later day ${back.length} ${back.length === 1 ? 'time' : 'times'}, ${right(back)} right at once`] : []),
+  ];
+  return says.length ? `${says.join(', and ')}.` : undefined;
 }
 
 /**

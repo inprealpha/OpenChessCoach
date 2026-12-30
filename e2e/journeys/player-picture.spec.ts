@@ -4,13 +4,13 @@ import { CoachClient } from '../../packages/backend/src/client.ts';
 import { SCAN_GAMES } from '../../packages/backend/src/second-chances.ts';
 import { expect, fenOf, play, test, type AppFixture } from '../fixtures/app.ts';
 
-/** Twelve rated games of the linked Player: as White they give their queen away on move 3 every time, as Black they did so twice on move 2 and have known better since. */
+/** Twelve rated games of the linked Player: as White they give their queen away on move 3 every time, as Black they lost a pawn three times on move 2 and have known better since. */
 async function playedGames(app: AppFixture): Promise<void> {
   app.app.db.prepare("UPDATE profile SET rating = 1500, rating_site = 'lichess', rating_username = 'Us'").run();
   const c = await CoachClient.connect(app.url, app.token);
   const pgn = Array.from({ length: 12 }, (_, i) => {
     const [white, black] = i % 2 ? ['Them', 'Us'] : ['Us', 'Them'];
-    const moves = i % 2 === 0 ? '1. e4 d5 2. exd5 Qxd5 3. Qg4 Bxg4' : i < 4 ? '1. e4 e5 2. Qh5 g6 3. Qxe5+ Qe7' : '1. e4 e5 2. Qh5 Nc6 3. Bc4 g6';
+    const moves = i % 2 === 0 ? '1. e4 d5 2. exd5 Qxd5 3. Qg4 Bxg4' : i < 6 ? '1. e4 e5 2. Qh5 g6 3. Qxe5+ Qe7' : '1. e4 e5 2. Qh5 Nc6 3. Bc4 g6';
     return `[White "${white}"]\n[Black "${black}"]\n[Result "0-1"]\n[UTCDate "2026.01.${String(i + 1).padStart(2, '0')}"]\n[UTCTime "18:00:00"]\n[WhiteElo "1500"]\n[BlackElo "1500"]\n[Site "https://lichess.org/abcdef${String(i).padStart(2, '0')}"]\n[TimeControl "300+0"]\n[Termination "${i === 4 ? 'Time forfeit' : 'Normal'}"]\n\n${moves} 0-1`;
   }).join('\n\n');
   expect(await c.request('games.importPgns', { pgn, names: ['Us'] })).toMatchObject({ imported: 12 });
@@ -27,7 +27,7 @@ for (const width of [1280, 390, 320]) {
     await expect(region.getByText('You had this position 6 times and went wrong every time, with 3. Qg4.')).toBeVisible({ timeout: 60_000 });
     // To try it, not a list of the games.
     await expect(region.getByRole('listitem').filter({ hasText: 'had this position 6 times' }).getByRole('link')).toHaveText(['Find the better move']);
-    await expect(region.getByText('You went wrong in this position 2 times, each time with 2… g6. You haven’t in the 4 times since.')).toBeVisible();
+    await expect(region.getByText('You went wrong in this position 3 times, each time with 2… g6. You haven’t in the 3 times since.')).toBeVisible();
     await expect(region.getByRole('heading', { level: 3, name: /^What/ })).toHaveText(['What to work on', 'What goes wrong', 'What goes well']);
     // What to do comes first, and why second.
     await expect(region.getByText('They moved: what can they take, now and after your move?', { exact: true })).toBeVisible();

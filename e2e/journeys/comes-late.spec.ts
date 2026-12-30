@@ -256,7 +256,8 @@ test.describe('on a phone', { tag: '@browsers' }, () => {
       await coachs.getByRole('button', { name: 'Try again' }).click();
       await expect(coachs.locator('.says')).toHaveText('Find White’s move.');
     });
-    expect(tried).toHaveLength(1);
+    // Held in place while the page above changes, it can come to stand a part of a pixel off.
+    expect(Math.max(...tried) - Math.min(...tried)).toBeLessThanOrEqual(1);
     // Nor does the line that names the arrow's colour, as it goes with the first step.
     await coachs.getByRole('button', { name: 'Show the move' }).click();
     await expect(another).toBeVisible();

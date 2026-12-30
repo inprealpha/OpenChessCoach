@@ -419,6 +419,12 @@ for (const width of [1280, 390, 320]) {
     app.coach.script({ kind: 'reply', show: { day: '11 January 2026', move: '3. Qg4', find: true }, reply: { text: 'What would you play here?' } });
     await askCoach(region, 'Teach me forks from my own games');
     await expect(coachs.locator('.says')).toHaveText('Find White’s move.');
+    // What to work on comes in later, and the board stays where it is under the Player's hand.
+    const place = () => coachs.evaluate((e) => e.getBoundingClientRect().top);
+    const top = await place();
+    await expect(page.locator('.work')).toBeVisible({ timeout: 60_000 });
+    await page.evaluate(() => new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn))));
+    expect(Math.abs(await place() - top)).toBeLessThanOrEqual(1);
     // Not while the move is still to be found, nor after one that fails.
     await expect(another).toHaveCount(0);
     await play(page, 'd1g4');

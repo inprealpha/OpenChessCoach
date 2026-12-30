@@ -96,6 +96,11 @@ test('an answer of the Coach’s can be kept on the menu too', async ({ paired: 
   await page.goto(`${app.url}/#/profile`);
   const region = page.getByRole('region', { name: 'How you play' });
   await expect(region.getByText('What do you think costs you most games?')).toBeVisible({ timeout: 60_000 });
+  // An answer about something else doesn't take the app's own question away.
+  await region.getByRole('textbox', { name: 'Your question' }).fill('Do I castle often?');
+  await region.getByRole('button', { name: 'Ask the Coach' }).click();
+  await expect(region.locator('.from-coach:not(.streaming)')).toHaveCount(1);
+  await expect(region.locator('.work').getByRole('button', { name: 'Yes, work on it' })).toBeVisible();
   app.coach.script({ kind: 'reply', reply: { text: 'Keep an eye on your clock.', start: 'Keep in mind: Don’t run out of time' } });
   await region.getByRole('textbox', { name: 'Your question' }).fill('What should I work on?');
   await region.getByRole('button', { name: 'Ask the Coach' }).click();

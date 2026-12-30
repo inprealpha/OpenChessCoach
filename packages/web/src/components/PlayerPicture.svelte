@@ -69,10 +69,15 @@
     if (picture || failed || api.state === 'offline') contentShown();
   });
 
-  // What to work on may come in above the box while the Player types in it, reads an answer or has scrolled past it. Safari
-  // before 27 doesn't hold the place then, so the page moves along with it.
+  /** The Coach's last answer asks them to work on something. After any other answer the question above is the only one. */
+  const askedBelow = $derived(Boolean(coach.entries.findLast((e) => e.from === 'coach' && !e.streaming)?.work));
+
+  // What to work on, or the question whether they want to, may come in above the box while the Player types in it, reads
+  // an answer or has scrolled past it. Safari before 27 doesn't hold the place then, so the page moves along with it.
   $effect.pre(() => {
-    void [picture, agreed];
+    void [picture, agreed, askedBelow];
+    // A board in its own column stays where it is by itself: moved along, it went from under a piece being played.
+    if (boardBeside && untrack(() => talkBoard.shown)) return;
     const box = section?.querySelector('.coach');
     if (!box) return;
     const { top } = box.getBoundingClientRect();
@@ -129,12 +134,10 @@
     await tick();
     section?.querySelector('h2')?.focus({ preventScroll: true });
   }
-  /** The next move to find, on the same topic. */
-  export const another = () => press(ANOTHER, true);
+  /** The next move to find, on the same topic. The button goes once it is pressed. */
+  export const another = async () => { await ask(ANOTHER, true); await landIfLost(); };
   export const canAsk = () => api.coachReady && !coach.busy;
   export const asking = () => coach.busy;
-  /** The button goes once it is pressed. */
-  const press = async (question: string, onBoard = false) => { await ask(question, onBoard); await landIfLost(); };
   /** Asked from the board (`onBoard`), the page stays there: the next position comes in its place. */
   const ask = async (typed: string, onBoard = false) => {
     const question = typed || suggested;
@@ -210,8 +213,8 @@
         <p class="says">{work.says}</p>
         {#if agreed}<p class="muted">{agreed.since}</p>{/if}
         {@render lines(work.trait)}
-        <!-- Before the games: under them nobody saw it. Once they talk, the Coach's answer asks it. -->
-        {#if agreed || !coach.entries.length}<KeepWork topic={work.trait.topic} quiet />{/if}
+        <!-- Before the games: under them nobody saw it. -->
+        {#if agreed || !askedBelow}<KeepWork topic={work.trait.topic} quiet />{/if}
         {@render ways(work.trait)}
       </div>
     {/if}

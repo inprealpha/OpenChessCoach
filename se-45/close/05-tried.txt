@@ -1,0 +1,144 @@
+Application [0 0 375 667] Safari
+Other [0 0 375 667] SafariWindow?View=Narrow&BarsKeptMinimized=false&UUID=788D5261-9233-4A9B-909D-22670E4D703D&UsingLoweredBar=true&IsSecure=false&IsTabBarAvailable=false
+Other [0 0 375 667] TabDocument?IsLoadedUsingDesktopUserAgent=false&InReaderMode=false&UUID=2FDC8120-2CA8-4ABD-961A-3268EBCAB29B&IsPrivate=false&IsPageLoaded=true&WebViewProcessID=7313
+WebView [0 0 375 667] WebView
+Other [0 20 375 549] Review: bijean vs ikatsca · OpenChessCoach
+Other [0 20 375 549] main
+Other [0 20 375 44] section header
+Button [6 20 79 44] Back to Review
+Other [155 23 66 24] Your line = 1
+StaticText [155 25 65 20] Your line
+Other [120 47 135 14] application status
+StaticText [120 46 59 16] vs 12. Bg5
+StaticText [178 46 77 16] · White to play
+Other [325 20 44 44] Review options
+Other [32 64 311 310] Position
+StaticText [31 64 1412 19] White: king g1, queen d1, rooks a1 and f1, bishop e3, pawns a3, b2, d4, f2, g2 and h2. Black: king g8, queen d8, rooks a8 and f7, bishops b4 and c8, knight c6, pawns a7, b7, c7, f3, g7 and h7. It’s White’s turn.
+Other [32 64 311 310] Review board
+Other [32 64 311 310] White at the bottom
+Other [32 64 311 39] Rank 8
+Switch [32 64 39 39] a8, black rook = 0
+Switch [71 64 40 39] b8, empty = 0
+Switch [109 64 40 39] c8, black bishop = 0
+Switch [148 64 40 39] d8, black queen = 0
+Switch [187 64 40 39] e8, empty = 0
+Switch [226 64 40 39] f8, empty = 0
+Switch [264 64 40 39] g8, black king = 0
+Switch [303 64 40 39] h8, empty = 0
+Other [32 102 311 40] Rank 7
+Switch [32 102 39 40] a7, black pawn = 0
+Switch [71 102 40 40] b7, black pawn = 0
+Switch [109 102 40 40] c7, black pawn = 0
+Switch [148 102 40 40] d7, empty = 0
+Switch [187 102 40 40] e7, empty = 0
+Switch [226 102 40 40] f7, black rook = 0
+Switch [264 102 40 40] g7, black pawn = 0
+Switch [303 102 40 40] h7, black pawn = 0
+Other [32 141 311 40] Rank 6
+Switch [32 141 39 40] a6, empty = 0
+Switch [71 141 40 40] b6, empty = 0
+Switch [109 141 40 40] c6, black knight = 0
+Switch [148 141 40 40] d6, empty = 0
+Switch [187 141 40 40] e6, empty = 0
+Switch [226 141 40 40] f6, empty = 0
+Switch [264 141 40 40] g6, empty = 0
+Switch [303 141 40 40] h6, empty = 0
+Other [32 180 311 40] Rank 5
+Switch [32 180 39 40] a5, empty = 0
+Switch [71 180 40 40] b5, empty = 0
+Switch [109 180 40 40] c5, empty = 0
+Switch [148 180 40 40] d5, empty = 0
+Switch [187 180 40 40] e5, empty = 0
+Switch [226 180 40 40] f5, empty = 0
+Switch [264 180 40 40] g5, empty = 0
+Switch [303 180 40 40] h5, empty = 0
+Other [32 218 311 40] Rank 4
+Switch [32 218 39 40] a4, empty = 0
+Switch [71 218 40 40] b4, black bishop = 0
+Switch [109 218 40 40] c4, empty = 0
+Switch [148 218 40 40] d4, white pawn = 0
+Switch [187 218 40 40] e4, empty = 0
+Switch [226 218 40 40] f4, empty = 0
+Switch [264 218 40 40] g4, empty = 0
+Switch [303 218 40 40] h4, empty = 0
+Other [32 257 311 40] Rank 3
+Switch [32 257 39 40] a3, white pawn = 0
+Switch [71 257 40 40] b3, empty = 0
+Switch [109 257 40 40] c3, empty = 0
+Switch [148 257 40 40] d3, empty = 0
+Switch [187 257 40 40] e3, white bishop = 0
+Switch [226 257 40 40] f3, black pawn = 0
+Switch [264 257 40 40] g3, empty = 0
+Switch [303 257 40 40] h3, empty = 0
+Other [32 296 311 40] Rank 2
+Switch [32 296 39 40] a2, empty = 0
+Switch [71 296 40 40] b2, white pawn = 0
+Switch [109 296 40 40] c2, empty = 0
+Switch [148 296 40 40] d2, empty = 0
+Switch [187 296 40 40] e2, empty = 0
+Switch [226 296 40 40] f2, white pawn = 0
+Switch [264 296 40 40] g2, white pawn = 0
+Switch [303 296 40 40] h2, white pawn = 0
+Other [32 335 311 40] Rank 1
+Switch [32 335 39 40] a1, white rook = 0
+Switch [71 335 40 40] b1, empty = 0
+Switch [109 335 40 40] c1, empty = 0
+Switch [148 335 40 40] d1, white queen = 0
+Switch [187 335 40 40] e1, empty = 0
+Switch [226 335 40 40] f1, white rook = 0
+Switch [264 335 40 40] g1, white king = 0
+Switch [303 335 40 40] h1, empty = 0
+Other [32 64 311 310] Coach annotations
+Other [186 373 2 2] application status
+StaticText [186 372 194 19] Black pawn takes knight on f3.
+Other [0 373 375 97] Game and your line
+StaticText [10 412 60 18] 11… Rxf7
+StaticText [108 391 33 16] Game
+Button [161 377 64 45] In the game, 12. Bg5
+Button [228 377 45 45] In the game, 12… Qd5
+Button [276 377 66 45] In the game, 13. Ne5
+Button [345 377 48 45] In the game, 13… Nxe5
+Button [396 377 71 45] In the game, 14. axb4
+Button [470 377 45 45] In the game, 14… Nd3
+Button [518 377 64 45] In the game, 15. Be3
+Button [585 377 49 45] In the game, 15… Nxb4
+Button [637 377 63 45] In the game, 16. Rc1
+Button [703 377 45 45] In the game, 16… Nc6
+Button [751 377 64 45] In the game, 17. Rc5
+Button [818 377 45 45] In the game, 17… Qd7
+Button [866 377 55 45] In the game, 18. d5
+Button [924 377 45 45] In the game, 18… Ne5
+Button [972 377 64 45] In the game, 19. Bd4
+Button [1039 377 45 45] In the game, 19… Nd3
+Button [1087 377 64 45] In the game, 20. Rc3
+Button [1154 377 49 45] In the game, 20… Qxd5
+Button [1205 377 64 45] In the game, 21. Be3
+Button [1273 377 44 45] In the game, 21… Be6
+Button [1321 377 54 45] In the game, 22. b3
+Button [1379 377 45 45] In the game, 22… Rd8
+Button [1427 377 63 45] In the game, 23. Rc5
+Button [1493 377 48 45] In the game, 23… Nxc5
+Button [1544 377 72 45] In the game, 24. Bxc5
+Button [1619 377 48 45] In the game, 24… Qxd1
+StaticText [108 435 32 16] Yours
+Button [161 421 64 45] Your line, 12. Be3
+Button [228 421 45 45] Your line, 12… exf3
+Button [0 469 375 47] Black took your knight on f3. Is it safe to take back?
+Button [8 519 99 44] Ask why
+Button [114 519 90 44] Take back
+Switch [211 519 157 44] Auto reply = 1
+Other [0 20 1 1] application status
+StaticText [0 20 468 19] 12. Be3, Blunder. Black took your knight on f3. Is it safe to take back?
+Other [342 20 30 647] Vertical scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [342 20 30 647] Vertical scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 0 375 667] CapsuleViewController
+Button [34 585 48 48] Back
+Other [90 585 195 48] CapsuleNavigationBar?isSelected=true&isDistractionControlOverlayUp=false
+Button [94 589 40 40] Page Menu
+TextField [136 599 105 21] Address = ‎192.168.64.10
+Button [254 598 18 22] refresh
+Button [293 585 48 48] More

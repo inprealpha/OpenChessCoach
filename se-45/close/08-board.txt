@@ -1,0 +1,132 @@
+Application [0 0 375 667] Safari
+Other [0 0 375 667] SafariWindow?View=Narrow&BarsKeptMinimized=false&UUID=788D5261-9233-4A9B-909D-22670E4D703D&UsingLoweredBar=true&IsSecure=false&IsTabBarAvailable=false
+Other [0 0 375 667] TabDocument?IsLoadedUsingDesktopUserAgent=false&InReaderMode=false&UUID=2FDC8120-2CA8-4ABD-961A-3268EBCAB29B&IsPrivate=false&IsPageLoaded=true&WebViewProcessID=7313
+WebView [0 0 375 667] WebView
+Other [0 20 375 549] Board · OpenChessCoach
+Other [0 20 375 10] banner
+Other [361 26 8 18] Connection, application status
+StaticText [369 26 117 17] Desktop connected
+Other [0 20 375 549] main
+Other [0 20 375 44] section header
+Link [28 32 51 20] Back to Review
+StaticText [28 32 51 20] Back to Review = Review
+Other [168 23 44 23] Board = 1
+StaticText [168 23 45 21] Board
+StaticText [151 43 79 16] White to move
+Switch [275 20 57 44] Show threat = 0
+Other [274 41 2 2] application status
+Other [331 20 44 44] Board options
+Other [39 64 297 13] Winning Chances bar: White’s winning chances: 53% = White’s winning chances: 53%
+StaticText [38 75 1670 19] White: king e1, queen d1, rooks a1 and h1, bishops c1 and f1, knights b1 and g1, pawns a2, b2, c2, d2, e2, f2, g2 and h2. Black: king e8, queen d8, rooks a8 and h8, bishops c8 and f8, knights b8 and g8, pawns a7, b7, c7, d7, e7, f7, g7 and h7. It’s White’s turn.
+Other [39 76 297 298] Chess board
+Other [39 76 297 298] White at the bottom
+Other [39 76 297 38] Rank 8
+Switch [39 76 37 38] a8, black rook = 0
+Switch [76 76 38 38] b8, black knight = 0
+Switch [113 76 38 38] c8, black bishop = 0
+Switch [150 76 38 38] d8, black queen = 0
+Switch [187 76 38 38] e8, black king = 0
+Switch [224 76 38 38] f8, black bishop = 0
+Switch [261 76 38 38] g8, black knight = 0
+Switch [298 76 38 38] h8, black rook = 0
+Other [39 113 297 38] Rank 7
+Switch [39 113 37 38] a7, black pawn = 0
+Switch [76 113 38 38] b7, black pawn = 0
+Switch [113 113 38 38] c7, black pawn = 0
+Switch [150 113 38 38] d7, black pawn = 0
+Switch [187 113 38 38] e7, black pawn = 0
+Switch [224 113 38 38] f7, black pawn = 0
+Switch [261 113 38 38] g7, black pawn = 0
+Switch [298 113 38 38] h7, black pawn = 0
+Other [39 151 297 38] Rank 6
+Switch [39 151 37 38] a6, empty = 0
+Switch [76 151 38 38] b6, empty = 0
+Switch [113 151 38 38] c6, empty = 0
+Switch [150 151 38 38] d6, empty = 0
+Switch [187 151 38 38] e6, empty = 0
+Switch [224 151 38 38] f6, empty = 0
+Switch [261 151 38 38] g6, empty = 0
+Switch [298 151 38 38] h6, empty = 0
+Other [39 188 297 38] Rank 5
+Switch [39 188 37 38] a5, empty = 0
+Switch [76 188 38 38] b5, empty = 0
+Switch [113 188 38 38] c5, empty = 0
+Switch [150 188 38 38] d5, empty = 0
+Switch [187 188 38 38] e5, empty = 0
+Switch [224 188 38 38] f5, empty = 0
+Switch [261 188 38 38] g5, empty = 0
+Switch [298 188 38 38] h5, empty = 0
+Other [39 225 297 38] Rank 4
+Switch [39 225 37 38] a4, empty = 0
+Switch [76 225 38 38] b4, empty = 0
+Switch [113 225 38 38] c4, empty = 0
+Switch [150 225 38 38] d4, empty = 0
+Switch [187 225 38 38] e4, empty = 0
+Switch [224 225 38 38] f4, empty = 0
+Switch [261 225 38 38] g4, empty = 0
+Switch [298 225 38 38] h4, empty = 0
+Other [39 262 297 38] Rank 3
+Switch [39 262 37 38] a3, empty = 0
+Switch [76 262 38 38] b3, empty = 0
+Switch [113 262 38 38] c3, empty = 0
+Switch [150 262 38 38] d3, empty = 0
+Switch [187 262 38 38] e3, empty = 0
+Switch [224 262 38 38] f3, empty = 0
+Switch [261 262 38 38] g3, empty = 0
+Switch [298 262 38 38] h3, empty = 0
+Other [39 299 297 38] Rank 2
+Switch [39 299 37 38] a2, white pawn = 0
+Switch [76 299 38 38] b2, white pawn = 0
+Switch [113 299 38 38] c2, white pawn = 0
+Switch [150 299 38 38] d2, white pawn = 0
+Switch [187 299 38 38] e2, white pawn = 0
+Switch [224 299 38 38] f2, white pawn = 0
+Switch [261 299 38 38] g2, white pawn = 0
+Switch [298 299 38 38] h2, white pawn = 0
+Other [39 336 297 38] Rank 1
+Switch [39 336 37 38] a1, white rook = 0
+Switch [76 336 38 38] b1, white knight = 0
+Switch [113 336 38 38] c1, white bishop = 0
+Switch [150 336 38 38] d1, white queen = 0
+Switch [187 336 38 38] e1, white king = 0
+Switch [224 336 38 38] f1, white bishop = 0
+Switch [261 336 38 38] g1, white knight = 0
+Switch [298 336 38 38] h1, white rook = 0
+Other [39 76 297 298] Coach annotations
+Other [39 375 297 10] application status
+Other [0 387 1 2] application status
+Other [0 387 1 2] application status
+Other [0 64 375 10] Result, application status
+Other [0 392 375 45] Board
+Button [0 392 123 45] Lines
+Button [126 392 123 45] Moves = 1
+Button [252 392 124 45] Coach
+Other [12 441 351 39] Moves, tab panel
+StaticText [12 441 342 38] Play a move on the board, or set up a position, and its moves list here.
+Other [0 511 375 59] Coach, region
+Other [11 516 1 1] section header
+Other [11 515 42 18] Coach = 2
+StaticText [11 515 42 18] Coach
+Other [11 540 70 16] application status
+StaticText [11 540 71 15] Coach ready
+Other [0 511 375 10] Coach conversation, log
+Button [12 517 44 44] Previous move
+Other [60 517 255 44] form
+Other [59 516 2 1] Your Why Question
+StaticText [59 516 125 18] Your Why Question
+TextField [60 517 195 44] Your Why Question = Your question
+Button [260 517 55 44] Ask the Coach why
+Button [319 517 44 44] Next move
+Other [342 20 30 647] Vertical scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [342 20 30 647] Vertical scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 0 375 667] CapsuleViewController
+Button [34 585 48 48] Back
+Other [90 585 195 48] CapsuleNavigationBar?isSelected=true&isDistractionControlOverlayUp=false
+Button [94 589 40 40] Page Menu
+TextField [136 599 105 21] Address = ‎192.168.64.10
+Button [254 598 18 22] refresh
+Button [293 585 48 48] More

@@ -1,0 +1,108 @@
+1798653190853 >>> FILM summary
+1798653194726 >>> rolling
+1798653196539 popstate #/review/1?view=score&start=1&ply=0 ua=false
+1798653196541 hashchange #/review/1?view=score&start=1&ply=0
+1798653196558 hold 
+1798653196629 gap 131ms
+1798653196629 frame {"at":"#/review/1?view=score&start=1&ply=0","h1":"Main menu","top":256,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":361}
+1798653197041 hold-over 
+1798653197042 gap 414ms
+1798653197042 frame {"at":"#/review/1?view=score&start=1&ply=0","h1":"Review","top":60,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":26}
+1798653197257 gap 215ms
+1798653197258 frame {"at":"#/review/1?view=score&start=1&ply=0","h1":"bijean · ikatsca","top":4,"y":0,"board":"55,44 266","pieces":18,"ghost":0,"vv":"375x549+0","conn":"conn online","text":366}
+1798653205526 frame {"at":"#/review/1?view=score&start=1&ply=0","h1":"bijean · ikatsca","top":4,"y":0,"board":"55,44 266","pieces":18,"ghost":0,"vv":"375x549+0","conn":"conn online","text":367}
+1798653212597 >>> END summary
+1798653216811 gap 135ms
+1798653217549 >>> FILM x
+1798653218946 gap 238ms
+1798653218947 frame {"at":"#/review/1?view=score&start=1&ply=0","h1":"Game summary","top":11,"y":0,"board":"55,44 266","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":902}
+1798653219609 >>> rolling
+1798653219615 >>> tap Close
+1798653220257 gap 1310ms
+1798653220342 frame {"at":"#/review/1?view=score&start=1&ply=0","h1":"Game summary","top":11,"y":0,"board":"55,44 266","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":957}
+1798653222070 gap 224ms
+1798653222678 gap 123ms
+1798653223279 pointerdown BUTTON|Close @347,22
+1798653223283 pointerup BUTTON|Close @347,22
+1798653223302 click BUTTON|Close @347,22
+1798653223389 gap 258ms
+1798653223389 frame {"at":"#/review/1?view=score&start=1&ply=0","h1":"bijean · ikatsca","top":4,"y":0,"board":"33,44 310","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":909}
+1798653227266 >>> END x
+1798653229591 popstate #/ ua=false
+1798653229592 hashchange #/
+1798653229596 hold 
+1798653229667 frame {"at":"#/","h1":"bijean · ikatsca","top":4,"y":0,"board":"33,44 310","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":909}
+1798653229866 hold-over 
+1798653229892 gap 226ms
+1798653229912 frame {"at":"#/","h1":"Main menu","top":256,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":414}
+1798653230071 gap 179ms
+1798653232644 >>> FILM try
+1798653233684 >>> rolling
+1798653235194 popstate #/review/1?ply=23 ua=false
+1798653235195 hashchange #/review/1?ply=23
+1798653235198 hold 
+1798653235280 frame {"at":"#/review/1?ply=23","h1":"Main menu","top":256,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":414}
+1798653235701 hold-over 
+1798653235703 gap 424ms
+1798653235704 frame {"at":"#/review/1?ply=23","h1":"bijean · ikatsca","top":4,"y":0,"board":"33,44 310","pieces":25,"ghost":0,"vv":"375x549+0","conn":"conn online","text":1318}
+1798653235860 gap 157ms
+1798653236264 gap 240ms
+1798653240368 >>> Be3
+1798653240973 gap 298ms
+1798653242811 gap 278ms
+1798653243675 pointerdown BUTTON|c1, white bishop @129,335
+1798653243746 pointerup BUTTON|c1, white bishop @129,335
+1798653243753 click BUTTON|c1, white bishop @129,335
+1798653243771 frame {"at":"#/review/1?ply=23","h1":"bijean · ikatsca","top":4,"y":0,"board":"33,44 310","pieces":25,"ghost":0,"vv":"375x549+0","conn":"conn online","text":1381}
+1798653244382 gap 302ms
+1798653246301 gap 309ms
+1798653247095 pointerdown BUTTON|e3, empty @207,257
+1798653247150 pointerup BUTTON|e3, empty @207,257
+1798653247190 click BUTTON|e3, empty @207,257
+1798653247216 popstate #/review/1?ply=23&line=myafpbrz-1 ua=false
+1798653247319 gap 206ms
+1798653247320 frame {"at":"#/review/1?ply=23&line=myafpbrz-1","h1":"Your line","top":4,"y":0,"board":"33,44 310","pieces":25,"ghost":0,"vv":"375x549+0","conn":"conn online","text":653}
+1798653247339 hashchange #/review/1?ply=23&line=myafpbrz-1
+1798653247677 gap 227ms
+1798653248523 frame {"at":"#/review/1?ply=23&line=myafpbrz-1","h1":"Your line","top":4,"y":0,"board":"33,44 310","pieces":24,"ghost":0,"vv":"375x549+0","conn":"conn online","text":675}
+1798653248600 frame {"at":"#/review/1?ply=23&line=myafpbrz-1","h1":"Your line","top":4,"y":0,"board":"33,44 310","pieces":24,"ghost":0,"vv":"375x549+0","conn":"conn online","text":748}
+1798653253478 >>> END try
+1798653257176 gap 211ms
+1798653258442 >>> FILM take-back
+1798653259558 >>> rolling
+1798653259563 >>> tap Take back
+1798653260020 gap 195ms
+1798653261657 gap 196ms
+1798653262417 pointerdown BUTTON|Take back @159,521
+1798653262467 pointerup BUTTON|Take back @159,521
+1798653262476 click BUTTON|Take back @159,521
+1798653262680 gap 236ms
+1798653262681 frame {"at":"#/review/1?ply=23&line=myafpbrz-1","h1":"Try a move","top":4,"y":0,"board":"33,44 310","pieces":25,"ghost":0,"vv":"375x549+0","conn":"conn online","text":480}
+1798653266973 >>> END take-back
+1798653266979 >>> FILM threat
+1798653268221 >>> rolling
+1798653269106 popstate #/board ua=false
+1798653269109 hashchange #/board
+1798653269120 hold 
+1798653269190 gap 131ms
+1798653269190 frame {"at":"#/board","h1":"Try a move","top":4,"y":0,"board":"33,44 310","pieces":25,"ghost":0,"vv":"375x549+0","conn":"conn online","text":480}
+1798653269399 hold-over 
+1798653269415 gap 225ms
+1798653269415 frame {"at":"#/board","h1":"Board","top":3,"y":0,"board":"39,57 297","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":510}
+1798653269659 frame {"at":"#/board","h1":"Board","top":3,"y":0,"board":"39,57 297","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":517}
+1798653271653 >>> tap Show threat
+1798653272051 gap 142ms
+1798653273819 gap 160ms
+1798653274622 pointerdown BUTTON|Show threat @304,22
+1798653274670 pointerup BUTTON|Show threat @304,22
+1798653274701 click BUTTON|Show threat @304,22
+1798653275009 frame {"at":"#/board","h1":"Board","top":3,"y":0,"board":"39,57 297","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":581}
+1798653277882 >>> tap Show threat
+1798653278298 gap 206ms
+1798653280128 gap 233ms
+1798653280984 pointerdown SPAN|Show threat @294,22
+1798653281031 pointerup SPAN|Show threat @294,22
+1798653281039 click SPAN|Show threat @294,22
+1798653281064 frame {"at":"#/board","h1":"Board","top":3,"y":0,"board":"39,57 297","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":517}
+1798653284180 >>> END threat
+1798653286861 gap 174ms

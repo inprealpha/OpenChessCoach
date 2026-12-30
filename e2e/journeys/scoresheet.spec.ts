@@ -164,8 +164,8 @@ for (const phone of [false, true]) test(`a line the Coach checked opens beside t
   await page.getByLabel('Your Why Question').fill('What if I play axb4, they answer exf3 and I go Qxf3?');
   await page.keyboard.press('Enter');
   await coachIdle(page);
-  await page.getByRole('button', { name: /^11\. axb4 exf3 12\. Qxf3 \S+$/ }).click();
-  await expect(board(page)).toHaveAttribute('data-fen', /^\S+ w - - 0 13$/);
+  await page.getByRole('button', { name: '11. axb4 exf3 12. Qxf3', exact: true }).click();
+  await expect(board(page)).toHaveAttribute('data-fen', /^\S+ b - - 0 12$/);
   await expect(square(page, 'f3')).toHaveAccessibleName(/white queen/);
   await page.goBack();
   await expect(board(page)).toHaveAttribute('data-fen', first);

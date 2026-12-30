@@ -1,6 +1,6 @@
 // The one piece of work the Player agreed to (shared/work.ts): kept here, with what their games since show.
 import type { Start } from '@chess-coach/shared/coach/types';
-import { moveLabel, playLine } from '@chess-coach/shared/chess';
+import { legalMoves, moveLabel, playLine } from '@chess-coach/shared/chess';
 import { VALUE } from '@chess-coach/shared/coach/explain';
 import { goneSince, named } from '@chess-coach/shared/material-down';
 import { workOn } from '@chess-coach/shared/player-picture';
@@ -188,13 +188,39 @@ function piecesLeft(evening: Evening): DayAtWork {
     .flatMap(({ row, look }) => look!.seen.filter((s) => inPlay(s) && s.loss >= GRADE_THRESHOLDS.Blunder).map((s) => ({ ...s, row })))
     .sort((x, y) => y.loss - x.loss);
   if (!worst || leftIn(worst.row, [worst]).length) return { says, ...beside };
-  return { says: `${says} What cost you most was something else:`, at: { text: played(worst.row, worst.ply).label, gameId: worst.row.id, ply: worst.ply, after: ` against ${opponentIn(worst.row)}.` } };
+  const { row, ply } = worst;
+  const came = cameOf(row, ply, evening.games.find((g) => g.row === row)!.look!.seen);
+  // "They took nothing you left hanging" beside a piece that went: 4 of 4 readers asked which of the two is true.
+  const start = came?.startsWith('you lost') ? `In ${evening.name} what cost you most was` : `${says} What cost you most was${came ? '' : ' something else:'}`;
+  return { says: start, at: { text: played(row, ply).label, gameId: row.id, ply, after: ` against ${opponentIn(row)}${came ? `: ${came}` : ''}.` } };
+}
+
+/** A piece won by a fork is gone after as many half-moves, and mate in three is over. */
+const CAME_BY = 8;
+
+/**
+ * What came of a mistake in the game: "you lost a rook for a pawn". Of "something else" all readers asked what. Only what
+ * happened: of a chance that they gave or missed, readers asked how it can have cost them most. Undefined where that may
+ * have come of their next mistake.
+ */
+function cameOf(row: OwnGame, ply: number, turns: readonly Pick<Turn, 'ply' | 'loss'>[]): string | undefined {
+  const { move, next } = played(row, ply, CAME_BY);
+  if (turns.some((t) => t.ply > ply && t.ply < ply + CAME_BY && t.loss >= GRADE_THRESHOLDS.Mistake)) return undefined;
+  const end = next.at(-1);
+  if (end?.san.endsWith('#')) return 'they mated you';
+  // A new queen would count as one that the Player lost.
+  if (!end || next.some((m) => m.san.includes('='))) return undefined;
+  // After the Player's own move, or where the game ended with nothing to take back.
+  const over = next.length < CAME_BY && !legalMoves(end.fenAfter).some((uci) => uci.slice(2, 4) === end.uci.slice(2, 4));
+  const last = over ? end : next.findLast((_, i) => i % 2 === 1);
+  const gone = last && goneSince(row.player_side, move.fenBefore, last.fenAfter);
+  return gone && gone.by >= VALUE.knight - VALUE.pawn ? `you lost ${named(gone)}` : undefined;
 }
 
 const A: Record<LeftPiece['role'], string> = { pawn: 'a pawn', knight: 'a knight', bishop: 'a bishop', rook: 'a rook', queen: 'your queen', king: 'your king' };
 
-function played(g: OwnGame, ply: number) {
-  const line = playLine(g.start_fen, g.moves.split(' ').slice(0, ply + UNTIL));
+function played(g: OwnGame, ply: number, until = UNTIL) {
+  const line = playLine(g.start_fen, g.moves.split(' ').slice(0, ply + until));
   const move = line[ply - 1]!;
   return { move, next: line.slice(ply), label: moveLabel(move.fenBefore, move.san) };
 }

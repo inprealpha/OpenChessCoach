@@ -98,7 +98,7 @@ test('the menu says from the first evening what it will say, then how the games 
   const { id } = app.app.db.prepare("SELECT id FROM games WHERE player_side = 'white' ORDER BY played_at DESC, id DESC").get() as { id: number };
   app.app.db.prepare("UPDATE game_turns SET turns = '[[5,0,0.6,0,\"b1c3\",\"c8g4\"]]' WHERE game_id = ?").run(id);
   await page.reload();
-  await expect(page.getByText('In today’s 2 non-bullet games they took nothing you left hanging while the game was still open. What cost you most was something else: 3. Qg4 against Them.')).toBeVisible();
+  await expect(page.getByText('In today’s 2 non-bullet games what cost you most was 3. Qg4 against Them: you lost a queen.')).toBeVisible();
   expect((await games.boundingBox())!.y).toBeCloseTo(y, 0);
   await page.getByRole('link', { name: '3. Qg4', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`#/review/${id}\\?.*ply=5`));

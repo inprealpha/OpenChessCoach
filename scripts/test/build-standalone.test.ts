@@ -1,9 +1,9 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { currentTarget, parseShasums, posixLauncher, resolveTargets, TARGETS, windowsLauncher } from '../build-standalone.ts';
+import { buildSetup, currentTarget, parseShasums, posixLauncher, resolveTargets, sha256File, TARGETS, windowsLauncher } from '../build-standalone.ts';
 
 const REPO = resolve(import.meta.dirname, '..', '..');
 
@@ -32,6 +32,21 @@ describe('build-standalone helpers', () => {
     expect(Object.keys(packages).filter((p) => /\/(claude-agent-sdk-|codex(-(darwin|linux|win32)|$))/.test(p))).toEqual([]);
   });
 
+  it.skipIf(spawnSync('makensis', ['-VERSION']).error)('makes the same Windows setup file every time, so that Windows can get to know it', async () => {
+    const work = mkdtempSync(join(tmpdir(), 'occ-setup-'));
+    try {
+      const made = [];
+      for (const name of ['first.exe', 'second.exe']) {
+        expect(buildSetup(join(work, name), work)).toBe(true);
+        made.push(sha256File(join(work, name)));
+        await new Promise((next) => setTimeout(next, 1100)); // A time in the file counts seconds.
+      }
+      expect(made[1]).toBe(made[0]);
+    } finally {
+      rmSync(work, { recursive: true, force: true });
+    }
+  });
+
   it('generates launchers that set OPENCHESSCOACH_STANDALONE=1 and run the bundled Node runtime', () => {
     const sh = posixLauncher();
     expect(sh).toContain('OPENCHESSCOACH_STANDALONE=1');
@@ -46,7 +61,7 @@ describe('build-standalone helpers', () => {
   it('installers verify SHA256SUMS.txt and support uninstall', () => {
     const ps1 = readFileSync(resolve(REPO, 'scripts', 'install.ps1'), 'utf8');
     expect(ps1).toContain('SHA256SUMS.txt');
-    expect(ps1).toContain('Get-FileHash');
+    expect(ps1).toContain('Checksum mismatch');
     expect(ps1).toContain('[switch]$Uninstall');
 
     const sh = readFileSync(resolve(REPO, 'scripts', 'install.sh'), 'utf8');

@@ -85,3 +85,13 @@ it('offers practice under a question from a Review of their own game, and never 
   expect(await start('Safe moves', undefined, why(2))).toBeUndefined();
 });
 
+
+it('has a won game that got away to win, once there is one, as practice for finishing games', async () => {
+  const { app, under } = await setUp();
+  const NAME = 'Game: win one that got away';
+  expect(await under(NAME)).not.toHaveProperty('start');
+  const { db } = app.app;
+  db.prepare("UPDATE games SET moves = 'e2e4 e7e5 d1h5 d8g5 h5g5 b8c6 g1f3 d7d6' WHERE id = 1").run();
+  db.prepare("INSERT INTO game_turns (game_id, turns, ideas, ended) VALUES (1, '[[7, 0.8, 0, 0]]', '[]', -500)").run();
+  expect(await under(NAME)).toMatchObject({ start: { kind: 'got-away' }, work: 'won-games' });
+});

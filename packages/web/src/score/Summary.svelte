@@ -110,7 +110,8 @@
   {#if resignedEarly(game, review)}
     <div class="play-on"><a class="button secondary" href={playOnLink(game, game.playerSide, 'resigned')}>Play on from where you resigned</a></div>
   {:else if letGo}
-    <p>Before {@render link(letGo.ply, letGo.move, letGo.move)} you were still winning.</p>
+    <!-- A draw has said it already. -->
+    {#if !stopped}<p>Before {@render link(letGo.ply, letGo.move, letGo.move)} you were winning.</p>{/if}
     <div class="play-on"><a class="button secondary" href={winItLink(letGo)}>Win it this time</a></div>
   {/if}
   <div class:awaited>

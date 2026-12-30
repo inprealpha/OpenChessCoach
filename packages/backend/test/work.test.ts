@@ -138,6 +138,13 @@ describe('in the Review of a game', () => {
     expect(says(fine)).toBeNull();
   });
 
+  it('names no piece that went when the game was lost already', async () => {
+    const { game, queen, knight, says } = await played();
+    game('e2e4 d7d5 e4d5 d8d5 d1g4 c8g4', [[5, -0.6, 0.3, 2, 'b1c3', 'c8g4']], 'Ann');
+    knight('Bob');
+    expect(says(queen('Cy'))!.before).toMatchObject({ times: 1, biggest: [{ lost: 'a knight for a pawn', opponent: 'Bob' }] });
+  });
+
   it('calls no piece lost that was won back, by the move after or the one after that', async () => {
     const { game, says } = await played();
     // The queens go off: 3. Qf3 Qxf3 4. Nxf3.

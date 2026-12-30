@@ -36,6 +36,7 @@ export const PRACTISE: Partial<Record<PlayTopic, Start>> = {
   taken: { kind: 'safe-moves' },
   mates: { kind: 'puzzles', id: 'mate-in-two', name: 'Mate in two' },
   free: { kind: 'puzzles', id: ALONE['free-piece'].id, name: ALONE['free-piece'].name },
+  'won-games': { kind: 'got-away' },
 };
 
 export interface WorkSoFar {

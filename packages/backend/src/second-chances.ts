@@ -62,9 +62,14 @@ interface Row {
   same: string;
 }
 
-/** The rows of a position, or all of them, newest game first. */
-const ROWS = (where = '') => `SELECT c.*, g.start_fen || g.moves || g.date_known || substr(g.played_at, 1, 10) AS same
-  FROM second_chances c JOIN games g ON g.id = c.game_id ${where} ORDER BY g.played_at DESC, g.id DESC`;
+/**
+ * The rows of a position, or all of them, newest game first. A position that came up more than once in a game counts as the
+ * first time: later, a move that loses can be the best one because it repeats the position a third time.
+ */
+const ROWS = (where = '1') => `SELECT c.*, g.start_fen || g.moves || g.date_known || substr(g.played_at, 1, 10) AS same
+  FROM second_chances c JOIN games g ON g.id = c.game_id
+  WHERE ${where} AND NOT EXISTS (SELECT 1 FROM second_chances e WHERE e.game_id = c.game_id AND e.ply < c.ply AND e.position = c.position)
+  ORDER BY g.played_at DESC, g.id DESC`;
 
 /** A position with every game the Player went wrong in it, newest game first. */
 interface Entry extends Waiting {
@@ -268,7 +273,7 @@ export async function playedInLesson({ db, clock, desktopEngine, broadcast }: Ap
     const known: KnownMistake = { ...move, replies: replies[0]?.pv ?? [], lesson: lessonId };
     db.prepare('INSERT OR IGNORE INTO lesson_misses (position, lesson, start_fen, moves, data) VALUES (?, ?, ?, ?, ?)').run(position, lessonId, startFen, moves.join(' '), JSON.stringify(known));
   }
-  const inGames = all<Row>(db, ROWS('WHERE c.position = ?'), position);
+  const inGames = all<Row>(db, ROWS('c.position = ?'), position);
   if (!inGames.length && !one(db, 'SELECT 1 FROM lesson_misses WHERE position = ?', position)) return;
   const now = clock.now().getTime();
   if (!readingCounts(triesOf(db).get(position) ?? [], !inGames.length || isHeld(inGames), now)) return;
@@ -416,7 +421,7 @@ export function chanceSeen({ db, clock, broadcast }: AppContext, { gameId, ply, 
   const move = getReview(db, gameId)?.moves[ply - 1];
   if (!move || move.side !== game.playerSide || !isOwn(getProfile(db), game)) return;
   const position = positionKey(move.fenBefore);
-  const rows = all<Row>(db, ROWS('WHERE c.position = ?'), position);
+  const rows = all<Row>(db, ROWS('c.position = ?'), position);
   if (!isBadGrade(move.grade) && !rows.some((r) => r.game_id === gameId && r.ply === ply && heldIn(r))) return;
   const held = isHeld(rows);
   const when = Math.min(at ?? Infinity, clock.now().getTime());
@@ -466,7 +471,7 @@ function explained(db: Db, gameId: number, ply: number): { explained?: string } 
 /** The mistake a second chance is about, and where it comes from. */
 function askedAbout(app: AppContext, position: string, uci: string | null) {
   if (typeof position !== 'string' || (uci !== null && typeof uci !== 'string')) throw new AppError('bad-request', 'That is not a move.');
-  const rows = all<Row>(app.db, ROWS('WHERE c.position = ?'), position);
+  const rows = all<Row>(app.db, ROWS('c.position = ?'), position);
   const other: Other['from'] | undefined = rows.length ? undefined : app.newPositions.get(position) ?? missedInLessons(app).find((e) => e.position === position)?.from;
   // Asked among the Player's own, so its tries are kept with theirs.
   const own = !other || other.level === undefined || !!one(app.db, 'SELECT 1 FROM stand_ins WHERE position = ?', position);
@@ -749,7 +754,7 @@ export async function lookThrough(app: AppContext, gameId: number): Promise<void
 
 /** The sound moves of a game that Second chances kept as held, the most dangerous first. */
 export function heldMoves(db: Db, gameId: number): KnownMistake[] {
-  return all<Row>(db, ROWS('WHERE c.game_id = ?'), gameId).map(mistakeIn).filter((m) => m.held).sort((a, b) => b.held!.danger - a.held!.danger);
+  return all<Row>(db, ROWS('c.game_id = ?'), gameId).map(mistakeIn).filter((m) => m.held).sort((a, b) => b.held!.danger - a.held!.danger);
 }
 
 /** Positions that wait for the Player before other work goes first: a try takes them about as long as the desktop needs to find one. */

@@ -7,7 +7,6 @@
   import { api, ApiError, isOffline } from '../lib/api.svelte.ts';
   import { talkBoard } from '../lib/talk-board.svelte.ts';
   import { landIfLost } from '../lib/screen-focus.ts';
-  import { asAsked } from '@chess-coach/shared/coach/types';
   import type { CoachThread } from '../lib/coach.svelte.ts';
   import ConfirmDialog from './ConfirmDialog.svelte';
   import OwnLines from './OwnLines.svelte';
@@ -64,7 +63,7 @@
       ({ talks } = await api.request('coach.forget', { talk: id }));
       for (const { said } of gone) {
         // “Another one” under its board would go on from what is forgotten.
-        if (thread.forget(asAsked(said)).some((e) => e.board)) talkBoard.close();
+        if (thread.forget(said).some((e) => e.board)) talkBoard.close();
       }
     });
     // Not before: the button to forget them would come back for a moment.
@@ -86,10 +85,10 @@
       <li>
         <div>
           <p class="muted">{day(talk.at)}{talk.about ? `, about ${talk.about}` : ''}</p>
-          <p>“{asAsked(talk.said)}”</p>
+          <p>“{talk.said}”</p>
           {#if talk.answer}<details><summary>What the Coach said</summary><p class="muted">{talk.answer}</p></details>{/if}
         </div>
-        <button type="button" class="secondary" aria-label="Forget “{asAsked(talk.said)}”" disabled={api.state !== 'online' || thread.busy} onclick={() => forget([talk], talk.id)}>Forget</button>
+        <button type="button" class="secondary" aria-label="Forget “{talk.said}”" disabled={api.state !== 'online' || thread.busy} onclick={() => forget([talk], talk.id)}>Forget</button>
       </li>
     {/each}
   </ul>

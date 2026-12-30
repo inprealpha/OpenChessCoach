@@ -161,6 +161,20 @@ it('counts one position from two games once, and offers it first', async () => {
   expect(await c.request('chances.next', {})).toMatchObject({ fresh: 2, chance: { games: 2 } });
 });
 
+it('takes a position that came up twice in a game as the first time, when a move that loses wasn’t yet a draw by repetition', async () => {
+  const { app, c, db } = await scanned();
+  const { position } = (await c.request('chances.next', {})).chance!;
+  const row = rows<{ game_id: number; ply: number; data: string }>(app, 'SELECT game_id, ply, data FROM second_chances WHERE position = ?', position)[0]!;
+  const first = JSON.parse(row.data);
+  // Four moves later the same position, where another move was wrong and one that loses now repeats it a third time.
+  const [wrong, loses] = legalMoves(first.fenBefore).filter((uci) => uci !== first.uci && !first.candidates.some((l: { uci: string }) => l.uci === uci));
+  const again = { ...first, ply: row.ply + 8, uci: wrong, candidates: [{ uci: loses, san: playUci(first.fenBefore, loses!)!.san, score: { cp: 0 }, pv: [loses], repeats: loses }] };
+  db.prepare('INSERT INTO second_chances SELECT game_id, ply + 8, position, win_loss, reach, ? FROM second_chances WHERE game_id = ? AND ply = ?').run(JSON.stringify(again), row.game_id, row.ply);
+  expect((await c.request('chances.next', { position })).chance).toMatchObject({ position, ply: row.ply });
+  expect((await c.request('chances.answer', { position, uci: wrong! })).move!.ply).toBe(row.ply);
+  expect((await c.request('chances.answer', { position, uci: null })).solution!.best[0]).toBe(first.candidates[0].uci);
+});
+
 it('leaves out positions almost nobody at the Player\'s rating solves, and ranks the rest by worth', async () => {
   const { app, c, db } = await scanned();
   db.prepare('UPDATE second_chances SET reach = 0.05 WHERE ply = 21').run();

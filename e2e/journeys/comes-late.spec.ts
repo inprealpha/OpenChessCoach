@@ -157,7 +157,7 @@ test.describe('on a phone', { tag: '@browsers' }, () => {
     expect(seen).toEqual(['', 'Find one you missed in your own game']);
   });
 
-  for (const doing of ['typing', 'choosing a topic']) test(`the box about your play stays under the finger of a Player who is ${doing} while the desktop finds what to work on`, async ({ paired: page, app }) => {
+  for (const doing of ['typing', 'reading further down']) test(`the box about your play stays under the finger of a Player who is ${doing} while the desktop finds what to work on`, async ({ paired: page, app }) => {
     await playedGames(app);
     await page.goto(app.url);
     await expect.poll(async () => (await app.rows('game_turns')).length, { timeout: 60_000 }).toBeGreaterThan(40);
@@ -185,7 +185,8 @@ test.describe('on a phone', { tag: '@browsers' }, () => {
     else {
       // Low enough that the page can be scrolled before there is anything to work on.
       await page.setViewportSize({ width: 390, height: 450 });
-      await page.getByRole('button', { name: 'Forks' }).evaluate((e) => { e.scrollIntoView({ block: 'start' }); });
+      await box.evaluate((e) => { e.scrollIntoView({ block: 'start' }); });
+      expect(await page.evaluate(() => scrollY)).toBeGreaterThan(100);
     }
     await page.waitForTimeout(500);
     const seen = await everyFrame(page, () => Math.round(document.querySelector('.coach input')!.getBoundingClientRect().top), async () => {
@@ -243,7 +244,8 @@ test.describe('on a phone', { tag: '@browsers' }, () => {
     const board = () => Math.round(document.querySelector('.talk-board .board')?.getBoundingClientRect().top ?? -1);
     const buttons = () => Math.round(document.querySelector('.talk-board .steps')!.getBoundingClientRect().top);
     position('28 August 2025');
-    await page.getByRole('button', { name: 'Forks' }).click();
+    await page.getByRole('textbox', { name: 'Your question' }).fill('Teach me forks from my own games');
+    await page.getByRole('button', { name: 'Ask the Coach' }).click();
     await expect(coachs.locator('.says')).toHaveText('Find White’s move.');
     // Neither a wrong move, whose answer takes two lines, nor the way back from it moves them.
     await page.waitForTimeout(500);

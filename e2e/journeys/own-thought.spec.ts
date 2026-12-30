@@ -229,6 +229,42 @@ test.describe('with a Coach that writes slowly', () => {
     expect(waiting.map((s) => s.arrows)).toEqual(waiting.map(() => 0));
     expect(new Set(waiting.flatMap((s) => s.top ?? [])).size).toBe(1);
   });
+
+  test('on a small phone, a second question stays whole in view as the keyboard goes', async ({ paired: page, app }) => {
+    const small = { width: 375, height: 553 };
+    await page.setViewportSize(small);
+    await expect.poll(async () => (await app.rows('game_scans')).length).toBe(1);
+    await page.goto(`${app.url}/#/second-chances`);
+    await expect(board(page)).toHaveAccessibleName('Second chance board');
+    const mistake = await answerTo(app, await fenOf(page));
+    await tryMove(page, mistake.candidates[0]!.uci);
+    await page.getByRole('button', { name: /^(Ask|Say) why$/ }).click();
+    await box(page).fill('Why does it work?');
+    await box(page).press('Enter');
+    await coachIdle(page);
+    const text = 'You could have castled first. That keeps your king safe, and the knight on c3 stays guarded by the pawn on b2. '.repeat(3);
+    app.coach.script({ kind: 'reply', reply: { text } });
+    await box(page).fill('And what comes next?');
+    await box(page).press('Enter');
+    await expect(page.locator('.log > .streaming')).toContainText('pawn on b2');
+    // The keyboard gives its room back before the board takes it.
+    await page.setViewportSize({ ...small, height: 1000 });
+    await page.waitForTimeout(100);
+    await page.setViewportSize(small);
+    /** How far the question begins below the top of the conversation. */
+    const below = () => page.locator('.log').evaluate((log) => Math.round([...log.querySelectorAll(':scope > .from-player')].at(-1)!.getBoundingClientRect().top - log.getBoundingClientRect().top));
+    await expect.poll(below).toBe(0);
+    await coachIdle(page);
+    expect(await below()).toBe(0);
+    // Read further, it stays there.
+    await page.locator('.log').hover();
+    await page.mouse.wheel(0, 60);
+    await expect.poll(below).toBeLessThan(-10);
+    const read = await page.locator('.log').evaluate((log) => log.scrollTop);
+    await page.setViewportSize({ ...small, height: 560 });
+    await page.waitForTimeout(100);
+    expect(await page.locator('.log').evaluate((log) => log.scrollTop)).toBe(read);
+  });
 });
 
 test.describe('with a game where the Player was winning', () => {

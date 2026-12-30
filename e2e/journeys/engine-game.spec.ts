@@ -470,7 +470,8 @@ test('the Player practises an opening of their own: the opponent heads for it as
     // The opening is kept with the game.
     if (i === 1) await paired.reload();
   }
-  expect(((await storedOnDevice(paired, 'engineGame')) as { moves: string[] }).moves.filter((_, i) => i % 2 === 0)).toEqual(['e2e4', 'd2d4', 'e4e5', 'g1f3', 'f1e2', 'e1g1']);
+  // A move is saved just after it shows.
+  await expect.poll(async () => ((await storedOnDevice(paired, 'engineGame')) as { moves: string[] }).moves.filter((_, i) => i % 2 === 0)).toEqual(['e2e4', 'd2d4', 'e4e5', 'g1f3', 'f1e2', 'e1g1']);
   await expect(plan).toBeVisible();
 });
 

@@ -44,7 +44,7 @@
   const tell = async () => { await board.tell(); await landIfLost(); };
 </script>
 
-<section class="talk-board" aria-label="The Coach’s board">
+<section class="talk-board" class:just-back={justBack} aria-label="The Coach’s board">
   <header>
     <h3>{own ? 'This game' : shown.title}</h3>
     {#if board.looking || shown.gameId === undefined}
@@ -58,7 +58,7 @@
   <div class="steps">
     {#if board.looking}
       {#if missed}<button type="button" disabled={board.busy} onclick={tryAgain}>Try again</button>{/if}
-      <button type="button" class="secondary" disabled={board.busy} onclick={() => justBack || tell()}>Show the move</button>
+      <button type="button" class="secondary" disabled={board.busy} onclick={tell}>Show the move</button>
     {:else}
       <StepButtons scrolls onfirst={() => stepLine(line, 'first')} onprevious={() => stepLine(line, 'previous')} onnext={() => stepLine(line, 'next')} onlast={() => stepLine(line, 'last')} />
     {/if}
@@ -83,6 +83,7 @@
     .talk-board :global(.under) { margin-top: 0; }
   }
   .steps { display: flex; gap: 8px; }
+  .just-back .steps { pointer-events: none; }
   .steps > :global(button) { flex: 1; }
   .another { margin-top: 8px; }
   .another button { width: 100%; }

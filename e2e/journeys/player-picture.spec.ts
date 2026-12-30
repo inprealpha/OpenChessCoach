@@ -475,6 +475,23 @@ test('a move that still wins isn’t taken for the checkmate that was missed', a
   await expect(coachs.getByRole('button', { name: 'Another one' })).toBeVisible();
 });
 
+test('a device slow to draw shows the move at the first press', async ({ paired: page, app }) => {
+  await playedGames(app);
+  await page.addInitScript(() => {
+    const draw = requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (then) => draw(() => setTimeout(() => then(performance.now()), 150));
+  });
+  await page.goto(`${app.url}/#/profile`);
+  await page.reload();
+  const coachs = page.getByRole('region', { name: 'The Coach’s board' });
+  app.coach.script({ kind: 'reply', show: { day: '11 January 2026', move: '3. Qg4', find: true }, reply: { text: 'What would you play here?' } });
+  await askCoach(section(page), 'Teach me forks from my own games');
+  await play(page, 'd1g4');
+  await coachs.getByRole('button', { name: 'Try again' }).click();
+  await coachs.getByRole('button', { name: 'Show the move' }).click();
+  await expect(coachs.getByRole('button', { name: 'Another one' })).toBeVisible();
+});
+
 for (const width of [1280, 390, 320]) {
   test(`at ${width}px, what the Coach advises starts with one press`, { tag: width === 390 ? '@browsers' : [] }, async ({ paired: page, app }) => {
     await page.setViewportSize({ width, height: width === 1280 ? 800 : width === 390 ? 664 : 568 });

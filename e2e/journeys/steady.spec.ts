@@ -288,6 +288,40 @@ test.describe('on a phone', { tag: '@browsers' }, () => {
     await expect(square(paired, 'e2')).toHaveAccessibleName(/pawn/);
   });
 
+  test('a press does what was under the finger as it went down, though the page moves before it comes up', async ({ paired, app }) => {
+    // What comes in above moves everything down while the button is held, by its own height or more.
+    const press = async (thing: Locator, meanwhile: 'moves' | 'goes', slides = 0) => {
+      await settled(paired);
+      await thing.scrollIntoViewIfNeeded();
+      const box = await boxOf(thing);
+      await thing.evaluate((el, goes) => addEventListener('pointerdown', () => {
+        if (goes) return el.remove();
+        const above = document.createElement('div');
+        above.style.height = `${el.getBoundingClientRect().height + 8}px`;
+        el.closest('main')!.style.overflowAnchor = 'none';
+        el.closest('ul, nav, form, section')!.before(above);
+      }, { once: true }), meanwhile === 'goes');
+      await paired.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await paired.mouse.down();
+      if (meanwhile === 'moves') await expect.poll(async () => (await boxOf(thing)).y - box.y).toBeGreaterThan(box.height);
+      if (slides) await paired.mouse.move(box.x + box.width / 2 - slides, box.y + box.height / 2);
+      await paired.mouse.up();
+    };
+    await paired.goto(`${app.url}/#/menu`);
+    await press(paired.getByRole('link', { name: /^Lessons/ }).first(), 'moves');
+    await expect(paired.getByRole('heading', { level: 1, name: 'Lessons' })).toBeVisible();
+    // Who slides off it means to let it be.
+    await paired.goto(`${app.url}/#/menu`);
+    await press(paired.getByRole('link', { name: /^Lessons/ }).first(), 'moves', 60);
+    await paired.waitForTimeout(500);
+    await expect(paired).toHaveURL(/#\/menu$/);
+    // What takes the place of a thing that went wasn't pressed.
+    await paired.goto(`${app.url}/#/menu`);
+    await press(paired.getByRole('link', { name: /^Lessons/ }).first(), 'goes');
+    await paired.waitForTimeout(500);
+    await expect(paired).toHaveURL(/#\/menu$/);
+  });
+
   test('a connection that is back within a moment changes nothing in sight', async ({ paired, app }) => {
     const drop = await losable(paired);
     await expect.poll(async () => (await app.rows('game_scans')).length).toBe(1);

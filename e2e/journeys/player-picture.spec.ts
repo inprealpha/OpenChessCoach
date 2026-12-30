@@ -208,7 +208,7 @@ for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: width === 1280 ? 800 : 844 });
     let looking = JSON.stringify({ done: 27, total: 300 });
     await page.routeWebSocket(/\/ws\b/, (ws) => {
-      ws.connectToServer().onMessage((message) => ws.send(String(message).replace(/"looking":(null|\{[^}]*\})/, `"looking":${looking}`)));
+      ws.connectToServer().onMessage((message) => ws.send(String(message).replace(/"looking":(null|\{[^}]*\})/, `"looking":${looking}`).replace(/"topic":"taken","verdict":"\w+"/, '"topic":"taken","verdict":"less"')));
     });
     await playedGames(app);
     await page.goto(`${app.url}/#/profile`);
@@ -216,6 +216,8 @@ for (const width of [1280, 390]) {
     await expect(section(page).getByText('You had this position 6 times and went wrong every time, with 3. Qg4.', { exact: false })).toBeVisible({ timeout: 60_000 });
     await expect(section(page).getByRole('status').filter({ hasText: 'Your desktop has looked through 27 of 300 games. This follows along, and what to work on stands here after 30.' })).toBeVisible();
     await expect(section(page).getByRole('heading', { name: 'What to work on' })).toHaveCount(0);
+    // It may be their pieces, so those aren't called a strength yet.
+    await expect(section(page).getByText('keeping your pieces safe')).toHaveCount(0);
     looking = JSON.stringify({ done: 30, total: 300 });
     await page.reload();
     await expect(section(page).getByRole('heading', { name: 'What to work on' })).toBeVisible();

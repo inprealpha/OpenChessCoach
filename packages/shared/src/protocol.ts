@@ -298,11 +298,10 @@ export interface SecondChanceAnswer {
     explained?: string;
     /** Why the best move works, as `said`. */
     said?: string;
-    /** The Engine's best line, in UCI, and the other sound moves. */
+    /** The Engine's best line, in UCI. */
     best: string[];
     bestScore: Score;
     bestFurther: SoundPoint;
-    alsoSound: string[];
     /** It won't come back (see `schedule`). */
     done: boolean;
   } | null;

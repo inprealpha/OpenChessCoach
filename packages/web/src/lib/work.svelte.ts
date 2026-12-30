@@ -1,7 +1,6 @@
 // The piece of work the Player agreed to (shared/work.ts), as the desktop keeps it, for every screen that shows it.
 import type { PlayTopic } from '@chess-coach/shared/traits';
 import { WORK, type WorkSoFar } from '@chess-coach/shared/work';
-import type { ResponseBody } from '@chess-coach/shared/protocol';
 import { api } from './api.svelte.ts';
 import { choiceOf, rememberChoice } from './folds.ts';
 
@@ -38,10 +37,12 @@ class KeptWork {
 
 export const keptWork = new KeptWork();
 
-/** What the game in a Review has in common with the Player's others. The Review asks as it opens, so that its summary has it from the start. */
-class WorkInGame {
+/** What the desktop says of the game in a Review. The Review asks as it opens, so that its summary has it from the start. */
+class OfThisGame<T> {
   private gameId?: number;
-  now = $state.raw<ResponseBody<'play.workIn'>>(null);
+  now = $state.raw<T | null>(null);
+
+  constructor(private readonly ask: (gameId: number) => Promise<T | null>) {}
 
   /** On a first evening the desktop is still at the Player's games when the Review opens. Once it says something, that stays. */
   follow(of: () => number): void {
@@ -49,9 +50,12 @@ class WorkInGame {
       const gameId = of();
       void api.playerPicture;
       if (gameId !== this.gameId) [this.gameId, this.now] = [gameId, null];
-      if (api.state === 'online' && !this.now) void api.request('play.workIn', { gameId }).then((w) => { if (gameId === this.gameId) this.now ??= w; }, () => undefined);
+      if (api.state === 'online' && !this.now) void this.ask(gameId).then((said) => { if (gameId === this.gameId) this.now ??= said; }, () => undefined);
     });
   }
 }
 
-export const workInGame = new WorkInGame();
+/** What it has in common with the Player's others. */
+export const workInGame = new OfThisGame((gameId) => api.request('play.workIn', { gameId }));
+/** Whether it was as good as won and got away. */
+export const letGoHere = new OfThisGame(async (gameId) => (await api.request('play.letGo', { gameId })).games[0] ?? null);

@@ -275,6 +275,16 @@
   $effect(() => {
     if (asksKnown && !offline) rememberChoice('menu-ask', asks ? 'yes' : 'no');
   });
+  /** Whether a won game of theirs got away, to win after all: the Play screen has it. */
+  let gotAway = $state(choiceOf('menu-got-away', ['yes', 'no'], 'no') === 'yes');
+  $effect(() => {
+    void api.playerPicture;
+    if (api.state !== 'online') return;
+    void api.request('play.letGo', {}).then(({ games }) => {
+      gotAway = games.length > 0;
+      rememberChoice('menu-got-away', gotAway ? 'yes' : 'no');
+    }, () => undefined);
+  });
   /** Everything there is to do, under the names the header uses. What the card above shows already isn't said again: a second chance there, the search for one, or a new game leaves its row out. */
   const choices = $derived(([
     { href: '#/second-chances', title: 'Second chances', role: 'queen', text: waiting, works: Boolean(offline && (chances?.scan.total || today)) },
@@ -283,7 +293,7 @@
       text: nextLesson && (playing || offered || resigned || won || playNext) ? `Next: ${nextLesson.lesson.name}${nextLesson.why === 'yours' ? ', from your games' : ''}.` : 'Themes, openings and endgames.' },
     { href: '#/puzzles', title: 'Puzzles', role: 'knight', text: 'Find the move in a real game.', works: cached },
     { href: '#/engine-game', title: 'Play a game', role: 'king', works: cached || engineStatus.ready,
-      text: inProgress && !playing && !undecided ? `Your game waits at move ${inProgress.moveNumber}.` : 'At your level, or like somebody you know.' },
+      text: inProgress && !playing && !undecided ? `Your game waits at move ${inProgress.moveNumber}.` : gotAway ? 'Or win one that got away.' : 'At your level, or like somebody you know.' },
     { href: '#/games', title: 'Your games', role: 'bishop', works: false,
       text: games === 'own' ? `${total.toLocaleString()} ${total === 1 ? 'game' : 'games'} so far.` : 'From Lichess, chess.com or a PGN.' },
   ] as const).filter((c) => (c.href !== '#/second-chances' || playing || !(offered || searching || undecided)) && (c.href !== '#/engine-game' || !playNext) && (c.href !== '#/profile?ask=1' || (asksKnown ? asks : askedLast))));

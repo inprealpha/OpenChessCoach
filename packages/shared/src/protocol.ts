@@ -83,9 +83,9 @@ export interface NewGames {
   late?: true;
   /** The newest few. `moments`: how many positions are worth another try, null until the desktop has looked through the game. */
   games: (GameSummary & { moments: number | null })[];
-  /** The newest of them that the Player lost and hasn't tried again yet, also when they won later that evening. No `chance`: the desktop is still looking for their first mistake in it. */
+  /** The newest of them that the Player lost and hasn't tried again yet, unless `won` is there. No `chance`: the desktop is still looking for their first mistake in it. */
   lost: { opponent: string; chance: SecondChance | null; resigned?: Resigned } | null;
-  /** The newest of them, when the Player won it, with its last position. */
+  /** The newest of them, when the Player won it, with its last position, until its Review is made. */
   won?: Pick<GameSummary, 'id' | 'opponent' | 'playerSide'> & { fen: string };
 }
 
@@ -569,8 +569,11 @@ export interface RequestMap {
   'play.picture': { req: Record<string, never>; res: PlayerPicture };
 
 
-  /** How far the desktop is with the Player's games, for the menu; null where little is left. Asking has it go through them. */
-  'play.looking': { req: Record<string, never>; res: { done: number; total: number; minutes: number | null } | null };
+  /**
+   * Has the desktop go through the Player's games. How far it is stands in How you play alone: on the menu, 12 of 12 readers
+   * took "2 of 300 looked through" for homework they were behind on, or asked what it was for.
+   */
+  'play.looking': { req: Record<string, never>; res: null };
 
   /** What the Player said they would work on, with what the games since show; null where there is nothing. */
   'play.work': { req: Record<string, never>; res: WorkSoFar | null };

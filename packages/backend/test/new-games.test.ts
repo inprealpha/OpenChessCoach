@@ -410,18 +410,21 @@ it('names the game they have just lost, looks through it before all others, and 
   await expect.poll(async () => (await news()).lost, { timeout: 20_000 }).toMatchObject({ chance: { position: chance!.position } });
   await c.request('chances.answer', { position: chance!.position, uci: 'b1c3' });
   expect((await news()).lost).toBeNull();
-  // It still leads when they won later that evening, but not a win hours later.
+  // A win later that evening comes first until its Review is made, and the loss is still there then. Not after a win hours later.
   app.app.db.prepare("DELETE FROM chance_tries").run();
-  const wonAt = (at: number) => app.app.db.prepare("UPDATE games SET played_at = ? WHERE source_id = 'won00006'").run(new Date(at).toISOString());
+  const wonAt = (at: number) => app.app.db.prepare("UPDATE games SET played_at = ?, moves = 'e2e4 e7e5 d1h5 b8c6 f1c4 g8f6 h5f7' WHERE source_id = 'won00005'").run(new Date(at).toISOString());
   wonAt(NOW + 4 * 60 * MINUTE);
   expect((await news()).lost).toBeNull();
   wonAt(NOW);
-  expect((await news()).lost).toMatchObject({ opponent: 'rival-earlier1' });
+  const { id: won } = (await news()).won!;
+  expect((await news()).lost).toBeNull();
+  await c.request('review.start', { gameId: won });
+  expect(await news()).toMatchObject({ lost: { opponent: 'rival-earlier1' } });
   // Tried, it makes room.
   await c.request('chances.answer', { position: chance!.position, uci: 'b1c3' });
   expect((await news()).lost).toBeNull();
   // The same result is a loss for the other side.
-  app.app.db.prepare("UPDATE games SET player_side = 'black' WHERE source_id = 'won00006'").run();
+  app.app.db.prepare("UPDATE games SET player_side = 'black', played_at = ? WHERE source_id = 'won00006'").run(new Date(NOW + 1).toISOString());
   expect((await news()).lost).toMatchObject({ opponent: 'Owner' });
   // Reviewed, it is done with: the loss before it doesn't take its place at the head of the menu.
   app.app.db.prepare("DELETE FROM chance_tries").run();

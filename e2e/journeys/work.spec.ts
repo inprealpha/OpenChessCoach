@@ -173,7 +173,7 @@ for (const width of [1280, 390]) {
   });
 }
 
-test('while the games are looked through, the menu counts them in one place', async ({ paired: page, app }) => {
+test('while the games are looked through, the menu counts them on its card alone', async ({ paired: page, app }) => {
   await playedGames(app);
   let found = false;
   const looking = { scan: { done: 4, total: 40, running: true, failed: 0 }, due: 0 };
@@ -193,7 +193,6 @@ test('while the games are looked through, the menu counts them in one place', as
     desktop.onMessage((message) => {
       const m = JSON.parse(String(message)) as { id?: number; data?: Record<string, unknown> };
       const type = m.id === undefined ? undefined : asked.get(m.id);
-      if (type === 'play.looking') m.data = { done: 7, total: 120, minutes: 2 };
       if (type === 'chances.next' && m.data) Object.assign(m.data, looking, { fresh: 1 });
       ws.send(JSON.stringify(m));
     });
@@ -206,5 +205,5 @@ test('while the games are looked through, the menu counts them in one place', as
 
   found = true;
   await expect(menu.getByRole('link', { name: 'Choose your move' })).toBeVisible({ timeout: 30_000 });
-  await expect(counts).toHaveText('7 of 120 looked through, about 2 min left.');
+  await expect(counts).toHaveCount(0);
 });

@@ -463,19 +463,6 @@ function lookSoon(app: AppContext, rows: readonly Row[]): boolean {
   return true;
 }
 
-/** How long the games looked through since the app started took. */
-const pace = new WeakMap<AppContext, { games: number; ms: number }>();
-/** Before this many, the first of them, still starting the Engine, would say too much. */
-const PACE_AFTER = 5;
-
-/** How many minutes the games still to be looked through will take, by those before them. */
-export function minutesLeft(app: AppContext, looking: PlayerPicture['looking']): number | null {
-  const { games, ms } = pace.get(app) ?? { games: 0, ms: 0 };
-  // The last games are looked through, and the positions that came back are being checked: how long that takes isn't known.
-  if (!looking || looking.done >= looking.total) return null;
-  return games >= PACE_AFTER ? Math.max(1, Math.ceil(((looking.total - looking.done) * ms) / games / 60_000)) : null;
-}
-
 /** How many games are looked through before a screen showing the picture hears of it, and before the positions that came back are checked. */
 const TELL_EVERY = 5;
 const CHECK_EVERY = 50;
@@ -506,15 +493,12 @@ async function look(app: AppContext): Promise<void> {
     if (app.stopping.aborted) return;
     const id = nextToLook(app, ownRows(app.db));
     if (id === undefined) break;
-    const began = performance.now();
     await attempt(id, `game ${id}`, async () => {
       const game = getGame(app.db, id);
       const swept = await app.desktopEngine.sweep(game.moves, game.startFen, app.stopping, undefined, 'picture');
       if (sideOf(app.db, id) === game.playerSide) keepTurns(app.db, id, swept, game.playerSide);
     });
     if (i % CHECK_EVERY === 0) await attempt(CHECKING, 'positions that came back', () => checkReturning(app));
-    const { games, ms } = pace.get(app) ?? { games: 0, ms: 0 };
-    pace.set(app, { games: games + 1, ms: ms + performance.now() - began });
     if (i % TELL_EVERY === 0) app.broadcast({ kind: 'player-picture' });
   }
   if (!app.stopping.aborted) await attempt(CHECKING, 'positions that came back', () => checkReturning(app));

@@ -1,22 +1,18 @@
 import { fetchPastYear } from '../imports/new-games.ts';
 import { ownOpenings } from '../own-openings.ts';
-import { LOOK_GAMES, minutesLeft, ownRows, pictureOf } from '../player-picture.ts';
+import { LOOK_GAMES, ownRows, pictureOf } from '../player-picture.ts';
 import { ratingStories } from '../rating.ts';
 import { keepWork, workAt, workIn, workSoFar } from '../work.ts';
 import { AppError } from '../errors.ts';
 import { somebody } from '../somebody.ts';
 import type { AppContext, HandlerMap } from './index.ts';
 
-/** Fewer games than this are done before anybody has read that they are waited for. */
-const WORTH_SAYING = 10;
-
-/** Starts it too: nobody has to open How you play first. */
-function looking(app: AppContext) {
+/** The menu asks, so that nobody has to open How you play first. */
+function looking(app: AppContext): null {
   // The month that comes first is too little for most.
-  const fetching = ownRows(app.db, LOOK_GAMES).length < LOOK_GAMES && fetchPastYear(app);
-  const { looking: now, games } = pictureOf(app);
-  if (!fetching && (!now || now.total - now.done <= WORTH_SAYING)) return null;
-  return { ...(now ?? { done: games, total: games }), minutes: fetching ? null : minutesLeft(app, now) };
+  if (ownRows(app.db, LOOK_GAMES).length < LOOK_GAMES) fetchPastYear(app);
+  pictureOf(app);
+  return null;
 }
 
 export const playHandlers: HandlerMap<'play.looking' | 'play.openings' | 'play.somebody' | 'play.picture' | 'play.work' | 'play.workAt' | 'play.workIn' | 'play.keepWork' | 'play.rating'> = {

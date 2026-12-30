@@ -266,15 +266,6 @@ export interface NamedGame {
 /** What the button after a found move says, and asks the Coach: the next one on the same topic. */
 export const ANOTHER = 'Another one';
 
-/** What people name when they want to practise something, each a thing the Coach finds in their moves. */
-const TOPICS = { Forks: 'forks', Checkmates: 'the checkmates I missed', Endgames: 'endgames' } as const;
-export type Topic = keyof typeof TOPICS;
-export const TOPIC_NAMES = Object.keys(TOPICS) as Topic[];
-/** What a topic's button asks the Coach. */
-export const teach = (topic: Topic): string => `Teach me ${TOPICS[topic]} with positions from my own games. One at a time: I find the move first.`;
-/** A question as the Player knows it: the button they pressed, or their own words. All four readers of a conversation wondered who had typed the button's. */
-export const asAsked = (question: string): string => TOPIC_NAMES.find((topic) => question === teach(topic)) ?? question;
-
 /** The two starts that depend on what the answer is about, by the names the Coach gives them. */
 export const THIS_AGAIN = 'Again: this position';
 export const FROM_HERE = 'Game: from this position';

@@ -15,7 +15,7 @@
   import { tick, untrack } from 'svelte';
   import { LAST_OF, LAST_ONES, LOOKED_GAMES, TRAITS } from '@chess-coach/shared/traits';
   import { keeps, repeatSays, SETTLED, standsOut, workOn, type RepeatState, type Seen, type Trait } from '@chess-coach/shared/player-picture';
-  import { ANOTHER, asAsked, teach, TOPIC_NAMES, type Start } from '@chess-coach/shared/coach/types';
+  import { ANOTHER, type Start } from '@chess-coach/shared/coach/types';
   import { ALONE } from '@chess-coach/shared/content/idea-puzzles';
   import { INITIAL_FEN } from '@chess-coach/shared/chess';
   import { HOW, PRACTISE } from '@chess-coach/shared/work';
@@ -136,7 +136,7 @@
     const question = typed || suggested;
     const { onScreen } = talkBoard;
     const { fen } = talkBoard.line;
-    const answered = coach.ask({ job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question, ...(onScreen ? { board: onScreen } : {}) }, asAsked(question));
+    const answered = coach.ask({ job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question, ...(onScreen ? { board: onScreen } : {}) }, question);
     // The answer comes in below: two of three test players lost sight of it.
     await tick();
     [...section?.querySelectorAll('.from-player') ?? []].at(-1)?.scrollIntoView({ block: 'start' });
@@ -204,15 +204,9 @@
       </div>
     {/if}
     {#if picture.games && api.coach.provider !== 'off'}
-      {#if !coach.entries.length}<p class="muted ideas">What do you think costs you most games? Say it, and see if it’s true. Or ask what kind of player you are.</p>{/if}
+      {#if !coach.entries.length}<p class="muted ideas">What do you think costs you most games? Say it, and see if it’s true. Or ask what kind of player you are, or to practise something on your own games.</p>{/if}
       {#if talkBoard.shown && !boardBeside}<TalkBoard board={talkBoard} onclose={closeBoard} onanother={canAsk() ? another : undefined} />{/if}
       <CoachPanel thread={coach} onwhy={ask} onboard={showAgain} onBoard={talkBoard.shown} placeholder={suggested} aboutPlayer standalone onremembered={() => remembers?.show()} />
-      {#if !coach.entries.length && picture.games >= LOOKED_GAMES}
-        <div class="topics" role="group" aria-labelledby="topics">
-          <p class="muted" id="topics">Or practise one thing on your own games:</p>
-          {#each TOPIC_NAMES as topic (topic)}<button type="button" class="secondary" disabled={!canAsk()} onclick={() => press(teach(topic))}>{topic}</button>{/each}
-        </div>
-      {/if}
     {/if}
     {#each sides as { title, verdict, traits, forks, repeats } (title)}
       <h3>{title}</h3>
@@ -258,8 +252,6 @@
   li { padding: 10px 0; border-bottom: 1px solid var(--line); }
   p { margin: 4px 0 0; }
   h2 + p, .ideas { margin-top: 10px; }
-  .topics { display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 0 12px; border-bottom: 1px solid var(--line); }
-  .topics p { flex: 1 0 100%; }
   .well { margin-top: 8px; line-height: 1.4; }
   .muted { font-size: var(--type-14); line-height: 1.4; }
   :is(li, .work) > a + a { margin-left: 14px; }

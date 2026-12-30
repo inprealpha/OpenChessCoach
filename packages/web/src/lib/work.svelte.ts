@@ -49,7 +49,8 @@ export const keptWork = new KeptWork();
 
 /** What the desktop says of the game in a Review. The Review asks as it opens, so that its summary has it from the start. */
 class OfThisGame<T> {
-  private about?: string;
+  private gameId?: number;
+  private saidOf?: PlayTopic;
   now = $state.raw<T | null>(null);
 
   /** `work`: what they work on, where it is said of that too. */
@@ -60,9 +61,12 @@ class OfThisGame<T> {
     $effect(() => {
       const gameId = of();
       void api.playerPicture;
-      const about = `${gameId} ${this.work()}`;
-      if (about !== this.about) [this.about, this.now] = [about, null];
-      if (gameId && api.state === 'online' && !this.now) void this.ask(gameId).then((said) => { if (about === this.about) this.now ??= said; }, () => undefined);
+      const work = this.work();
+      const other = work !== this.saidOf;
+      if (gameId !== this.gameId) this.now = null;
+      [this.gameId, this.saidOf] = [gameId, work];
+      // What stands there stays until the answer is here: the button they agreed with is in it, and has the focus.
+      if (gameId && api.state === 'online' && (other || !this.now)) void this.ask(gameId).then((said) => { if (gameId === this.gameId && work === this.saidOf && (other || said)) this.now = said; }, () => undefined);
     });
   }
 }

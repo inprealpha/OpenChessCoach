@@ -21,7 +21,7 @@ for (const width of [1280, 390, 320]) {
     const summary = page.getByRole('region', { name: 'Game summary' });
     await expect(summary.getByRole('heading', { name: 'Not only in this game' })).toBeVisible({ timeout: 60_000 });
     await expect(summary).toContainText('3. Qg4 left your queen to be taken. You also left and lost a queen with 3. Qg4 against Them.');
-    await expect(summary).toContainText('Before each move: what can they take?');
+    await expect(summary).toContainText('They moved: what can they take, now and after your move?');
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     await summary.getByRole('button', { name: 'Yes, work on it' }).click();
     await expect(summary.getByRole('button', { name: 'Take it off the main menu' })).toBeFocused();
@@ -30,9 +30,9 @@ for (const width of [1280, 390, 320]) {
     playedSince(app, 3);
     await page.goto(app.url);
     await page.goto(lostReview(app));
-    await expect(summary).toContainText('Before each move: what can they take? In this game you left something: 3. Qg4.');
+    await expect(summary).toContainText('They moved: what can they take, now and after your move? In this game you left something: 3. Qg4.');
     await page.goto(app.url);
-    await expect(line(page)).toHaveText('Before each move: what can they take?');
+    await expect(line(page)).toHaveText('They moved: what can they take, now and after your move?');
     await expect(line(page)).toBeInViewport({ ratio: 1 });
     // The smallest phone has room for the first three rows.
     await expect(page.getByRole('link', { name: width === 320 ? /^Puzzles/ : /^Your games/ })).toBeInViewport({ ratio: 1 });
@@ -72,7 +72,7 @@ test('a second chance asks too, once they have found a better move than the one 
   await play(page, 'b1c3');
   await expect(page.getByText('Nc3 works.')).toBeVisible();
   await keep.click();
-  await expect(page.getByText('On your main menu: “Before each move: what can they take?”')).toBeVisible();
+  await expect(page.getByText('On your main menu: “They moved: what can they take, now and after your move?”')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Take it off the main menu' })).toBeFocused();
 });
 
@@ -132,12 +132,12 @@ test('after twenty games without a clear change the box asks what else to do, an
   await expect(region.getByText(/^24 games since: you left something \d+ times in 10 games, before that \d+\. No clear change yet\.$/)).toBeVisible();
   await expect(region.getByRole('textbox', { name: 'Your question' })).toHaveAttribute('placeholder', 'What else could I work on?');
   await page.goto(app.url);
-  await expect(line(page)).toHaveText('Before each move: what can they take?');
+  await expect(line(page)).toHaveText('They moved: what can they take, now and after your move?');
 
   // The same games, had nothing been left in them.
   app.app.db.prepare("UPDATE game_turns SET turns = replace(replace(replace(turns, ',1,\"', ',0,\"'), ',2,\"', ',0,\"'), ',3,\"', ',0,\"') WHERE game_id IN (SELECT id FROM games ORDER BY played_at DESC, id DESC LIMIT 24)").run();
   await page.reload();
-  await expect(line(page)).toHaveText('Before each move: what can they take? Clearly less often than before.');
+  await expect(line(page)).toHaveText('They moved: what can they take, now and after your move? Clearly less often than before.');
   await progress(page).click();
   await expect(region.getByRole('textbox', { name: 'Your question' })).toHaveAttribute('placeholder', 'How do I stop leaving pieces?');
 });

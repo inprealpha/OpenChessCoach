@@ -12,11 +12,12 @@ import { dayOf } from './lately.ts';
 import { ownRows } from './player-picture.ts';
 import { Starts } from './starts.ts';
 
-/** Not `plan`: that holds one as the first build kept it, with how many steps were begun. */
-const KEY = 'plan-steps';
+/** Not `plan` or `plan-steps`: those hold one as earlier builds kept it, without what its steps opened. */
+const KEY = 'kept-plan';
 /** A step behind them. Without `did` they skipped it, or there is nothing left that it could open. `away`: not in the app. */
 interface Past { did: boolean; at?: string; away?: true }
-interface Kept { at: string; names: string[]; past: Past[] }
+/** `starts`: what each step opened when they kept it. One that is done can be gone from the list: a position they have just tried, a lost win they have won since. */
+interface Kept { at: string; names: string[]; starts: Start[]; past: Past[] }
 
 const keptIn = ({ db }: Pick<AppContext, 'db'>) => JSON.parse(getMeta(db, KEY) ?? 'null') as Kept | null;
 const keep = ({ db }: Pick<AppContext, 'db'>, plan: Kept | null): void => setMeta(db, KEY, JSON.stringify(plan));
@@ -37,8 +38,10 @@ function doneAfter({ db }: AppContext, start: Start, after: string): string | un
   }
 }
 
-/** What the step asks for is there already: a game against somebody, on another site, or a Review they have read. */
-function doneElsewhere({ db }: AppContext, start: Start, after: string): Past | undefined {
+/** What the step asks for is there already: a game against somebody, on another site, a Review they have read, or a position that another step asked them. */
+function doneElsewhere(app: AppContext, start: Start, after: string, keptAt: string): Past | undefined {
+  const { db } = app;
+  if (start.kind === 'again') return doneAfter(app, start, keptAt) ? { did: true } : undefined;
   if (start.kind === 'game') {
     const [game] = ownRows(db, 1, after);
     return game && { did: true, at: game.played_at, away: true };
@@ -57,18 +60,20 @@ function current(app: AppContext): (Kept & { next: Plan['next'] }) | null {
   const { at, names, past } = kept;
   const starts = new Starts(app);
   const before = past.length;
+  // What they did in the moment they kept it counts.
+  const began = new Date(Date.parse(at) - 1).toISOString();
   while (past.length < names.length) {
     const name = names[past.length]!;
-    const start = starts.step(name)?.start ?? starts.finished(name);
-    // What they did in the moment they kept it counts.
-    const last = lastDone(past) ?? new Date(Date.parse(at) - 1).toISOString();
+    const opens = starts.step(name)?.start;
+    const start = opens ?? kept.starts[past.length]!;
+    const last = lastDone(past) ?? began;
     // The same thing twice is meant for two days: five second chances in one evening are one step.
     const same = past[names.slice(0, past.length).lastIndexOf(name)]?.at;
     const nextDay = same ? new Date(practiceDay(Date.parse(same), 1)).toISOString() : '';
     const after = nextDay > last ? nextDay : last;
-    const here = start && doneAfter(app, start, after);
-    const done = here ? { did: true, at: here } : start && doneElsewhere(app, start, after);
-    if (start && !done) break;
+    const here = doneAfter(app, start, after);
+    const done = here ? { did: true, at: here } : doneElsewhere(app, start, after, began);
+    if (opens && !done) break;
     past.push(done ?? { did: false });
   }
   if (past.length > before) keep(app, kept);
@@ -88,9 +93,10 @@ export function planNow(app: AppContext): Plan | null {
 
 /** In place of the one before it; null drops it. */
 export function keepPlan(app: AppContext, names: readonly string[] | null): Plan | null {
-  const starts = new Starts(app);
-  if (names && (names.length < PLAN_STEPS.from || names.length > PLAN_STEPS.to || !names.every((name) => starts.step(name)))) throw new AppError('bad-request', 'That is no plan.');
-  keep(app, names && { at: app.clock.now().toISOString(), names: [...names], past: [] });
+  const known = new Starts(app);
+  const starts = names?.flatMap((name) => known.step(name)?.start ?? []) ?? [];
+  if (names && (names.length < PLAN_STEPS.from || names.length > PLAN_STEPS.to || starts.length < names.length)) throw new AppError('bad-request', 'That is no plan.');
+  keep(app, names && { at: app.clock.now().toISOString(), names: [...names], starts, past: [] });
   return planNow(app);
 }
 
@@ -98,7 +104,8 @@ export function keepPlan(app: AppContext, names: readonly string[] | null): Plan
 export function skipStep(app: AppContext, past: number): Plan | null {
   const plan = current(app);
   if (!plan?.next.length || plan.past.length !== past) return planNow(app);
-  keep(app, { at: plan.at, names: plan.names, past: [...plan.past, { did: false }] });
+  const { next: _next, ...kept } = plan;
+  keep(app, { ...kept, past: [...kept.past, { did: false }] });
   return planNow(app);
 }
 

@@ -211,7 +211,7 @@
     return coming || stale || Boolean(scan && scan.done < Math.min(scan.total, 10));
   });
   /** The game the card is about. A resigned one it plays on, which is no way to its Review. */
-  const shownGame = $derived(playing || resigned ? undefined : (won ?? loss ?? (searching ? lost : null))?.id);
+  const shownGame = $derived(playing || resigned ? undefined : (won ?? loss ?? (searching ? lost : null))?.id ?? offered?.gameId);
   /** The new games below the card, without that one. */
   const others = $derived(fresh.games.filter((g) => g.id !== shownGame));
   const playNext = $derived(wantsGame && !playing && !undecided && !searching);

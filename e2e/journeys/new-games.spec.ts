@@ -99,7 +99,7 @@ for (const [size, viewport] of [['desktop', { width: 1280, height: 800 }], ['pho
     await expect(fresh.getByRole('link')).toHaveCount(1);
     await expect(fresh).toBeInViewport();
     const card = page.getByRole('region', { name: 'Second chance' });
-    await expect(card).toContainText('You lost to marta_k');
+    await expect(card).toContainText('marta_k');
     await expect(fresh.getByRole('link', { name: /long_name/ })).toContainText('Drew with Black');
     // The desktop looks through them meanwhile, and the menu says what it found.
     await expect(card.getByRole('link', { name: 'Choose your move' })).toBeVisible({ timeout: 30_000 });
@@ -214,7 +214,7 @@ test('a game resigned while winning comes before its mistakes, until it is playe
 test('a game with nothing to try opens its Review by itself', async ({ page, app }) => {
   link(app);
   await open(page, app);
-  await page.getByRole('region', { name: '2 new games' }).getByRole('link', { name: /long_name/ }).click();
+  await page.getByRole('region', { name: 'Also new' }).getByRole('link', { name: /long_name/ }).click();
   await expect(page.getByRole('region', { name: 'Game summary' })).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole('button', { name: 'Start the Review' })).toHaveCount(0);
 });

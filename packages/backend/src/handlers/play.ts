@@ -1,6 +1,6 @@
 import { fetchPastYear } from '../imports/new-games.ts';
 import { ownOpenings } from '../own-openings.ts';
-import { LOOK_GAMES, ownRows, pictureOf } from '../player-picture.ts';
+import { LOOK_GAMES, ownRows, pictureOf, readGames, startLooking } from '../player-picture.ts';
 import { ratingStories } from '../rating.ts';
 import { keepWork, workAt, workIn, workSoFar } from '../work.ts';
 import { AppError } from '../errors.ts';
@@ -8,10 +8,10 @@ import { somebody } from '../somebody.ts';
 import type { AppContext, HandlerMap } from './index.ts';
 
 /** The menu asks, so that nobody has to open How you play first. */
-function looking(app: AppContext): null {
+async function looking(app: AppContext): Promise<null> {
   // The month that comes first is too little for most.
   if (ownRows(app.db, LOOK_GAMES).length < LOOK_GAMES) fetchPastYear(app);
-  pictureOf(app);
+  await startLooking(app);
   return null;
 }
 
@@ -21,11 +21,17 @@ export const playHandlers: HandlerMap<'play.looking' | 'play.openings' | 'play.s
     if (site !== 'lichess' && site !== 'chesscom') throw new AppError('bad-request', 'Pick Lichess or chess.com.');
     return somebody(app, site, username, signal, progress);
   },
-  'play.picture': async (_req, { app }) => pictureOf(app),
+  'play.picture': async (_req, { app }) => {
+    await readGames(app);
+    return pictureOf(app);
+  },
   'play.looking': async (_req, { app }) => looking(app),
   'play.work': async (_req, { app }) => workSoFar(app),
   'play.workAt': async ({ position }, { app }) => ({ topic: workAt(app, position) }),
-  'play.workIn': async ({ gameId }, { app }) => workIn(app, gameId),
+  'play.workIn': async ({ gameId }, { app }) => {
+    await readGames(app);
+    return workIn(app, gameId);
+  },
   'play.keepWork': async ({ topic }, { app }) => keepWork(app, topic),
   'play.rating': async (_req, { app }) => ({ fetching: fetchPastYear(app), stories: ratingStories(app.db) }),
 };

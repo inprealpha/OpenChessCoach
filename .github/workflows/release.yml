@@ -30,6 +30,7 @@ on:
       - scripts/build-standalone.ts
       - scripts/standalone-smoke.ts
       - scripts/install.ps1
+      - scripts/setup.nsi
       - scripts/install.sh
       - .github/workflows/release.yml
   workflow_dispatch:
@@ -111,15 +112,26 @@ jobs:
           name: npm-package
       - name: Build standalone archives for Windows, macOS and Linux
         run: |
+          sudo apt-get update && sudo apt-get install -y nsis # Makes OpenChessCoach-Setup.exe.
           tarball=$(ls openchesscoach-*.tgz | head -n 1)
           node scripts/build-standalone.ts --target all --tarball "$tarball" --out dist-standalone
           cd dist-standalone
-          test "$(wc -l < SHA256SUMS.txt)" -eq 8
+          test "$(wc -l < SHA256SUMS.txt)" -eq 9
           sha256sum -c SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
           name: standalone-bundles
           path: dist-standalone/
+          retention-days: 14
+      # What the owner needs to try this version on a Mac before publishing it: a third of the size.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: try-on-a-mac
+          path: |
+            dist-standalone/openchesscoach-darwin-*.tar.gz
+            dist-standalone/install.sh
+            dist-standalone/SHA256SUMS.txt
+          compression-level: 0
           retention-days: 14
 
   standalone-check:

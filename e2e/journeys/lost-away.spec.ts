@@ -53,10 +53,10 @@ test('a game lost while the computer sleeps is tried again and reviewed on the p
   const next = page.getByRole('navigation', { name: 'Main menu' }).getByRole('region').first();
   await expect(next).toContainText('You lost to newest_rival', { timeout: 20_000 });
   await next.getByRole('link', { name: 'Choose your move' }).click();
-  await expect(page.getByText('Find a better move for White.')).toBeVisible();
+  await expect(page.getByText(/^(Find a better move|What would you play) for White[.?]$/)).toBeVisible();
   await play(page, 'h5f3', 'Second chance board');
   await expect(page.getByRole('main')).toContainText(/works|better|Good|Best/i);
-  // The small link where this device has found more to try by then, and the big one where it hasn't yet.
+  // The small link where this device had found more to try by then, and the big one where it hadn't yet.
   await page.getByRole('link', { name: /^(Open the whole|The( whole)?) game/ }).first().click();
   await expect(page).toHaveURL(/#\/review\/-\d+/);
   await expect(page.getByText('Offline copy · Grades saved')).toBeVisible({ timeout: 60_000 });

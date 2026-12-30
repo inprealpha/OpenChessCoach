@@ -160,7 +160,7 @@ test('a game just lost leads the menu, one tap from the move that cost most, als
   await expect(page.getByText('marta_k · move 4')).toBeVisible();
   await page.goBack();
   await page.getByRole('link', { name: 'Choose your move' }).click();
-  await expect(page).toHaveURL(/#\/second-chances\?game=\d+&position=/);
+  await expect(page).toHaveURL(/#\/second-chances\?(game=\d+&)?position=/);
   await expect(page.getByText('marta_k · move 4')).toBeVisible();
 });
 

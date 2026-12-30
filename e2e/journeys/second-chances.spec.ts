@@ -162,7 +162,7 @@ for (const width of [1280, 390, 320]) {
     await expect(page.getByText('You have tried this one before.')).toBeVisible();
     await tryMove(page, back.candidates[0]!.uci);
     // What ties the two evenings together is in view, in place of when it comes back.
-    await expect(page.getByText(/^Yesterday you .* Now you found it( at once)?\.$/)).toBeInViewport({ ratio: 1 });
+    await expect(page.getByText(/^(Yesterday you didn’t find this one\. Now you did|You found this one yesterday too)\.$/)).toBeInViewport({ ratio: 1 });
     await expect(page.getByText(/^This one will be back/)).toHaveCount(0);
   });
 }
@@ -923,7 +923,9 @@ test('how it works is said on the first five positions only', async ({ paired: p
   for (const line of how) await expect(line).toHaveCount(0);
   // The game goes on as before.
   await tryMove(page, (await answerTo(app, await fenOf(page))).uci);
-  await expect(page.getByRole('button', { name: 'Show me' })).toBeInViewport();
+  await page.getByRole('button', { name: 'Show me' }).click();
+  await expect(page.getByText(/was the move\./)).toBeVisible();
+  await expect(page.getByText(/will be back another day/)).toHaveCount(0);
 });
 
 test('found on a later day, a position doesn’t ask again what the Player thought in the game', async ({ paired: page, app }) => {
@@ -948,7 +950,7 @@ test('missed on three days, a position is let go, and the screen says so', async
   await page.goto(`${app.url}/#/second-chances`);
   await page.reload();
   const start = await fenOf(page);
-  for (const [day, said] of ['This one will be back another day.', 'You were shown this one yesterday too.', 'You were shown this one yesterday too. It won’t come back.'].entries()) {
+  for (const [day, said] of ['This one will be back another day.', 'You didn’t find this one yesterday either.', 'You didn’t find this one yesterday either. It won’t come back.'].entries()) {
     if (day) app.clock.advance(DAY);
     // The new one of the day would come first.
     await page.goto(`${app.url}/#/second-chances?position=${encodeURIComponent(positionKey(start))}`);
@@ -1208,7 +1210,7 @@ test('away for days, a position still comes back when it is due', async ({ paire
   // Known here too: this device keeps the tries.
   await expect(page.getByText('You played this in the game and yesterday too.')).toBeVisible();
   await page.getByRole('button', { name: 'Show me' }).click();
-  await expect(page.getByText('You were shown this one yesterday too.')).toBeVisible();
+  await expect(page.getByText('You didn’t find this one yesterday either.')).toBeVisible();
   await expect(page.getByText('Saved on this device until your desktop is back.')).toBeVisible();
 
   const back = await startVerifyInstance({ dataDir: app.dataDir, port });

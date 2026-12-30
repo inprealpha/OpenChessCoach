@@ -92,7 +92,7 @@ it('knows a wrong move that failed on an earlier day, and whether a better one w
   expect(answerTo(mistake, alreadyGraded(mistake, 'h1h8'), [right(day(26))], day(27), NO_REASONS).answer).not.toHaveProperty('before');
 });
 
-it('ties a position that is over to the last earlier day it was here, by how both days ended', () => {
+it('ties a position that is over to the last earlier day it was here, and whether they found it then', () => {
   const day = (d: number, minute = 0) => new Date(2026, 11, d, 20, minute).getTime();
   const wrong = (at: number, first = true) => ({ at, uci: 'c1c2', first, sound: false });
   const right = (at: number, first = false) => ({ at, uci: 'h1h8', first, sound: true });
@@ -102,15 +102,16 @@ it('ties a position that is over to the last earlier day it was here, by how bot
   expect(over('found', [])).toBeUndefined();
   // Tonight alone is no earlier day.
   expect(over('found', [wrong(day(27))])).toBeUndefined();
-  expect(over('found', [wrong(day(23)), shown(day(23, 1))])).toEqual({ days: 4, then: 'shown', now: 'found' });
-  expect(over('found', [wrong(day(23)), right(day(23, 1)), wrong(day(27))])).toEqual({ days: 4, then: 'later', now: 'later' });
-  expect(over('shown', [right(day(24), true), wrong(day(27))])).toEqual({ days: 3, then: 'found', now: 'shown' });
-  // Read in the game's Review: nobody asked to be shown it.
-  expect(over('found', [shown(day(26))])).toEqual({ days: 1, then: 'seen', now: 'found' });
-  expect(over('found', [wrong(day(26))])).toEqual({ days: 1, then: 'left', now: 'found' });
+  expect(over('found', [wrong(day(23)), shown(day(23, 1))])).toEqual({ days: 4, found: false });
+  expect(over('found', [wrong(day(23)), right(day(23, 1)), wrong(day(27))])).toEqual({ days: 4, found: true });
+  expect(over('shown', [right(day(24), true), wrong(day(27))])).toEqual({ days: 3, found: true });
+  // Read in the game's Review, they never tried it, and the day before that they did.
+  expect(over('found', [shown(day(26))])).toBeUndefined();
+  expect(over('found', [right(day(24), true), shown(day(26))])).toEqual({ days: 3, found: true });
+  expect(over('found', [wrong(day(26))])).toEqual({ days: 1, found: false });
   // The last day counts, and an evening goes on after midnight.
-  expect(over('found', [wrong(day(20)), shown(day(20, 1)), right(day(23), true)])).toEqual({ days: 4, then: 'found', now: 'found' });
-  expect(over('found', [wrong(day(26)), shown(new Date(2026, 11, 27, 1).getTime())])).toEqual({ days: 1, then: 'shown', now: 'found' });
+  expect(over('found', [wrong(day(20)), shown(day(20, 1)), right(day(23), true)])).toEqual({ days: 4, found: true });
+  expect(over('found', [wrong(day(26)), shown(new Date(2026, 11, 27, 1).getTime())])).toEqual({ days: 1, found: false });
   // Shown a minute ago and played then: they didn't find it.
   expect(over('found', [shown(day(23), true), wrong(day(27)), shown(day(27, 1))])).toBeUndefined();
   // While it is still open nothing of this is said.

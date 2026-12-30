@@ -6,7 +6,7 @@
   // desktop it goes on with the positions this device keeps (lib/kept-chances.svelte.ts). Why the
   // Player's own move works or fails, the Coach says when it is there in time, and otherwise the app.
   // The Safe moves among the Puzzles are other people's positions, asked the same way. Below COMPARES_BELOW they ask which of three moves are mistakes.
-  import { onDestroy, untrack } from 'svelte';
+  import { onDestroy } from 'svelte';
   import { moveLabel, moveNumberOf, otherSide, playLine, SIDE_NAMES } from '@chess-coach/shared/chess';
   import { goWrongElsewhere, goWrongWhereHeld } from '@chess-coach/shared/how-common';
   import { withoutLines } from '@chess-coach/shared/kept-back';
@@ -58,18 +58,13 @@
   import { comesLater, goesToo, namesChance, ownMove, whatWasExpected, whyRight, withoutKept, wouldStand } from '../score/reasons.ts';
 
   /** Only this game's positions, the costliest first, before its Review explains them. */
-  let { gameId: from, first, day = false, safeMoves = false }: {
+  let { gameId, first, safeMoves = false }: {
     gameId?: number;
     /** The position the menu showed: it opens, whatever the desktop has found since. */
     first?: string;
-    /** The menu promised more positions after this one: the way on leads to them, and the game's story is the small link. */
-    day?: boolean;
     /** Other people's positions, and none of the Player's own: what the game went on with is nobody's to explain. */
     safeMoves?: boolean;
   } = $props();
-
-  /** The game the positions come from; with `day` only the first one's. */
-  let gameId = $state(untrack(() => from));
 
   /** The Lesson for the Safe moves is named once in a sitting, when they have tried a few. */
   const NAMES_LESSON_AT = 3;
@@ -286,11 +281,6 @@
       if (!next.chance) notice = '';
       found = next;
       if (next.chance) begin(next.chance);
-      // Tried since the menu was read.
-      else if (day && gameId) {
-        gameId = undefined;
-        return void (await load());
-      }
       // A loss ends in the story of the game.
       else if (gameId && !next.scan.running) router.replace(wholeGame);
       else {
@@ -307,7 +297,7 @@
   /** The moves of this game that the Player tried here and has read about, by ply. */
   let toldHere = $state<number[]>([]);
   /** The game's Review, on the summary. It leads to the other key moments first. */
-  const wholeGame = $derived(`review/${gameId}?view=score&start=1&ply=0${toldHere.length ? `&tried=${toldHere.join()}` : ''}`);
+  const wholeGame = $derived(`review/${gameId ?? chance?.gameId}?view=score&start=1&ply=0${toldHere.length ? `&tried=${toldHere.join()}` : ''}`);
   /** Moves of this game still to try, besides the one on the board. */
   const left = $derived(gameId && found ? found.fresh - (chance?.tried ? 0 : 1) : 0);
 
@@ -321,7 +311,7 @@
   const ELSEWHERE = 'From somebody else’s game on Lichess.';
 
   /** After this one the day is done. */
-  const lastToday = $derived(!more && !safeMoves && !gameId && !!found && found.today.tried >= PER_DAY - 1 && found.left <= 1);
+  const lastToday = $derived(!more && !safeMoves && !!found && found.today.tried >= PER_DAY - 1 && found.left <= 1);
 
   /** What today came to: a count of first tries, and no judgement. */
   const today = $derived.by(() => {
@@ -377,7 +367,6 @@
   }
 
   async function nextOne(): Promise<void> {
-    if (day) gameId = undefined;
     // The position the menu asked for is behind the Player: opening the page again mustn't bring it back.
     if (first) history.replaceState(history.state, '', `#/second-chances${gameId ? `?game=${gameId}` : ''}`);
     await inOne(() => {
@@ -497,9 +486,9 @@
         return;
       }
       status = 'over';
-      toldHere = [...toldHere, root + 1];
-      // Back from the game's story leads on through the day, not to this one again.
-      if (day) history.replaceState(history.state, '', '#/second-chances');
+      toldHere = [...(gameId ? toldHere : []), root + 1];
+      // Back from the game's story leads on, not to this one again.
+      if (first && !gameId) history.replaceState(history.state, '', '#/second-chances');
       if (showing) holdSecondTap();
       // The Engine's line is there to step through, whichever move solved it.
       const { best } = got.solution;
@@ -632,12 +621,13 @@
   {#if best && saysBest}{@const words = told(best)}<p class:coachs={coachs.asked && !own && answer?.sound}>{#if own || !answer?.sound}{@render named(bestLine[0]!.san, bestSaid ?? words, true)}{:else}{@render whyOwn(words)}{/if}</p>{/if}
 {/snippet}
 
-<!-- The last line, however it ended: whether the position returns, and where the try is. -->
-{#snippet ends(returns: boolean, right = false)}
-  {returns ? `This one will be back another day${right ? ', to see if you still find it' : ''}.` : 'It won’t come back.'}
-  {@render savedHere()}
+<!-- The last line, however it ended: on the first few positions whether it returns, unless that is `told` above, and where the try is. -->
+{#snippet ends(returns: boolean, told: boolean, right = false)}
+  {[
+    learning && !told && (returns ? `This one will be back another day${right ? ', to see if you still find it' : ''}.` : 'It won’t come back.'),
+    waiting && api.state === 'offline' && !lostOnClosing() && 'Saved on this device until your desktop is back.',
+  ].filter(Boolean).join(' ')}
 {/snippet}
-{#snippet savedHere()}{#if waiting && api.state === 'offline' && !lostOnClosing()}Saved on this device until your desktop is back.{/if}{/snippet}
 
 {#snippet ways()}
   <ul class="ways">
@@ -685,7 +675,7 @@
               {#if three}
                 <ThreeMoves {three} works={chance.works} {marked} {again} asks={asksAgain} over={status === 'over'} shown={variation.active ? [] : line.moves.slice(root, line.cursor).map((m) => m.uci)} onmark={mark} onpick={showAnswered}>{@render toLesson()}</ThreeMoves>
                 {#if status === 'over'}
-                  <p class="muted">{@render ends(!judgedRight(three, marked) && chance.tried + 1 < ASKED_AT_MOST)}</p>
+                  <p class="muted">{@render ends(!judgedRight(three, marked) && chance.tried + 1 < ASKED_AT_MOST, false)}</p>
                 {:else}
                   <p class="muted">{notice || `${chance.tried ? 'You have tried this one before.' : ELSEWHERE} It may be none of them, or all three.${learning ? ` After each one, look at ${SIDE_NAMES[otherSide(side)]}’s checks and captures.` : ''}`}</p>
                 {/if}
@@ -695,7 +685,7 @@
                   {@render toLesson()}
                 </p>
                 <!-- What ties this evening to an earlier one stands where it is seen. When it comes back, below, is left out for it. -->
-                {#if solution.earlier}<p class="muted">{lastTime(solution.earlier, Date.now())}{solution.done ? ' It won’t come back.' : ''}</p>{/if}
+                {#if solution.earlier}<p class="muted">{lastTime(solution.earlier, !!answer?.sound, Date.now())}{solution.done ? ' It won’t come back.' : ''}</p>{/if}
                 <!-- Before the reasons: on a phone nobody saw it under them. -->
                 {#if toWorkOn && (keptWork.now === null || keptWork.now?.topic === toWorkOn)}<KeepWork topic={toWorkOn} />{/if}
                 <!-- At once, or it looks as if a move that was fine came back as a mistake. -->
@@ -719,11 +709,11 @@
                   <p>{solution.explained || toYou(whyWrong, side)}</p>
                 {/if}
                 {#if invite && !asksWhy}<p><strong>{invite}</strong></p>{/if}
-                <p class="muted">{#if solution.earlier}{@render savedHere()}{:else}{@render ends(!solution.done, answer?.sound)}{/if}</p>
+                <p class="muted">{@render ends(!solution.done, !!solution.earlier, answer?.sound)}</p>
                 {#if playOn}<div class="button-row"><a class="button secondary" href={playOn}>Play on from here</a></div>{/if}
-                {#if left > 0 && !day}<button type="button" class="whole" onclick={nextOne}>Try another move of this game first <Icon name="right" size={15} /></button>{/if}
-                <!-- The story of the game just lost is on this device too. -->
-                {#if gameId ? day : !elsewhere && !lesson && api.state !== 'offline'}<a class="whole" href={gameId ? `#/${wholeGame}` : `#/review/${chance.gameId}?view=score`}>Open the whole game <Icon name="right" size={15} /></a>{/if}
+                {#if left > 0}<button type="button" class="whole" onclick={nextOne}>Try another move of this game first <Icon name="right" size={15} /></button>{/if}
+                <!-- A game that this device fetched first has its story here too. -->
+                {#if !gameId && !elsewhere && !lesson && (api.state !== 'offline' || isHere(chance.gameId))}<a class="whole" href={`#/${wholeGame}`}>Open the whole game <Icon name="right" size={15} /></a>{/if}
               {:else if words === 'wrong' && answer?.move}
                 <div>
                   <p class="lead"><strong>{moveLabel(answer.move.fenBefore, answer.move.san)}</strong> <GradeBadge grade={answer.move.grade} /></p>
@@ -756,7 +746,7 @@
         {#if status === 'over'}
           <AskDock thread={coach} onwhy={why} {whyAbout} about={asked ? moveLabel(asked.fenBefore, asked.san) : 'this position'}
             placeholder={asksAgain ? askJudged(judged!.move.san, marked.includes(judged!.move.uci), narrow.on) : idea ? (failed?.left ? askLooked : askThought(idea.move, narrow.on)) : askAbout(asked, narrow.on)} {invite}
-            onstep={step} next={gameId && !day ? { text: 'The whole game', short: 'The game', href: `#/${wholeGame}` } : { ...(lastToday ? { text: 'Finish', short: 'Finish' } : { text: 'Next position', short: 'Next' }), go: nextOne }} bind:asking />
+            onstep={step} next={gameId ? { text: 'The whole game', short: 'The game', href: `#/${wholeGame}` } : { ...(lastToday ? { text: 'Finish', short: 'Finish' } : { text: 'Next position', short: 'Next' }), go: nextOne }} bind:asking />
         {:else if three}
           <div class="action-bar"><button type="button" class="primary" onclick={judge}>{marked.length ? 'Check' : 'None of them'}</button></div>
         {:else if learning || failed || words === 'wrong' || words === 'answering'}

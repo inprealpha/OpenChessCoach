@@ -19,7 +19,7 @@ export function wentWrongToo(estimate: number): string | undefined {
 }
 
 /** From this estimate on, about half of the others went wrong where the Player held. */
-export const HARD_TO_HOLD = 0.5;
+const HARD_TO_HOLD = 0.5;
 
 /** Under this share it is no longer a third. */
 const A_THIRD = 0.35;

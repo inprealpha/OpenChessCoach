@@ -159,7 +159,7 @@ export function answerTo(mistake: KnownMistake, tried: TriedMove | null, tries: 
   const { held } = mistake;
   const plan = schedule([...tries, logged], !!held || !!mistake.lesson || mistake.level !== undefined);
   const chance = chanceIn(mistake);
-  const earlier = sound || !tried ? lastHere([...tries, logged], at) : undefined;
+  const earlier = sound || !tried ? lastHere(tries, at) : undefined;
   const failed = tried && !sound ? failedBefore(tries, tried.move.uci, at) : undefined;
   const open = tried && !sound ? beforeAnswer(mistake, tried) : undefined;
   const anyway = tried && !sound ? goesAnyway(mistake.side, mistake.fenBefore, [tried.move.uci, ...tried.replies], mistake.candidates[0]!.pv) : undefined;

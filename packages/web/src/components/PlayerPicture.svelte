@@ -232,10 +232,7 @@
     {/if}
     {#if picture.best.length}
       <h3>Your best moves</h3>
-      <p class="muted">Each was clearly the best move, and few players at your level find it.</p>
-      <ul class="best">
-        {#each picture.best as b (b.gameId)}<li><a href={gameAt(b)}>{b.move}</a> <span class="muted">against {b.opponent}, {day(b.playedAt)}</span></li>{/each}
-      </ul>
+      {@render lastOnes('Each was clearly the best move, and few players at your level find it', picture.best)}
     {/if}
     {#each sides as { title, verdict, traits, forks, repeats } (title)}
       <h3>{title}</h3>
@@ -279,8 +276,6 @@
   .says { margin-top: 8px; font-size: var(--type-18); font-weight: var(--weight-strong); line-height: 1.3; letter-spacing: var(--space-text); text-wrap: balance; }
   ul { margin: 0; padding: 0; list-style: none; }
   li { padding: 10px 0; border-bottom: 1px solid var(--line); }
-  .best li { display: flex; align-items: center; gap: 10px; padding: 0; }
-  .best a { flex: none; margin: 0; }
   p { margin: 4px 0 0; }
   h2 + p, .ideas { margin-top: 10px; }
   .well { margin-top: 8px; line-height: 1.4; }
@@ -288,6 +283,7 @@
   :is(li, .work) > a + a { margin-left: 14px; }
   a { display: inline-flex; align-items: center; min-height: var(--tap); margin-bottom: -10px; font-size: var(--type-14); font-weight: var(--weight-strong); color: var(--accent); text-decoration: none; }
   .last { display: flex; flex-wrap: wrap; align-items: center; column-gap: 14px; margin: -6px 0 -10px; }
+  h3 + .last { margin-top: 4px; }
   .last a { margin-bottom: 0; }
   a:hover { text-decoration: underline; }
 </style>

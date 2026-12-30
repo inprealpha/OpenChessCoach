@@ -157,28 +157,14 @@ export function failedBefore(tries: readonly (Try & { uci: string | null })[], u
   return { days: daysUntil(now, tries[at]!.at), found: !!end?.sound && practiceDay(end.at) === practiceDay(tries[at]!.at) };
 }
 
-/**
- * How one day with a position ended: `found` at the first try, `later` after a wrong one, `shown` when the Player asked,
- * `seen` when they only read about it, in a Review or a Lesson, or `left` after a wrong try.
- */
-export type Ending = 'found' | 'later' | 'shown' | 'seen' | 'left';
-
-function endingOf(tries: readonly Try[]): Ending {
-  const end = tries.find((t) => t.sound || t.shown);
-  if (!end) return 'left';
-  if (end.sound) return end === tries[0] ? 'found' : 'later';
-  return end === tries[0] && !end.first ? 'seen' : 'shown';
-}
-
-/** The last earlier day with a position that is over now, `tries` with the one that ended it: see `SecondChanceAnswer.solution`. */
-export function lastHere(tries: readonly Try[], now: number): { days: number; then: Ending; now: Ending } | undefined {
+/** The last earlier day on which the Player tried a position that is over now: see `SecondChanceAnswer.solution`. To read about it was no try. */
+export function lastHere(tries: readonly Try[], now: number): { days: number; found: boolean } | undefined {
   const start = practiceDay(now);
-  const before = tries.filter((t) => t.at < start);
-  const today = tries.filter((t) => t.at >= start);
-  const last = before.at(-1);
+  const last = tries.findLast((t) => t.first && t.at < start);
   // Over before this try: nothing about today is news.
-  if (!last || today.slice(0, -1).some((t) => t.sound || t.shown)) return undefined;
-  return { days: daysUntil(now, last.at), then: endingOf(before.filter((t) => practiceDay(t.at) === practiceDay(last.at))), now: endingOf(today) };
+  if (!last || tries.some((t) => t.at >= start && (t.sound || t.shown))) return undefined;
+  const end = tries.find((t) => (t.sound || t.shown) && practiceDay(t.at) === practiceDay(last.at));
+  return { days: daysUntil(now, last.at), found: !!end?.sound };
 }
 
 /**

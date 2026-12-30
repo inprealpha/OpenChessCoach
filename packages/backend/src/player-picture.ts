@@ -9,8 +9,8 @@ import { IDEA_PUZZLES } from '@chess-coach/shared/content/idea-puzzles';
 import { ideaOf } from '@chess-coach/shared/ideas';
 import { alikeFor, sameAnswer, type Faced } from '@chess-coach/shared/same-decision';
 import { isDecided } from '@chess-coach/shared/key-moments';
-import { CHANCES, gamesBehind, missedIn, missedToo, LAST_LOSSES, nextLevel, onTimeSays, playingOn, wentWrong, type LookedGame, type PlayedGame, type PlayRecord, type Turn } from '@chess-coach/shared/traits';
-import { forksIn, ideaLine, ideaRecords, pictureLines, repeatSays, repeatState, traitsOf, type PlayerPicture, type Repeat, type Seen, type Trait, type Visit } from '@chess-coach/shared/player-picture';
+import { CHANCES, gamesBehind, missedIn, missedToo, LAST_LOSSES, nextLevel, onTimeSays, playingOn, wentWrong, type LookedGame, type PlayedGame, type PlayRecord, type PlayTopic } from '@chess-coach/shared/traits';
+import { forksIn, ideaLine, ideaRecords, pictureLines, repeatSays, repeatState, traitsOf, type PlayerPicture, type Repeat, type Seen, type Visit } from '@chess-coach/shared/player-picture';
 import type { GameDetail, GameSource } from '@chess-coach/shared/protocol';
 import { gameTimes, hurry, isQuick, PLENTY, ranOut, timeControl, type ClockRecord, type PlayerClock } from '@chess-coach/shared/move-times';
 import { couldBeSaved, resignedOrMated } from '@chess-coach/shared/resigning';
@@ -133,8 +133,7 @@ function recordOf(db: Db, rows: readonly Row[], all: readonly Looked[]): OwnReco
   const looked = comparable(all);
   const bullet = all.filter((g) => !looked.includes(g));
   const games = rows.filter((g) => speedOf(g) !== 'bullet').slice(0, LOOK_GAMES).flatMap((g) => { const p = played(g); return p ? [{ ...p, ...clocksIn(g), row: g }] : []; });
-  const above = [200, 400].flatMap((points) => { const rating = ratingIn(looked.map((g) => g.row), points); return rating ? [{ points, rating }] : []; });
-  return { games, looked, bullet, above, rating: ratingIn(looked.map((g) => g.row)) ?? knownPlayerMaiaRating(db) ?? mean(games.slice(0, 20).map((g) => g.rating)) ?? DEFAULT_RATING };
+  return { games, looked, bullet, higher: ratingIn(looked.map((g) => g.row), 200), rating: ratingIn(looked.map((g) => g.row)) ?? knownPlayerMaiaRating(db) ?? mean(games.slice(0, 20).map((g) => g.rating)) ?? DEFAULT_RATING };
 }
 
 /** What the Player was rated in some of their games, on the Lichess scale, or somebody so many points higher on that site. */
@@ -280,18 +279,17 @@ export function pictureOf(app: AppContext): PlayerPicture {
     clock: clockIn([...record.games.map((g) => g.row), ...rows.slice(0, LOOK_GAMES).filter((g) => speedOf(g) === 'bullet' && played(g))], looked),
     nextLevel: nextLevel(record),
     playingOn: playingOn(record.games.map((g) => ({ ...g, at: Date.parse(g.row.played_at) }))),
-    traits: traitsOf(record, comparable(lookedGames(db, rows, RESULT_GAMES))).map((t) => ({ ...t, again: againFor(t), last: lastSeen(gamesBehind(t.topic, record, t.mostly)) })),
+    traits: traitsOf(record, comparable(lookedGames(db, rows, RESULT_GAMES))).map((t) => ({ ...t, again: againFor(t.topic), last: lastSeen(gamesBehind(t.topic, record)) })),
     repeats: known.map((r) => ({ ...r, tryIt: oneToTry(app, r.positions, due.map((d) => d.position)) })),
     ideas,
     ideasAgain,
     forks: forks && { ...forks, again: ideasAgain['knight-fork'] ?? null, last: lastSeen(record.looked.flatMap((game) => { const ply = missedIn('knight-fork', game); return ply ? [{ game, ply }] : []; })) },
   };
 
-  function againFor({ topic, mostly }: Pick<Trait, 'topic' | 'mostly'>): string | null {
+  function againFor(topic: PlayTopic): string | null {
     if (topic === 'time' || topic === 'resigning') return null;
     if (topic === 'free' || topic === 'mates') return missed(CHANCES[topic]);
-    const wrong = (of: (t: Turn) => boolean) => askAgain((g, ply) => g.turns.some((t) => t.ply === ply && wentWrong(topic, t) && of(t) && !(topic === 'taken' && missedToo(g, t))));
-    return (mostly ? wrong((t) => t.left === mostly) : null) ?? wrong(() => true);
+    return askAgain((g, ply) => g.turns.some((t) => t.ply === ply && wentWrong(topic, t) && !(topic === 'taken' && missedToo(g, t))));
   }
 }
 

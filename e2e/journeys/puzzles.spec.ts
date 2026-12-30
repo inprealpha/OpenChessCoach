@@ -51,7 +51,6 @@ test('solve one Puzzle, then fail a second and retry it', async ({ paired, app }
   await expect(paired.getByText('Solved without a wrong move.')).toBeVisible();
   // A solved Puzzle no longer asks for the move.
   await expect(region).not.toContainText('Find the best move');
-  await expect(region).toContainText(/You found the best move for (White|Black)\./);
   // Why is it the answer? The Coach is told no Winning Chances, as the Puzzle shows none.
   await openQuestion(paired);
   await paired.getByRole('button', { name: 'Ask the Coach why' }).click();
@@ -86,9 +85,8 @@ test('solve one Puzzle, then fail a second and retry it', async ({ paired, app }
   await paired.getByRole('button', { name: 'Next Puzzle' }).click();
   await current(paired, second.id);
   await showSolution(paired);
-  await expect(paired.getByText(/^The solution for (White|Black) is on the board\.$/)).toBeVisible();
+  await expect(paired.getByText('The solution is on the board.')).toBeVisible();
   await expect(region).not.toContainText('Find the best move');
-  await expect(region).toContainText(/The solution for (White|Black) is on the board\./);
 });
 
 for (const [width, height] of [[390, 664], [320, 568]] as const) {
@@ -224,7 +222,7 @@ test('on an iPhone, Next Puzzle shows under the board once the solution is shown
   for (const [width, height] of [[402, 714], [440, 790]] as const) {
     await paired.setViewportSize({ width, height });
     await showSolution(paired);
-    await expect(paired.getByText(/^The solution for (White|Black) is on the board\.$/)).toBeAttached();
+    await expect(paired.getByText('The solution is on the board.')).toBeAttached();
     const next = paired.getByRole('button', { name: 'Next Puzzle' });
     await expect(next).toBeInViewport({ ratio: 1 });
     expect(await paired.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight])).toEqual([width, height]);
@@ -236,7 +234,7 @@ test('a shown Puzzle writes out its solution, and the Player can step through it
   await paired.goto(`${app.url}/#/puzzles/italian-game`);
   const puzzle = await current(paired);
   await showSolution(paired);
-  await expect(paired.getByText(/^The solution for (White|Black) is on the board\.$/)).toBeVisible();
+  await expect(paired.getByText('The solution is on the board.')).toBeVisible();
   const line = playLine(puzzle.fen, puzzle.moves);
   const region = paired.getByRole('region', { name: 'Puzzle' });
   // Numbered as on a scoresheet, from the Puzzle's own move number, one move per button.
@@ -303,7 +301,7 @@ test('a Why Question after a Puzzle shows the position it explains, with its arr
   await paired.goto(`${app.url}/#/puzzles/italian-game`);
   const puzzle = await current(paired);
   await showSolution(paired);
-  await expect(paired.getByText(/^The solution for (White|Black) is on the board\.$/)).toBeVisible();
+  await expect(paired.getByText('The solution is on the board.')).toBeVisible();
   await paired.getByRole('button', { name: 'Ask the Coach why' }).click();
   await coachIdle(paired);
   const explained = playUci(puzzle.fen, puzzle.moves[0] as string)?.fenAfter ?? '';
@@ -333,7 +331,7 @@ test('when a Lesson’s Puzzles run out, an offline miss still counts after a su
     const p = await current(paired, missed.at(-1));
     missed.push(p.id);
     await showSolution(paired);
-    await expect(paired.getByText(/^The solution for (White|Black) is on the board\.$/)).toBeVisible();
+    await expect(paired.getByText('The solution is on the board.')).toBeVisible();
     await paired.getByRole('button', { name: 'Next Puzzle' }).click();
   }
   const done = paired.getByRole('region', { name: 'No more Puzzles' });
@@ -525,7 +523,7 @@ test('a Puzzle offers a Hint before Show the solution, naming no move and withou
   const show = paired.getByRole('button', { name: 'Show the solution' });
   await expect(show).toBeFocused();
   await show.click();
-  await expect(paired.getByText(/^The solution for (White|Black) is on the board\.$/)).toBeVisible();
+  await expect(paired.getByText('The solution is on the board.')).toBeVisible();
   await expect.poll(async () => (await app.rows<{ solved: number }>('puzzle_attempts')).map((r) => r.solved)).toEqual([0]);
 
   // The Ask box names the move a Why Question asks about: the solution's first move.
@@ -645,7 +643,7 @@ test('a Hint makes room for the solution on a phone', async ({ paired, app }) =>
   const clue = paired.getByText(/^Hint · /);
   await expect(clue).toBeInViewport();
   await paired.getByRole('button', { name: 'Show the solution' }).click();
-  await expect(paired.getByText(/^The solution for (White|Black) is on the board\.$/)).toBeVisible();
+  await expect(paired.getByText('The solution is on the board.')).toBeVisible();
   await expect(clue).toHaveCount(0);
   // The row scrolls to the move on the board, which is the solution's last.
   await expect(paired.getByRole('group', { name: 'Solution' }).locator('[aria-current="step"]')).toBeInViewport({ ratio: 1 });

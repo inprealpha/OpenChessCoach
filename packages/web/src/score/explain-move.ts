@@ -53,7 +53,7 @@ export function whyItFails(m: GradedMove, replies: readonly string[], chance: Se
   const tried = whyTryFails(m, { replies: [...replies], chance, ...(!chance && pawn ? { pawn: true as const } : {}), further });
   const cost = tried.cost && !tried.why.includes(tried.cost) ? [tried.cost] : [];
   // A trade without a cost and what was gone already say nothing about a mistake.
-  if (!cost.length && tried.why.every((s) => / takes back\.$|^After the trade, /.test(s))) {
+  if (!cost.length && tried.why.every((s) => / takes? back(?: later)?\.$|^After the trade, /.test(s))) {
     const { comes } = further;
     return said.why.length || !comes || (answer === 'hidden' && comes.startsWith(`${m.san} misses `)) ? said : { ...said, why: [comes] };
   }

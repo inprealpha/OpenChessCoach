@@ -320,13 +320,16 @@ function withGames(brief: Brief, { lately = [], told = [], corrections = [], who
 
 const gamesSize = ({ lately, wholeGame }: Brief): number => JSON.stringify({ lately, wholeGame }).length;
 
+/** Whether the move that is asked about was the opponent's, as in a Review. */
+export const isOpponents = ({ fen, playerSide }: { fen: string; playerSide?: Side | undefined }): boolean => !!playerSide && turnOf(fen) !== playerSide;
+
 /**
  * The moves (in SAN) that the Coach's words may not give away, for the guard: after a move that fails in a game or a
  * Second chance, the Engine's sound ones. After any move that isn't the Lesson's, the Lesson's own too.
- * Never one the Player played or asked about. Empty for every other job.
+ * Never one the Player played or asked about. Empty for every other job, and for an opponent's move, which nobody looks for.
  */
-export function keptBack({ job, fen, move, candidates, asked = [], toFind }: CoachAsk): string[] {
-  if (!move || !saidInPlay(job) || (isSoundGrade(move.grade) && !toFind)) return [];
+export function keptBack({ job, fen, playerSide, move, candidates, asked = [], toFind }: CoachAsk): string[] {
+  if (!move || !saidInPlay(job) || isOpponents({ fen, playerSide }) || (isSoundGrade(move.grade) && !toFind)) return [];
   const sound = briefCandidates(fen, candidates, MAX_CANDIDATES, () => ({})).filter((c) => isSoundGrade(c.grade)).map((c) => c.san);
   const named = [move, ...asked].map((m) => m.san);
   return [...new Set([...sound, ...(toFind ? [toFind] : [])])].filter((san) => !named.includes(san));

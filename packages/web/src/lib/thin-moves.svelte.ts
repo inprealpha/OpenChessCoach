@@ -1,8 +1,9 @@
-// The Coach's sentence on a mistake in a Review that is no key moment, where the app has no reason of its own
-// to show. There the app missed the point in 12 to 16 of 18, the Coach in 2. Where the app has one, that stands: the
-// Coach takes five seconds, and words don't change under somebody who reads them.
+// The Coach's sentence on a mistake in a Review that is no key moment, the Player's or the opponent's, where the app has
+// no reason of its own to show. There the app missed the point in 12 to 16 of 18 and in 8 of 10, the Coach in 2 and in 3.
+// Where the app has one, that stands: the Coach takes five seconds and still missed 10 to 14 of 46 of the Player's, the app 18 to 21.
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import type { Review } from '@chess-coach/shared/protocol';
+import type { Side } from '@chess-coach/shared/chess';
 import { SvelteMap } from 'svelte/reactivity';
 import { askInPlay } from './in-play.ts';
 
@@ -20,14 +21,14 @@ class ThinMoves {
     return this.found.get(keyOf(review, ply));
   }
 
-  /** Has the Coach write about `move`, the Player's own, if they stay on it. Gives what to call when they leave. */
-  open(review: Review, move: GradedMove): () => void {
+  /** Has the Coach write about `move`, if the Player, who has `playerSide`, stays on it. Gives what to call when they leave. */
+  open(review: Review, move: GradedMove, playerSide: Side): () => void {
     const key = keyOf(review, move.ply);
     if (this.found.get(key) || this.asked.has(key)) return () => undefined;
     this.found.delete(key);
     const timer = setTimeout(async () => {
       this.asked.add(key);
-      const said = await askInPlay({ job: 'try', fen: move.fenBefore, recentMoves: [], playerSide: move.side, moveUci: move.uci }).inTime();
+      const said = await askInPlay({ job: 'try', fen: move.fenBefore, recentMoves: [], playerSide, moveUci: move.uci }).inTime();
       this.asked.delete(key);
       this.found.set(key, said ?? '');
     }, STAYS_MS);

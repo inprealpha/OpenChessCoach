@@ -1,10 +1,11 @@
 // Finds the OpenCode CLI and checks local OpenCode availability before starting the Coach.
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { homedir, tmpdir } from 'node:os';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import type { ListedModel } from './coach/similar-models.ts';
+import { coachFolder } from './paths.ts';
 
 const execFileAsync = promisify(execFile);
 
@@ -21,7 +22,7 @@ export interface OpenCodeCheckDeps {
 
 /** Every model of the providers connected in OpenCode, one `provider/model` a line. */
 export async function listOpenCodeModels(path = 'opencode'): Promise<ListedModel[]> {
-  const { stdout } = await execFileAsync(path, ['models'], { timeout: 15_000, maxBuffer: 32 * 1024 * 1024, windowsHide: true, cwd: tmpdir() });
+  const { stdout } = await execFileAsync(path, ['models'], { timeout: 15_000, maxBuffer: 32 * 1024 * 1024, windowsHide: true, cwd: coachFolder() });
   return stdout.split(/\r?\n/).flatMap((line) => {
     const [, provider, id] = /^([^/\s]+)\/(\S+)$/.exec(line.trim()) ?? [];
     return provider && id ? [{ provider, id }] : [];

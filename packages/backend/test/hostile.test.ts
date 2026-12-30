@@ -43,3 +43,10 @@ describe('the desktop stays up', () => {
     await expect(c.request(type as 'hello', { client: 'test' })).rejects.toMatchObject({ code: 'unknown-type' });
   });
 });
+
+it('no other page can show the app in a frame', async () => {
+  const app = await instance();
+  for (const path of ['/', '/api/health', '/nothing.js']) {
+    expect((await fetch(app.url + path)).headers.get('content-security-policy')).toBe("frame-ancestors 'self'");
+  }
+});

@@ -1,7 +1,7 @@
 // Picks the key moments of a graded game for a Review, at most five, and the moves that
 // stood out on both sides for the Review's overview.
 import type { GradedMove } from './analysis.ts';
-import { endingOf, outcomeOf, playUci, type Side } from './chess.ts';
+import { endingOf, moveLabel, outcomeOf, playUci, type Side } from './chess.ts';
 import { GRADE_THRESHOLDS, gradeMove, isBadGrade, isSoundGrade, winningChances } from './grader.ts';
 import type { KeyMoment } from './protocol.ts';
 import { evaluationOf } from './winning-chances.ts';
@@ -71,7 +71,9 @@ export function leftOut(moves: readonly GradedMove[], playerSide: Side, moments:
   if (!moments.length) return `Your ${named} came when ${!behind ? 'you were already far ahead' : behind === decided.length ? 'you were already far behind' : 'one side was already far ahead'}.`;
   const when = `came when ${!behind ? 'you were far ahead and stayed so' : behind === decided.length ? 'you were further behind' : 'one side was far ahead'}`;
   const why = !decided.length ? 'cost less' : decided.length < others.length ? `cost less or ${when}` : when;
-  return `${others.length === 1 ? 'Not a key moment: a' : 'Not key moments:'} ${named} that ${why}.`;
+  // By its name: "a Mistake that came when you were far ahead", under a Blunder that turned the game, was read as that Blunder.
+  const [only] = others;
+  return others.length === 1 ? `Not a key moment: ${moveLabel(only!.fenBefore, only!.san)}, a ${named} that ${why}.` : `Not key moments: ${named} that ${why}.`;
 }
 
 /** Fewer moves of the Player's than this make a short game, such as one resigned in the opening. */

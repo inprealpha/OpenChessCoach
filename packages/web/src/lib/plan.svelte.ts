@@ -10,6 +10,8 @@ class KeptPlan {
   readonly shown: Plan | null = $derived(this.now === undefined ? (JSON.parse(wordsOf('plan') || 'null') as Plan | null) : this.now);
   /** Whether they could ask for one: with steps still to do they have one. */
   readonly wanted = $derived(api.coachReady && this.now !== undefined && !this.now?.next.length);
+  /** The plan, where what the Player has just done was its next step. */
+  justDone = $state.raw<Plan>();
   /** How often the Player has changed it. What was asked before that comes too late. */
   private said = 0;
 
@@ -23,6 +25,18 @@ class KeptPlan {
       void api.request('play.plan', {}).then((plan) => { if (said === this.said) this.set(plan); }, () => undefined).finally(() => (heard = true));
     });
     return () => heard;
+  }
+
+  /** For a screen where the Player has just done something: whether that was the next step. */
+  async look(): Promise<void> {
+    this.justDone = undefined;
+    const before = this.shown;
+    if (!before?.next.length || api.state !== 'online') return;
+    const { said } = this;
+    const plan = await api.request('play.plan', {}).catch(() => undefined);
+    if (plan === undefined || said !== this.said) return;
+    this.set(plan);
+    if (plan?.past[before.past.length]?.did) this.justDone = plan;
   }
 
   /** In place of the one before it; null drops it. */

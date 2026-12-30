@@ -3,6 +3,7 @@ import { CoachClient } from '../../packages/backend/src/client.ts';
 import { readFileSync } from 'node:fs';
 import type { NewPosition } from '../../packages/backend/src/new-positions.ts';
 import { legalMoves } from '@chess-coach/shared/chess';
+import { decisions, type LessonData } from '../../packages/shared/src/content/lessons.ts';
 import { expect, fenOf, play, test } from '../fixtures/app.ts';
 import { playedGames } from '../fixtures/played-games.ts';
 import { tryMove } from '../fixtures/second-chances.ts';
@@ -54,6 +55,12 @@ for (const width of [1280, 390, 320]) {
     if (await none.isVisible()) await none.click();
     else await tryMove(page, legalMoves(await fenOf(page))[0]!);
     await expect.poll(() => app.app.db.prepare('SELECT COUNT(*) AS n FROM chance_tries').get()).toEqual({ n: 1 });
+    // Practice has no end of its own, so it says when it has counted for the plan.
+    const saysDone = page.getByText('Step 1 of your plan is done. Next time: Lesson: Pins.');
+    const showMe = page.getByRole('button', { name: 'Show me' });
+    await expect(saysDone.or(showMe)).toBeVisible();
+    if (await showMe.isVisible()) await showMe.click();
+    await expect(saysDone).toBeVisible();
     // One step is enough for an evening: the card is what it always was, and the plan waits below it.
     await page.goto(app.url);
     const waits = page.getByRole('link', { name: 'Lesson: Pins Next in your plan: step 2 of 3' });
@@ -88,6 +95,25 @@ for (const width of [1280, 390, 320]) {
     await expect(page.getByText('Your plan')).toHaveCount(0);
   });
 }
+
+test('a Lesson of the plan is continued from the menu, and its end leads back there, not to another Lesson', { tag: '@browsers' }, async ({ paired: page, app }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  const lesson = JSON.parse(readFileSync(new URL('../../data/lessons/skewers.json', import.meta.url), 'utf8')) as LessonData;
+  const steps = decisions(lesson);
+  const c = await CoachClient.connect(app.url, app.token);
+  await c.request('play.keepPlan', { names: [`Lesson: ${lesson.name}`, 'Safe moves'] });
+  await c.request('lessons.update', { lessonId: lesson.id, step: steps.length - 1, completed: false });
+  await c.close();
+  await page.goto(app.url);
+  await page.getByRole('region', { name: 'Your plan' }).getByRole('link', { name: 'Continue the Lesson' }).click();
+  await page.getByRole('button', { name: 'Resume the Lesson' }).click();
+  await play(page, steps.at(-1)!.node.main, `${lesson.name} Lesson board`);
+  await page.getByRole('button', { name: /^Continue/ }).click();
+  await expect(page.getByRole('region', { name: 'Lesson complete' })).toContainText('Step 1 of your plan is done. Next time: Safe moves.');
+  await expect(page.getByRole('link', { name: /next Lesson/i })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Main menu' }).last().click();
+  await expect(page.getByRole('link', { name: 'Safe moves Next in your plan: step 2 of 2' })).toBeVisible();
+});
 
 test('a game in progress comes first, and the plan waits in a line below it', async ({ paired: page, app }) => {
   await page.setViewportSize({ width: 390, height: 664 });

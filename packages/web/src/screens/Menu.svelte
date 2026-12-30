@@ -317,6 +317,8 @@
   });
   /** While they follow a plan, no other Lesson is next: two that differed left them to wonder which. One they are in the middle of still is. */
   const lessonToName = $derived(keptPlan.shown?.next.length && nextLesson?.why !== 'unfinished' ? null : nextLesson);
+  /** While the plan leads, a game they have just come from is still named: two of four looked for theirs and thought it hadn't arrived. */
+  const newest = $derived(planned && !playing ? (newGames.now.won ? `You beat ${newGames.now.won.opponent}.` : newGames.now.lost ? `You lost to ${newGames.now.lost.opponent}.` : '') : '');
   /** Everything there is to do, under the names the header uses. Second chances always has its row, which says how many there are and where they end: a row that came and went would move the rest. */
   const choices = $derived(([
     { href: '#/second-chances', title: 'Second chances', role: 'queen', text: waiting, works: Boolean(offline && (chances?.scan.total || today)) },
@@ -327,7 +329,7 @@
     { href: '#/engine-game', title: 'Play a game', role: 'king', works: cached || engineStatus.ready,
       text: inProgress && !playing && !undecided ? `Your game waits at move ${inProgress.moveNumber}.` : gotAway ? 'Or win one that got away.' : 'At your level, or like somebody you know.' },
     { href: '#/games', title: 'Your games', role: 'bishop', works: false,
-      text: games === 'own' ? `${total.toLocaleString()} ${total === 1 ? 'game' : 'games'} so far.` : 'From Lichess, chess.com or a PGN.' },
+      text: newest || (games === 'own' ? `${total.toLocaleString()} ${total === 1 ? 'game' : 'games'} so far.` : 'From Lichess, chess.com or a PGN.') },
   ] as const).filter((c) => (c.href !== '#/engine-game' || !playNext) && (c.href !== '#/profile?ask=1' || (asksKnown ? asks : askedLast))));
   let decision = $state.raw<Decision>();
 
@@ -392,12 +394,13 @@
       {@const { past, next } = keptPlan.shown!}
       {@const position = start.kind === 'chances' ? offered : undefined}
       {@const part = start.kind === 'lesson' ? decision : undefined}
+      {@const left = start.kind === 'lesson' && progress.list.some((p) => p.lessonId === start.id && !p.completed && p.step > 0)}
       <section class="next" aria-labelledby="continue-heading">
         <h2 id="continue-heading">Your plan</h2>
         <a class="measure" href="#/profile">Step {past.length + 1} of {past.length + next.length}</a>
         <div class="art"><Diagram fen={(position && shownFen) ?? (part?.node.fen ?? INITIAL_FEN)} side={position?.playerSide ?? part?.part.side ?? 'white'} /></div>
         <p class="name">{name}</p>
-        <a class="button" href={position ? chanceLink(position.position) : startLink(start).href}>{position ? 'Choose your move' : 'Begin'} <Icon name="arrow" /></a>
+        <a class="button" href={position ? chanceLink(position.position) : startLink(start).href}>{position ? 'Choose your move' : left ? 'Continue the Lesson' : 'Begin'} <Icon name="arrow" /></a>
       </section>
     {:else if playing || resigned || won || offered || playNext || nextLesson}
       {@const resume = nextLesson?.why === 'unfinished'}

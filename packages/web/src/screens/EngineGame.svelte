@@ -35,6 +35,7 @@
   import HomeLesson from '../components/HomeLesson.svelte';
   import ForksInGame from '../components/ForksInGame.svelte';
   import GameEnd from '../components/GameEnd.svelte';
+  import PlanStepDone from '../components/PlanStepDone.svelte';
   import Piece from '../components/Piece.svelte';
   import Diagram from '../score/Diagram.svelte';
   import MoveList from '../components/MoveList.svelte';
@@ -64,6 +65,7 @@
   import { scoreFromAnalysis } from '../lib/position-score.ts';
   import { playerFirst, positionAfter, winItLink, type PlayOnFrom } from '../lib/play-on.ts';
   import { planToPlay } from '../lib/review-words.ts';
+  import { keptPlan } from '../lib/plan.svelte.ts';
   import { profile } from '../lib/profile.svelte.ts';
   import { randomId } from '../lib/random-id.ts';
   import { router } from '../lib/router.svelte.ts';
@@ -986,6 +988,7 @@
     void statusInView();
     await save();
     if (game !== ending) return;
+    void keptPlan.look();
     // Resign and an agreed draw take away the button that ended the game: carry on from the card's
     // first action, Review this game (or New game while the game waits on this device).
     await statusInView();
@@ -1342,6 +1345,7 @@
             <div class="live" role="status" aria-live="polite" aria-label="Game status">
               {#if game.result}
                 <GameEnd headline={resultText(game)} moves={Math.ceil(game.moves.length / 2)} grades={game.grades} {takenBack} />
+                <PlanStepDone />
               {:else if asking}
                 <p class="turn"><strong>{game.offer?.asks?.takes ? takeNow(SIDE_NAMES[otherSide(game.playerSide)]) : `What does ${SIDE_NAMES[otherSide(game.playerSide)]} play now?`}</strong></p>
                 <p>{game.offer?.san} {game.offer?.grade === 'Blunder' ? 'is a Blunder' : 'loses your queen'}. Play {SIDE_NAMES[otherSide(game.playerSide)]}’s best answer on the board.</p>

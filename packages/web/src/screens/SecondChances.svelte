@@ -13,6 +13,7 @@
   import { withoutLines } from '@chess-coach/shared/kept-back';
   import type { AnsweredMove, Look, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
   import type { PlayTopic } from '@chess-coach/shared/traits';
+  import { keptPlan } from '../lib/plan.svelte.ts';
   import { keptWork } from '../lib/work.svelte.ts';
   import { ASKED_AT_MOST, judgedRight, losesSomething, PER_DAY } from '@chess-coach/shared/second-chance';
   import { takeNow } from '@chess-coach/shared/work';
@@ -24,6 +25,7 @@
   import KeepWork from '../components/KeepWork.svelte';
   import Mast from '../components/Mast.svelte';
   import MoveRow from '../components/MoveRow.svelte';
+  import PlanStepDone from '../components/PlanStepDone.svelte';
   import ThreeMoves from '../components/ThreeMoves.svelte';
   import VariationBar from '../components/VariationBar.svelte';
   import { api, ApiError } from '../lib/api.svelte.ts';
@@ -457,6 +459,7 @@
     await landIfLost();
     try {
       await judgeChance(about, marked);
+      void keptPlan.look();
       waiting = await waitingTries();
     } catch (err) {
       error = err instanceof ApiError ? err.message : 'Your answer could not be saved.';
@@ -498,6 +501,7 @@
         return;
       }
       status = 'over';
+      void keptPlan.look();
       // Fetched before anybody can ask about it: a question that waits for it looks as if nobody heard.
       wholeMoves = elsewhere || lesson ? undefined : api.request('games.get', { gameId: asked.gameId }).then((g) => g.moves, () => asked.moves);
       toldHere = [...(gameId ? toldHere : []), root + 1];
@@ -771,6 +775,7 @@
               {#if error}<p class="error" role="alert">{error}</p>{/if}
             </div>
             {#if wordsFirst}{@render rows()}{/if}
+            {#if status === 'over'}<PlanStepDone />{/if}
           </section>
           {#if status === 'over' && !narrow.on}<div class="talk"><CoachPanel thread={coach} standalone /></div>{/if}
         </div>

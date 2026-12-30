@@ -92,33 +92,34 @@ for (const [size, viewport] of [['desktop', { width: 1280, height: 800 }], ['pho
     link(app);
     const started = Date.now();
     await open(page, app);
-    const fresh = page.getByRole('region', { name: '2 new games' });
+    // The loss is on the card, and the other one below. Neither stands there twice.
+    const fresh = page.getByRole('region', { name: 'Also new' });
     await expect(fresh).toBeVisible({ timeout: 10_000 });
     expect(Date.now() - started).toBeLessThan(10_000);
-    await expect(fresh.getByRole('link')).toHaveCount(2);
+    await expect(fresh.getByRole('link')).toHaveCount(1);
     await expect(fresh).toBeInViewport();
-    await expect(fresh.getByRole('link', { name: /marta_k/ })).toContainText('Lost with White');
+    const card = page.getByRole('region', { name: 'Second chance' });
+    await expect(card).toContainText('You lost to marta_k');
     await expect(fresh.getByRole('link', { name: /long_name/ })).toContainText('Drew with Black');
     // The desktop looks through them meanwhile, and the menu says what it found.
-    await expect(fresh.getByRole('link', { name: /marta_k/ })).toContainText(/[1-9] moments? worth another try/);
-    await expect(page.getByRole('region', { name: 'Second chance' })).toBeVisible();
+    await expect(card.getByRole('link', { name: 'Choose your move' })).toBeVisible({ timeout: 30_000 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
     // One more is finished on the site, and the Player comes back to the app.
     site.games.push(LATER);
     app.clock.advance(60_000);
     await comeBack(page);
-    const three = page.getByRole('region', { name: '3 new games' });
-    await expect(three.getByRole('link').first()).toContainText('newest_rival', { timeout: 10_000 });
+    await expect(fresh.getByRole('link').first()).toContainText('newest_rival', { timeout: 10_000 });
+    await expect(page.getByRole('status').filter({ hasText: '3 new games' })).toHaveCount(1);
 
     // Once each, also after the app opens again.
     app.clock.advance(60_000);
     await page.reload();
-    await expect(three).toBeVisible();
+    await expect(fresh).toBeVisible();
     // With so few games, the first look also asked for the past year.
     await expect.poll(() => site.asked).toBe(4);
     expect((await app.rows<{ source_id: string }>('games')).map((g) => g.source_id).filter((id) => /001$/.test(id)).sort()).toEqual(['later001', 'queen001', 'quiet001']);
-    await three.getByRole('link', { name: /marta_k/ }).click();
+    await fresh.getByRole('link', { name: /long_name/ }).click();
     await expect(page).toHaveURL(/#\/review\/\d+\?view=score$/);
   });
 }
@@ -230,7 +231,7 @@ test.describe('a fresh install', () => {
       await expect(card.getByRole('link')).toHaveCount(0);
       await expect(page.getByRole('link', { name: 'Import your games' })).toHaveCount(0);
       const lessons = await top(page);
-      await expect(page.getByRole('region', { name: '2 new games' }).getByRole('link')).toHaveCount(2);
+      await expect(page.getByRole('region', { name: 'Also new' }).getByRole('link')).toHaveCount(1);
       // Then a position of their own, without another tap.
       await expect(page.getByRole('region', { name: 'Second chance' })).toContainText('marta_k', { timeout: 30_000 });
       // It took the place kept for it: nothing under the Player's finger moved.

@@ -562,4 +562,8 @@
     .next, .import { padding-block: 12px; }
     .main { min-height: 64px; padding-block: 7px; }
   }
+  /* All five in sight, also where two of them say so much that it takes two lines. */
+  @media (max-width: 355px) and (max-height: 670px) {
+    .main { min-height: 56px; padding-block: 3px; }
+  }
 </style>

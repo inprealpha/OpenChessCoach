@@ -220,9 +220,9 @@
   /** While the move it is about is on the board, with a Coach to hear the answer. */
   const asksAgain = $derived(judged && judged.move.uci === again?.uci && api.coachReady && !coach.entries.length ? again.asks : undefined);
   const invite = $derived(asksAgain ?? (idea && (failed?.left ? `What did you look at first when you played ${idea.move.san}?` : failed?.again ? `What draws you to ${idea.move.san}?` : `What was your idea with ${idea.move.san}?`)));
-  /** What the Player had before them when the check began: it stays as it was until the verdict, or words and buttons would come and go within a blink. */
   /** The best answer to the move on the board takes something. */
   let canTake = $state(false);
+  /** What the Player had before them when the check began: it stays as it was until the verdict, or words and buttons would come and go within a blink. */
   let checkedFrom = $state<'solving' | 'answering' | 'wrong'>('solving');
   const words = $derived(status === 'checking' ? checkedFrom : status);
   const checking = $derived(status === 'checking');

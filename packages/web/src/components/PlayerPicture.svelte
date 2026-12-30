@@ -204,15 +204,10 @@
     <p class="muted">{failed ? 'Your desktop couldn’t work this out. Open the Player Profile again to retry.' : api.state === 'offline' ? 'This needs your desktop.' : 'Counting…'}</p>
   {:else}
     <!-- Not how many games it comes from, once there is something to work on: beside "your newest 20 games", eight of eight readers asked what the other 280 had shown. -->
-    {#if !work || picture.looking}
-      <p class="muted">
-        {#if picture.looking && picture.looking.done < picture.looking.total}
-          <span role="status">Your desktop has looked through {picture.looking.done} of {picture.looking.total} games. This follows along{picture.looking.done < SETTLED && picture.looking.total > SETTLED ? `, and what to work on stands here after ${SETTLED}` : ''}.</span>
-        {:else}
-          {#if !work}{picture.games ? `From your last ${picture.games === 1 ? 'game' : `${picture.games} games`}. What to work on stands here after ${LOOKED_GAMES} games slower than bullet.` : 'This fills in from games you play against other people.'}{/if}
-          {#if picture.looking}<span role="status">Your desktop is now taking a closer look at some of your moves.</span>{/if}
-        {/if}
-      </p>
+    {#if picture.looking && picture.looking.done < picture.looking.total}
+      <p class="muted" role="status">Your desktop has looked through {picture.looking.done} of {picture.looking.total} games. This follows along{picture.looking.done < SETTLED && picture.looking.total > SETTLED ? `, and what to work on stands here after ${SETTLED}` : ''}.</p>
+    {:else if !work}
+      <p class="muted">{picture.games ? `From your last ${picture.games === 1 ? 'game' : `${picture.games} games`}. What to work on stands here after ${LOOKED_GAMES} games slower than bullet.` : 'This fills in from games you play against other people.'}</p>
     {/if}
     {#if work}
       <div class="work">

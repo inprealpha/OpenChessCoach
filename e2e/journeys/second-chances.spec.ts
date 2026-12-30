@@ -10,6 +10,7 @@ import { startVerifyInstance } from '../../packages/backend/src/verify/instance.
 import { copyGame } from '../../packages/backend/src/verify/seed.ts';
 import type { KnownMistake } from '../../packages/shared/src/chance-answer.ts';
 import { CHANCE_RULES, losesSomething, practiceDay } from '../../packages/shared/src/second-chance.ts';
+import { goWrongElsewhere } from '../../packages/shared/src/how-common.ts';
 import type { KeptChances } from '../../packages/shared/src/protocol.ts';
 import { INITIAL_FEN, legalMoves, playLine, playUci, positionKey } from '../../packages/shared/src/chess.ts';
 import { board, coachIdle, coachPanel, connection, expect, fenOf, openQuestion, play, resign, setUp, settled, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
@@ -1459,7 +1460,7 @@ test.describe('Safe moves: other people’s positions', () => {
         }
         await tryMove(page, uci);
         await expect(page.getByText(`${best} works.`)).toBeInViewport();
-        if (held) await expect(page.getByText(/players rated about 1600 go wrong here, most often with/)).toContainText(playUci(start, held.trap.move.uci)!.san);
+        if (held) await expect(page.getByText(`${goWrongElsewhere(held.danger, 1600)}, most often with ${playUci(start, held.trap.move.uci)!.san}.`)).toBeVisible();
         else await expect(page.getByText('No trap here: players rated about 1600 usually play a move that works.')).toBeVisible();
         await expect(page.getByText(held && !seen.trap ? 'This one will be back another day, to see if you still find it.' : 'It won’t come back.')).toBeVisible();
         await expect(page.getByText(/in the game/)).toHaveCount(0);

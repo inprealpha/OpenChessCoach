@@ -8,7 +8,7 @@
   // The Safe moves among the Puzzles are other people's positions, asked the same way. Below COMPARES_BELOW they ask which of three moves are mistakes.
   import { onDestroy } from 'svelte';
   import { moveLabel, moveNumberOf, otherSide, playLine, SIDE_NAMES } from '@chess-coach/shared/chess';
-  import { goWrongWhereHeld, sourced, wentWrongToo } from '@chess-coach/shared/how-common';
+  import { goWrongElsewhere, goWrongWhereHeld, sourced, wentWrongToo } from '@chess-coach/shared/how-common';
   import { withoutLines } from '@chess-coach/shared/kept-back';
   import type { AnsweredMove, Look, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
   import type { PlayTopic } from '@chess-coach/shared/traits';
@@ -685,7 +685,8 @@
                 {#if invite && asksWhy}<p><strong>{invite}</strong></p>{/if}
                 {#if solution.held}
                   {@const { danger, trap } = solution.held}
-                  <p>{goWrongWhereHeld(danger, chance.level ?? chance.standsFor?.level)}, most often with <b>{trap.move.san}</b>.</p>
+                  {@const level = chance.level ?? chance.standsFor?.level}
+                  <p>{level === undefined ? goWrongWhereHeld(danger) : goWrongElsewhere(danger, level)}, most often with <b>{trap.move.san}</b>.</p>
                   {#if inGame}<p>{@render named(trap.move.san, whyWrong)}</p>{/if}
                 {/if}
                 {#if safeMoves}

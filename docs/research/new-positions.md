@@ -40,7 +40,7 @@ Below 1400 half have a trap, whichever side moves, and in each four in a row two
 
 **Can they be told apart by a rule of thumb?** The best single one, how many checks there are, is right for 57 pairs in 100. A small model that sees all thirteen measures of the board (how many captures, what is attacked, who is ahead) is right for 62 positions in 100. Some of that is what the Player should learn to see.
 
-"About a third go wrong here" is Maia-3's estimate for players of that rating, not a count of what happened in games.
+How many go wrong there is Maia-3's estimate, not a count from these positions. On 900 others picked the same way, where the move really played is known, the words the app used ("About half" from 0.5 on) were too low: 68 in 100 went wrong. So it says "Many" from 0.42 and "More than half" from 0.65 ([how it was measured](how-common-is-a-mistake.md#in-somebody-elses-position)).
 
 A Player who does all eight a day and never plays gets through the set in about five months. Then the screen asks for games of their own, as it did before.
 

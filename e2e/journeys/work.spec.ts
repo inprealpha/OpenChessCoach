@@ -35,7 +35,7 @@ for (const width of [1280, 390, 320]) {
     await expect(line(page)).toHaveText('They moved: what can they take, now and after your move?');
     await expect(line(page)).toBeInViewport({ ratio: 1 });
     // How the evening went for just that, with the piece that went. The rows below stay where they were while it is looked through.
-    const evening = page.getByText('In 1 of today’s 3 games you lost a piece you left hanging: a queen against Them.');
+    const evening = page.getByText('In 1 of today’s 3 games you lost a piece you left hanging: a queen against Them. In your 58 games before today, you lost such a piece in 30.');
     await expect(evening).toBeInViewport({ ratio: 1 });
     // The smallest phone has room for the first three rows.
     await expect(page.getByRole('link', { name: width === 320 ? /^Puzzles/ : /^Your games/ })).toBeInViewport({ ratio: 1 });
@@ -50,7 +50,7 @@ for (const width of [1280, 390, 320]) {
     await progress(page).click();
     const region = page.getByRole('region', { name: 'How you play' });
     await expect(region.getByRole('heading', { name: 'You are working on' })).toBeInViewport();
-    await expect(region.getByText(/^3 games since: left something in 1\. Before that, in \d+ of 100 games\.$/)).toBeVisible();
+    await expect(region.getByText(/^3 games since: you lost a piece you left hanging in 1\. In your \d+ games before you began, you lost such a piece in \d+\.$/)).toBeVisible();
    
     await expect(region.getByRole('link', { name: 'Practise Safe moves' })).toBeVisible();
     // It is also what the app would have them do, and is said once.
@@ -86,7 +86,7 @@ test('the menu says from the first evening what it will say, then how the games 
   // Had nothing gone in them.
   app.app.db.prepare("UPDATE game_turns SET turns = '[]' WHERE game_id IN (SELECT id FROM games ORDER BY played_at DESC, id DESC LIMIT 3)").run();
   await page.goto(app.url);
-  await expect(page.getByText('In today’s 3 games they took nothing you left hanging.')).toBeVisible();
+  await expect(page.getByText('In today’s 3 games they took nothing you left hanging. In your 58 games before today, you lost such a piece in 30.')).toBeVisible();
   await c.close();
 });
 
@@ -158,7 +158,7 @@ test('after twenty games without a clear change the box asks what else to do, an
   playedSince(app, 24);
   await page.goto(`${app.url}/#/profile`);
   const region = page.getByRole('region', { name: 'How you play' });
-  await expect(region.getByText(/^24 games since: you left something \d+ times in 10 games, before that \d+\. No clear change yet\.$/)).toBeVisible();
+  await expect(region.getByText(/^24 games since: you lost a piece you left hanging in \d+\. In your \d+ games before you began, you lost such a piece in \d+\. No clear change yet\.$/)).toBeVisible();
   await expect(region.getByRole('textbox', { name: 'Your question' })).toHaveAttribute('placeholder', 'What else could I work on?');
   await page.goto(app.url);
   await expect(line(page)).toHaveText('They moved: what can they take, now and after your move?');

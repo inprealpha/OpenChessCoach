@@ -9,7 +9,7 @@ import { client, instance } from './helpers.ts';
 const TAKEN = 'taken';
 const DAY = 86_400_000;
 
-/** 60 games before today, in half of which the Player left something to be taken. */
+/** 60 games before today, in half of which the Player lost a queen they left to be taken. */
 async function setUp() {
   const app = await instance({ seed: 'empty' });
   const { db, context } = app.app;
@@ -19,9 +19,9 @@ async function setUp() {
   /** `left`: whether something was left to be taken; undefined for a game that wasn't looked through. */
   const play = (left: boolean | undefined, { bullet = false, at = clock.now().getTime() } = {}) => {
     const { lastInsertRowid } = db.prepare(`INSERT INTO games (kind, source, source_id, pgn, start_fen, moves, white, black, player_side, result, opening, played_at, imported_at)
-      VALUES ('imported', 'pgn', ?, ?, ?, 'e2e4', 'Us', 'Them', 'white', '1-0', '', ?, '2025-12-31')`)
+      VALUES ('imported', 'pgn', ?, ?, ?, 'e2e4 d7d5 e4d5 d8d5 d1g4 c8g4', 'Us', 'Them', 'white', '1-0', '', ?, '2025-12-31')`)
       .run(`g${++n}`, `[Site "https://lichess.org/x"]\n[TimeControl "${bullet ? 60 : 600}+0"]\n\n1. e4 *`, INITIAL_FEN, new Date(at).toISOString());
-    if (left !== undefined) db.prepare("INSERT INTO game_turns (game_id, turns, ideas) VALUES (?, ?, '[]')").run(lastInsertRowid, JSON.stringify([[39, 0, left ? 0.3 : 0, Number(left)]]));
+    if (left !== undefined) db.prepare("INSERT INTO game_turns (game_id, turns, ideas) VALUES (?, ?, '[]')").run(lastInsertRowid, JSON.stringify([[5, 0, left ? 0.3 : 0, left ? 2 : 0, 'b1c3', 'c8g4']]));
   };
   for (let i = 0; i < 60; i++) play(i % 2 === 0, { at: clock.now().getTime() - DAY * (i + 1) });
   const c = await client(app);
@@ -43,25 +43,25 @@ it('says what the games since show, and calls a change clear only when luck hard
   const { app, clock, play, keep, since } = await setUp();
   await keep(TAKEN);
   const next = (left?: boolean, bullet = false) => { clock.advance(60_000); play(left, { bullet }); return since(); };
-  expect(next(false)).toBe('1 game since: left nothing to be taken. Before that, in 50 of 100 games.');
-  expect(next(true)).toBe('2 games since: left something in 1. Before that, in 50 of 100 games.');
-  expect(next(true, true)).toBe('3 games since, 2 counted (bullet isn’t): left something in 1. Before that, in 50 of 100 games.');
+  expect(next(false)).toBe('1 game since: they took nothing you left hanging. In your 60 games before you began, you lost such a piece in 30.');
+  expect(next(true)).toBe('2 games since: you lost a piece you left hanging in 1. In your 60 games before you began, you lost such a piece in 30.');
+  expect(next(true, true)).toBe('3 games since, 2 counted (bullet isn’t): you lost a piece you left hanging in 1. In your 60 games before you began, you lost such a piece in 30.');
   // No number that would change while they look at it, but one game that the Engine can't get through doesn't hold up twenty.
   expect(next()).toBe('4 games since, still being looked through.');
   await keep(TAKEN);
-  expect(next(true)).toBe('1 game since: left something. Before that, in 50 of 100 games.');
+  expect(next(true)).toBe('1 game since: you lost a piece you left hanging. In your 62 games before you began, you lost such a piece in 31.');
   await keep(TAKEN);
   expect(workSoFar(app.app.context)).not.toHaveProperty('counted');
   for (let i = 0; i < 5; i++) next(false);
-  expect(next(false)).toBe('6 games since: left nothing to be taken. Before that, in 51 of 100 games.');
+  expect(next(false)).toBe('6 games since: they took nothing you left hanging. In your 63 games before you began, you lost such a piece in 32.');
   for (let i = 0; i < 17; i++) next(false);
-  expect(next(false)).toBe('24 games since: you left something 0 times in 10 games, before that 5. Clearly less often than before.');
+  expect(next(false)).toBe('24 games since: they took nothing you left hanging. In your 63 games before you began, you lost such a piece in 32. You leave something clearly less often than before.');
   // The page then leaves its own count of the same thing out: two numbers for it stood side by side.
   expect(workSoFar(app.app.context)).toMatchObject({ changed: 'Clearly less often than before.' });
   await keep(TAKEN);
   for (let i = 0; i < 9; i++) next(i % 2 === 0);
-  expect(next(false)).toBe('10 games since: you left something 5 times in 10 games, before that 4. No clear change yet.');
-  expect(next()).toBe('11 games since, 10 looked through: you left something 5 times in 10 games, before that 4. No clear change yet.');
+  expect(next(false)).toBe('10 games since: you lost a piece you left hanging in 5. In your 87 games before you began, you lost such a piece in 32. No clear change yet.');
+  expect(next()).toBe('11 games since, 10 looked through: you lost a piece you left hanging in 5. In your 87 games before you began, you lost such a piece in 32. No clear change yet.');
   expect(workSoFar(app.app.context)).not.toHaveProperty('stuck');
   for (let i = 0; i < 10; i++) next(i % 2 === 0);
   expect(workSoFar(app.app.context)).toMatchObject({ stuck: true });
@@ -170,11 +170,11 @@ describe('in the Review of a game', () => {
 
   it('says of the last day they played whether a piece they left was taken', async () => {
     const { app, clock, game, queen, knight, nothing, keep } = await played();
-    const day = () => workSoFar(app.app.context)!.day;
+    const day = () => { const { usual: _usual, ...said } = workSoFar(app.app.context)!.day ?? { day: undefined }; return said; };
     // A game from before they agreed is none of it.
     queen('Ann');
     await keep(TAKEN);
-    expect(day()).toBeUndefined();
+    expect(day()).toEqual({ day: undefined });
     nothing('Bob', '0-1');
     expect(day()).toEqual({ day: 'today', games: 1, lost: { in: 0, piece: null } });
     const bishop = game('e2e4 d7d5 f1a6 b8a6', [[3, 0, 0.3, 2, 'e4d5', 'b8a6']], 'Cy');
@@ -191,13 +191,28 @@ describe('in the Review of a game', () => {
     nothing('Flo', '1-0');
     expect(day()).toMatchObject({ day: 'today', games: 1 });
     clock.advance(2 * DAY);
-    expect(day()!.day).toBe(new Date(clock.now().getTime() - 2 * DAY).toLocaleDateString('en-GB', { weekday: 'long' }));
+    expect(day().day).toBe(new Date(clock.now().getTime() - 2 * DAY).toLocaleDateString('en-GB', { weekday: 'long' }));
     // The same weekday again would be read as the last one.
     clock.advance(5 * DAY);
-    expect(day()).toBeUndefined();
+    expect(day()).toEqual({ day: undefined });
     await keep('time');
     nothing('Gus', '1-0');
-    expect(day()).toBeUndefined();
+    expect(day()).toEqual({ day: undefined });
+  });
+
+  it('says beside it in how many of the hundred games before that day a piece went', async () => {
+    const { app, clock, queen, nothing, keep } = await played();
+    const { db, context } = app.app;
+    const usual = () => workSoFar(context)!.day!.usual;
+    await keep(TAKEN);
+    for (let i = 0; i < 50; i++) if (i % 5) nothing('Ann', '0-1'); else queen('Ann');
+    // Of 60 older games, in which nothing went, 50 are among the hundred; the day itself isn't.
+    clock.advance(DAY);
+    queen('Bob');
+    expect(usual()).toBe('In your 100 games before today, you lost such a piece in 10.');
+    // From a few games nobody has a usual.
+    db.prepare('DELETE FROM game_turns WHERE game_id NOT IN (SELECT id FROM games ORDER BY played_at DESC, id DESC LIMIT 20)').run();
+    expect(usual()).toBeUndefined();
   });
 
   it('waits until the game was looked through', async () => {

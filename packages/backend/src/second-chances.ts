@@ -305,9 +305,6 @@ function fromGame(db: Db, gameId: number, sure = true): Entry[] {
   return [...costliest([...of.filter(onlySeen), ...of.filter((e) => !onlySeen(e)).slice(0, PER_DAY - last.length)]), ...last];
 }
 
-/** How many of a game's moves the Player is asked for before its Review: what `nextChance` offers one after another. */
-export const leftToTry = ({ db, clock }: AppContext, gameId: number): number => chooseToday(fromGame(db, gameId), clock.now().getTime(), { inOrder: true }).fresh.length;
-
 export function nextChance(app: AppContext, { more = false, gameId, position, others: fromOthers = false }: RequestMap['chances.next']['req']): SecondChances {
   const { db, clock } = app;
   const only = gameId === undefined ? null : getGame(db, gameId);

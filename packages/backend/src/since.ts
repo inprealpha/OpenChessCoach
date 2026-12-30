@@ -7,7 +7,7 @@ import { clocksIn, gaveUp, LOOK_GAMES, lostOnTime, ownRows, scoreOf, type OwnGam
 import { hasOf, quickLooks, type MistakeKind, type QuickLook } from './quick-look.ts';
 
 /** From fewer earlier games than this, how often something went wrong before says nothing. */
-const ENOUGH_BEFORE = 20;
+export const ENOUGH_BEFORE = 20;
 
 /** Of the games it looks through. A game that the Engine can't get through is never looked at, and mustn't keep the others waiting. */
 const MOST = 0.9;
@@ -31,15 +31,7 @@ const SELDOM_FOR_ONE = 0.01;
 /** Before so many games nobody expects a change. */
 export const ENOUGH_TO_SAY = 10;
 
-/** How many times something was left to be taken in ten games, as beside players 200 points higher. */
-export interface Times {
-  inTen: number;
-  /** In ten games before, had they been as long. */
-  before: number;
-  clearly: Count['clearly'];
-}
-
-interface Game { row: OwnGame; look: QuickLook | undefined }
+export interface Game { row: OwnGame; look: QuickLook | undefined }
 /** Whether it went wrong in a game; undefined where that game can't say. */
 type Did = (game: Game) => boolean | undefined;
 /** What the quick look calls it, for what it can see in a single move. */
@@ -80,8 +72,9 @@ export class Since {
   readonly withoutBullet: boolean;
   /** At which time controls, the most played first, such as "31 at 5+0, 2 at 3+2": whether they took the advice to try another one shows nowhere else. */
   readonly controls: string;
-  private readonly now: Game[];
-  private readonly then: Game[];
+  /** Those since and those before, the newest first. */
+  readonly now: readonly Game[];
+  readonly then: readonly Game[];
 
   constructor(at: string, mine: readonly OwnGame[], looks: ReadonlyMap<number, QuickLook>) {
     const since = mine.filter((g) => Date.parse(g.played_at) > Date.parse(at));
@@ -104,16 +97,15 @@ export class Since {
     return { wrong, of: now.length, before: Math.round((100 * was) / then.length), clearly };
   }
 
-  /** How often they left something, for whoever works on that; null after too few games, now or before. */
-  left(): Times | null {
+  /** Whether they leave something less or more often, for whoever works on that. */
+  left(): Count['clearly'] {
     const known = (of: readonly Game[]) => of.flatMap((g) => g.look?.left ?? []);
     const over = (of: readonly LeftOver[]): LeftOver => ({ times: of.reduce((n, l) => n + l.times, 0), moves: of.reduce((n, l) => n + l.moves, 0) });
     const [games, earlier] = [known(this.now), known(this.then)];
     const [now, then] = [over(games), over(earlier)];
     if (games.length < ENOUGH_TO_SAY || earlier.length < ENOUGH_BEFORE || !then.moves) return null;
-    const usual = (then.times / then.moves) * now.moves;
-    const inTen = (times: number) => Math.round((10 * times) / games.length);
-    return { inTen: inTen(now.times), before: inTen(usual), clearly: luckInLeft(now, then) >= SELDOM_FOR_ONE ? null : now.times < usual ? 'fewer' : 'more' };
+    if (luckInLeft(now, then) >= SELDOM_FOR_ONE) return null;
+    return now.times < (then.times / then.moves) * now.moves ? 'fewer' : 'more';
   }
 }
 

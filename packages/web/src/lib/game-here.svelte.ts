@@ -164,7 +164,7 @@ export async function newHere(tried: readonly string[]): Promise<NewGames> {
   const lost = game.result === (game.playerSide === 'white' ? '0-1' : '1-0') && !begun && (positions.length || !here.sure);
   return {
     count: 1,
-    games: [{ ...game, moments: here.sure ? positions.length : null }],
+    games: [game],
     lost: lost ? { id: game.id, opponent: game.opponent, chance: positions[0]?.chance ?? null } : null,
   };
 }

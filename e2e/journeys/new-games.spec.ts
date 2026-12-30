@@ -1,5 +1,5 @@
 // Feature map: New games by themselves. A Player who linked an account finds the games they finished
-// there on the main menu, without a tap, with how many moments are worth another try (#192).
+// there on the main menu, without a tap (#192).
 import { setTimeout as wait } from 'node:timers/promises';
 import type { Page } from '@playwright/test';
 import { updateProfile } from '../../packages/backend/src/profile.ts';
@@ -19,7 +19,7 @@ interface Played {
 }
 
 const GAMES: Played[] = [
-  // The queen goes where a pawn, then a queen, takes it: two moments worth another try.
+  // The queen goes where a pawn, then a queen, takes it: two moves worth another try.
   { id: 'queen001', at: NOW - 5 * HOUR, opponent: 'marta_k', moves: '1. e4 e5 2. Qh5 Nc6 3. Bc4 g6 4. Qg5 Qxg5', result: '0-1' },
   { id: 'quiet001', at: NOW - 4 * HOUR, opponent: 'an_opponent_with_a_long_name', black: true, moves: '1. c4 c5 2. Nc3 Nc6 3. Nf3 Nf6', result: '1/2-1/2' },
 ];

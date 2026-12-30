@@ -46,7 +46,7 @@ export const PRACTISE: Partial<Record<PlayTopic, Start>> = {
 
 export interface WorkSoFar {
   topic: PlayTopic;
-  /** "3 games since: left something in 1." */
+  /** "3 games since: you lost a piece you left hanging in 1." */
   since: string;
   /** "Clearly less often than before." All that the menu shows: a count that hardly moves is no news, and people stopped looking at it. */
   changed?: string;
@@ -66,6 +66,8 @@ export interface DayAtWork {
   games: number;
   /** In how many of them a piece went, and the one worth a look; undefined while they are still being looked through. */
   lost?: { in: number; piece: LostPiece | null };
+  /** "In your 100 games before today, you lost such a piece in 25." One evening against it says nothing of getting better, and readers know it. */
+  usual?: string;
 }
 
 /** A move of the Player's that left a piece, for a link to it. */

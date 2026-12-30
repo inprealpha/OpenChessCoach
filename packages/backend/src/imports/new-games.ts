@@ -12,7 +12,7 @@ import { countGames, getGame, importedThrough, setImportedThrough } from '../gam
 import type { AppContext } from '../handlers/index.ts';
 import { getProfile, updateProfile } from '../profile.ts';
 import { followRating } from '../rating.ts';
-import { knowsCostliest, leftToTry, nextChance, stoodAtEnd } from '../second-chances.ts';
+import { knowsCostliest, nextChance, stoodAtEnd } from '../second-chances.ts';
 import { importGames, type ImportCounts } from './import-games.ts';
 import { fetchRating, isImporting, KEPT_ANSWER_MS } from '@chess-coach/shared/sites';
 
@@ -254,7 +254,7 @@ export function newGames(app: AppContext): NewGames {
   const lost = newestLoss(app, arrived);
   const { missingSince, playing } = account ? savedLook(app, account) : {};
   const late = missingSince !== undefined && app.clock.now().getTime() - missingSince < KEPT_ANSWER_MS;
-  return { ...(late ? { late } : {}), ...(playing ? { playing } : {}), count: ids.length, lost: won ? null : lost, ...(won ? { won } : {}), games: ids.slice(0, NEW_SHOWN).map((id) => ({ ...summary(app, id), moments: moments(app, id) })) };
+  return { ...(late ? { late } : {}), ...(playing ? { playing } : {}), count: ids.length, lost: won ? null : lost, ...(won ? { won } : {}), games: ids.slice(0, NEW_SHOWN).map((id) => summary(app, id)) };
 }
 
 /**
@@ -307,9 +307,4 @@ function resignedUnbeaten(app: AppContext, id: number): Resigned | undefined {
 function summary(app: AppContext, id: number) {
   const { pgn: _pgn, moves: _moves, startFen: _startFen, ...game } = getGame(app.db, id);
   return game;
-}
-
-/** Positions in a game still to try again, or null while it hasn't been looked through. */
-function moments(app: AppContext, id: number): number | null {
-  return one(app.db, 'SELECT 1 FROM game_scans WHERE game_id = ?', id) ? leftToTry(app, id) : null;
 }

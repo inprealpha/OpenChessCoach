@@ -1,11 +1,15 @@
 // The Coach's instructions stay short enough to read in one go, and each rule goes only to the calls
 // that need it. How a real Coach follows them shows only in a real-Coach check.
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { Brief } from '@chess-coach/shared/coach/brief';
 import { containsInternalText, lastingWish } from '../src/coach/parse.ts';
 import type { BoardTool } from '../src/coach/board-tool.ts';
 import { GamesTool } from '../src/coach/games-tool.ts';
-import { replySchema, SYSTEM_PROMPT, systemPromptFor, userPrompt } from '../src/coach/prompts.ts';
+import { replySchema, SYSTEM_PROMPT, systemPromptFor, THE_APP, userPrompt } from '../src/coach/prompts.ts';
+
+const WEB = join(import.meta.dirname, '../../web/src');
 
 const engine = { questionsLeft: 3 } as Parameters<typeof systemPromptFor>[0]['engine'];
 const brief = (more: Partial<Brief>): Brief => ({ job: 'why', level: 'casual', sideToMove: 'white', fen: 'f', recentMoves: '', candidates: [], ...more });
@@ -37,10 +41,10 @@ const CALLS: Record<string, { brief: Brief; looked?: string; people?: boolean; t
   'a try that fails, with something typed': { brief: brief({ ...tried, question: 'is it safe there?' }) },
   'a sound move that isn’t the Lesson’s, with something typed': { brief: brief({ ...found, question: 'is it safe there?' }) },
   'a Why Question': { brief: brief({ question: 'why?' }), people: true, tool: true },
-  'a question about their play, after the Coach told them what to work on': { brief: brief({ job: 'about-player', ...typed }), most: 900 },
-  'the longest question about their play': { brief: brief({ job: 'about-player', ...everything }), looked: 'l', most: 1100 },
-  'a question in a Review, after the Coach told them what to work on': { brief: brief(typed), people: true, tool: true, most: 1000 },
-  'the longest question in a Review': { brief: brief(everything), looked: 'l', people: true, tool: true, most: 1250 },
+  'a question about their play, after the Coach told them what to work on': { brief: brief({ job: 'about-player', ...typed }), most: 1000 },
+  'the longest question about their play': { brief: brief({ job: 'about-player', ...everything }), looked: 'l', most: 1200 },
+  'a question in a Review, after the Coach told them what to work on': { brief: brief(typed), people: true, tool: true, most: 1100 },
+  'the longest question in a Review': { brief: brief(everything), looked: 'l', people: true, tool: true, most: 1350 },
   'the longest first question, after the opponent’s move': { brief: brief({ question: 'why?', playerSide: 'black', move: { san: 'e4' } as Brief['move'], replies: [{ san: 'e5' }] as Brief['replies'] }), people: true, tool: true, most: 750 },
   'the longest Why Question': { brief: brief({ question: 'why?', summary: 's', ownGame: false, wishes: ['w'] }), looked: 'l', people: true, tool: true, most: 750 },
 };
@@ -62,6 +66,14 @@ describe('the Coach’s instructions', () => {
     const untold = userPrompt(brief({ ...tried, question: 'is it safe there?', candidates: [] }));
     expect(untold).toContain('never guess what');
     expect(untold).not.toContain('best moves before it');
+  });
+
+  it('name only what a Player finds on the screens', () => {
+    const files = readdirSync(WEB, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.svelte'));
+    const screens = files.map((f) => readFileSync(join(WEB, f), 'utf8')).join('\n');
+    const names = [...THE_APP.matchAll(/“([^”…]+?) ?…?”/g)].map((m) => m[1]!);
+    expect(names.length).toBeGreaterThan(5);
+    for (const name of names) expect(screens, name).toContain(name);
   });
 
   it('name only buttons that a Lesson has', () => {

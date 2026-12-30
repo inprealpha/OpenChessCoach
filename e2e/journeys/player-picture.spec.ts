@@ -510,7 +510,7 @@ for (const width of [1280, 390, 320]) {
     await answer('Game: like somebody they know', 'Play somebody you know');
     await expect(page.getByRole('textbox', { name: 'Their username' })).toBeInViewport();
     await page.goBack();
-    await answer('Game: from this position', 'Play on from here', { opening: ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4'] });
+    await answer('Game: from this position as White', 'Play on from here as White', { opening: ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4'] });
     await expect(page.getByText('The game starts from this position.')).toBeVisible();
     await page.getByRole('button', { name: 'Start the Engine Game' }).click();
     await expect.poll(() => fenOf(page)).toContain('/2B1P3/');

@@ -3,7 +3,7 @@
 import { otherSide, SIDE_NAMES } from '@chess-coach/shared/chess';
 import type { Brief } from '@chess-coach/shared/coach/brief';
 import { isSoundGrade } from '@chess-coach/shared/grader';
-import { THIS_AGAIN } from '@chess-coach/shared/coach/types';
+import { FROM_HERE, THIS_AGAIN } from '@chess-coach/shared/coach/types';
 import { LESSON_BUTTONS } from '@chess-coach/shared/lesson-buttons';
 import { saidInPlay, type CoachJob } from '@chess-coach/shared/protocol';
 import type { CoachCall } from './port.ts';
@@ -204,10 +204,14 @@ export const MOVE_TO_FIND = `Ask for the move in one or two sentences: which gam
 /** The button under an answer about the Player's own chess. */
 const START = `Under your answer can stand one button that takes the Player straight to something they can do. Give its name from the list as "start" when they want to practise, play or look at something, when they ask what to work on, or when your advice is on the list. For a plan it is the first step. Otherwise "start" is null, as for a question about their numbers, how they play or what you said before.
 - "${THIS_AGAIN}" asks for their move in the position on the board, or in the one before the move of theirs that you name. So don't say the better move.
+- "${FROM_HERE.white}" or "… as Black" plays on from the board against the app, with either side. Only when they ask to play. Don't play it out in words.
 - "Second chances" goes through the mistakes of their own games. "Safe moves" asks which moves leave something to be taken.
 - "Game: like somebody they know" is for playing against anybody they name: the opponent opens as that person does on Lichess or chess.com.
 - "Keep in mind: …" is for what they can only watch in their games.
 Don't mention the button, and don't send them to look for anything themselves.`;
+
+/** Where things are in the app. A test holds these names to those on the screen. */
+export const THE_APP = `The app has all of this, so never send them to another site. Beside the board are “Flip board” and “Show threat”, and “Back to …” ends a line of their own. Under Games are “Fetch your games”, “Paste a PGN” and “open the Board”, with “Set up a position”. A second chance comes back the next day when it went wrong, and some days later when found. “How the Coach teaches you” is in Settings.`;
 
 /** What the app has already asked the Engine for this question. */
 const LOOKED = `After the brief comes "looked": one or two positions after it that matter for this question, checked by the engine. Read them like the brief.`;
@@ -216,7 +220,7 @@ const LIKELY = `"likely" is what people at this level often play there. Say how 
 /** The Coach's instructions for a call. */
 export function systemPromptFor({ brief, looked, people, engine, games, board, starts }: Pick<CoachCall, 'brief' | 'looked' | 'people' | 'engine' | 'games' | 'board' | 'starts'>): string {
   if (saidInPlay(brief.job)) return TRUE;
-  if (brief.job === 'about-player') return [ABOUT_THEM, games && gamesToolPrompt(games), board && BOARD, starts && START].filter(Boolean).join('\n\n');
+  if (brief.job === 'about-player') return [ABOUT_THEM, games && gamesToolPrompt(games), board && BOARD, starts && START, starts && THE_APP].filter(Boolean).join('\n\n');
   return [
     SYSTEM_PROMPT,
     engine && engineToolPrompt(engine.questionsLeft),
@@ -224,6 +228,7 @@ export function systemPromptFor({ brief, looked, people, engine, games, board, s
     looked && LOOKED,
     (looked || engine) && people && LIKELY,
     starts && START,
+    starts && THE_APP,
   ].filter(Boolean).join('\n\n');
 }
 

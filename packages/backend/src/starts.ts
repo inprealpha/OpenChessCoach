@@ -1,6 +1,6 @@
 // What an answer about the Player's own chess can start with one press. The desktop makes the list, the Coach picks a
 // name from it or nothing, and where the name leads is found here: the Coach never writes a link or a position.
-import { playLine, positionKey, SIDE_NAMES } from '@chess-coach/shared/chess';
+import { INITIAL_FEN, outcomeOfLine, playLine, positionKey, SIDE_NAMES, turnOf, type Side } from '@chess-coach/shared/chess';
 import { FROM_HERE, THIS_AGAIN, type CoachReply, type NamedGame, type ShownBoard, type Start } from '@chess-coach/shared/coach/types';
 import type { CatalogueItem } from '@chess-coach/shared/content/course';
 import type { PlayTopic } from '@chess-coach/shared/traits';
@@ -28,29 +28,36 @@ const IN_MIND = new Map((['time', 'won-games', 'opening-moves', 'resigning'] sat
 
 /** What the answer is about, once it is written. */
 export interface Answered {
-  /** The position on the board beside it. */
+  /** The position on the board beside it, before the move it is about. */
   board: ShownBoard | undefined;
+  /** That move (UCI). `takenBack`: whoever plays on with the side that made it chooses again, and the other side answers it. */
+  move?: { uci: string; takenBack: boolean } | undefined;
   /** The moves of the Player's games that it names. */
   games: readonly NamedGame[];
 }
 
 const positionOf = ({ startFen, moves }: ShownBoard): string => positionKey(playLine(startFen, moves).at(-1)?.fenAfter ?? startFen);
 
+const PLAY = 'Game: somebody of your level';
+
 export class Starts {
   private readonly app: AppContext;
   private readonly known: ReadonlyMap<string, Start>;
 
-  /** `open`: the game whose Review they are reading. */
-  constructor(app: AppContext, open?: number) {
+  /**
+   * `open`: the game whose Review they are reading. `elsewhere`: they ask beside a board that isn't about their games.
+   * What they repeat stays out of that list: finding it sets the Engine to work, just when the answer needs it.
+   */
+  constructor(app: AppContext, { open, elsewhere = false }: { open?: number | undefined; elsewhere?: boolean } = {}) {
     this.app = app;
     const { db } = app;
     const finished = new Set(all<{ id: string }>(db, 'SELECT lesson_id AS id FROM lesson_progress WHERE completed = 1').map(({ id }) => id));
     const [last, lost] = [ownRows(db)[0], ownRows(db).find((g) => scoreOf(g) === 0)].map((g) => (g?.id === open ? undefined : g));
     this.known = new Map<string, Start>([
-      ...pictureOf(app).repeats.flatMap((r): [string, Start][] => (r.tryIt && r.state === 'again' ? [[`Again: ${r.opening}, ${r.moves[0]!.move}`, { kind: 'again', position: r.tryIt }]] : [])),
+      ...(elsewhere ? [] : pictureOf(app).repeats).flatMap((r): [string, Start][] => (r.tryIt && r.state === 'again' ? [[`Again: ${r.opening}, ${r.moves[0]!.move}`, { kind: 'again', position: r.tryIt }]] : [])),
       ['Second chances', { kind: 'chances' }],
       ['Safe moves', { kind: 'safe-moves' }],
-      ['Game: somebody of your level', { kind: 'game' }],
+      [PLAY, { kind: 'game' }],
       ['Game: like somebody they know', { kind: 'somebody' }],
       ...(letGo(db).games.length ? [['Game: win one that got away', { kind: 'got-away' }] as [string, Start]] : []),
       ...ownOpenings(db).map(({ name, side }): [string, Start] => [`Game: ${name} as ${SIDE_NAMES[side]}`, { kind: 'opening', name, side }]),
@@ -63,7 +70,7 @@ export class Starts {
 
   /** What the Coach may pick. */
   get names(): string[] {
-    return [THIS_AGAIN, FROM_HERE, ...this.known.keys(), ...IN_MIND.keys()];
+    return [THIS_AGAIN, ...Object.values(FROM_HERE), ...this.known.keys(), ...IN_MIND.keys()];
   }
 
   /** What stands under the answer: what starts it, and the piece of work the Player can say yes to. */
@@ -74,9 +81,17 @@ export class Starts {
   }
 
   /** What the button opens; nothing where it can't be done, as with a position that Second chances wouldn't ask now. */
-  private open(name: string, { board, games }: Answered): Start | undefined {
-    const playOn: Start | undefined = board?.moves.length ? { kind: 'from-here', startFen: board.startFen, moves: board.moves, side: board.side } : undefined;
-    if (name === FROM_HERE) return playOn;
+  private open(name: string, { board, move, games }: Answered): Start | undefined {
+    const playOn = (side: Side): Start | undefined => {
+      if (!board) return undefined;
+      const { startFen } = board;
+      const back = move?.takenBack && turnOf(playLine(startFen, board.moves).at(-1)?.fenAfter ?? startFen) === side;
+      const moves = [...board.moves, ...(move && !back ? [move.uci] : [])];
+      // At the very beginning it is any game.
+      if (!moves.length && startFen === INITIAL_FEN) return this.known.get(PLAY);
+      return !outcomeOfLine(startFen, playLine(startFen, moves)) ? { kind: 'from-here', startFen, moves, side } : undefined;
+    };
+    for (const side of ['white', 'black'] as const) if (name === FROM_HERE[side]) return playOn(side);
     if (name !== THIS_AGAIN) return this.known.get(name);
     const { db } = this.app;
     const positions = board ? [positionOf(board)] : games.flatMap(({ gameId, ply }) => all<{ position: string }>(db, 'SELECT position FROM second_chances WHERE game_id = ? AND ply = ?', gameId, ply).map((r) => r.position));
@@ -84,6 +99,6 @@ export class Starts {
     const position = positions.find((p) => due.has(p));
     if (position !== undefined) return { kind: 'again', position };
     // They have just read the answer, so it isn't asked for today. The position can still be played.
-    return board?.gameId === undefined ? undefined : playOn;
+    return board?.gameId === undefined ? undefined : playOn(board.side);
   }
 }

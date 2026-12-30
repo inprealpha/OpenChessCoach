@@ -20,6 +20,6 @@ export function startLink(start: Start): { text: string; href: string } {
     case 'somebody': return { text: 'Play somebody you know', href: '#/engine-game?somebody=1' };
     case 'got-away': return { text: 'Win a game that got away', href: '#/engine-game?got-away=1' };
     case 'opening': return { text: `Play the ${start.name} with ${SIDE_NAMES[start.side]}`, href: `#/engine-game?${new URLSearchParams({ opening: start.name, side: start.side }).toString()}` };
-    case 'from-here': return { text: 'Play on from here', href: playOnLink(start, start.side, 'shown') };
+    case 'from-here': return { text: `Play on from here as ${SIDE_NAMES[start.side]}`, href: playOnLink(start, start.side, 'shown') };
   }
 }

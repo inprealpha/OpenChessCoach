@@ -41,7 +41,7 @@ for (const [width, height] of [[1280, 800], [390, 664], [320, 568], [740, 360]] 
     await expect(box(page)).toHaveAttribute('placeholder', 'Ask about this game');
 
     // The Coach knows which game it is, and where it turned.
-    app.coach.script({ kind: 'reply', show: { day: '2 January 2026', move: '3. Qg4' }, reply: { text: 'You lost it with 3. Qg4: the bishop takes your queen.', arrows: [{ uci: 'd1g4', brush: 'red' }], line: ['Qg4', 'Bxg4'], start: 'Game: from this position' } });
+    app.coach.script({ kind: 'reply', show: { day: '2 January 2026', move: '3. Qg4' }, reply: { text: 'You lost it with 3. Qg4: the bishop takes your queen.', arrows: [{ uci: 'd1g4', brush: 'red' }], line: ['Qg4', 'Bxg4'], start: 'Game: from this position as White' } });
     await ask(page, 'Where did I lose this?');
     await expect(coachs).toBeInViewport({ ratio: 1 });
     await expect.poll(() => fenOf(page)).toBe(AFTER_QXD5);

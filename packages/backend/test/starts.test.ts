@@ -43,9 +43,11 @@ it('opens what the Coach names from the list, and nothing it made up', async () 
 it('starts from the position on the board, where there is one that it can start from', async () => {
   const { start } = await setUp();
   const board = { startFen: INITIAL_FEN, moves: ['e2e4', 'd7d5'], side: 'white' as const, title: 'T' };
-  expect(await start(FROM_HERE, { opening: ['e4', 'e5'] })).toEqual({ kind: 'from-here', startFen: INITIAL_FEN, moves: ['e2e4', 'e7e5'], side: 'white' });
-  expect(await start(FROM_HERE, undefined, { board })).toMatchObject({ moves: ['e2e4', 'd7d5'] });
-  expect(await start(FROM_HERE)).toBeUndefined();
+  expect(await start(FROM_HERE.white, { opening: ['e4', 'e5'] })).toEqual({ kind: 'from-here', startFen: INITIAL_FEN, moves: ['e2e4', 'e7e5'], side: 'white' });
+  expect(await start(FROM_HERE.white, undefined, { board })).toMatchObject({ moves: ['e2e4', 'd7d5'] });
+  expect(await start(FROM_HERE.white)).toBeUndefined();
+  // The other side of it, to see how that feels.
+  expect(await start(FROM_HERE.black, undefined, { board })).toMatchObject({ moves: ['e2e4', 'd7d5'], side: 'black' });
   // No mistake of theirs.
   expect(await start(THIS_AGAIN, { opening: ['e4', 'e5'] })).toBeUndefined();
 });
@@ -72,19 +74,37 @@ it('offers practice under a question from a Review of their own game, and never 
   const [first] = playLine(INITIAL_FEN, ['e2e4', 'd7d5']).slice(-1);
   const why = (gameId: number, more: Partial<CoachRequest> = {}): Partial<CoachRequest> => ({ job: 'why', fen: first!.fenAfter, recentMoves: ['e4', 'd5'], playerSide: 'white', moveUci: 'e4d5', gameId, ...more });
   expect(await start('Safe moves', undefined, why(2))).toEqual({ kind: 'safe-moves' });
-  expect(await start(FROM_HERE, undefined, why(2))).toEqual({ kind: 'from-here', startFen: INITIAL_FEN, moves: ['e2e4', 'd7d5'], side: 'white' });
+  expect(await start(FROM_HERE.white, undefined, why(2))).toEqual({ kind: 'from-here', startFen: INITIAL_FEN, moves: ['e2e4', 'd7d5'], side: 'white' });
   // Nothing waits to be tried again here, so they play on.
   expect(await start(THIS_AGAIN, undefined, why(2))).toMatchObject({ kind: 'from-here' });
   expect(app.coach.lastStarts).toContain('Review: your last loss');
   // Game 1 is the loss: they are in its Review.
   expect(await start('Safe moves', undefined, why(1))).toEqual({ kind: 'safe-moves' });
   expect(app.coach.lastStarts).not.toContain('Review: your last loss');
-  // Off the game, or in somebody else's, there is nothing to practise.
-  expect(await start('Safe moves', undefined, why(2, { recentMoves: ['e4'] }))).toBeUndefined();
+  // In somebody else's there is nothing to practise.
   app.app.db.prepare("UPDATE games SET source = 'sample' WHERE id = 2").run();
   expect(await start('Safe moves', undefined, why(2))).toBeUndefined();
 });
-
+it('plays on from any board they ask about: a line of their own, the Board, a position they just solved', async () => {
+  const { start } = await setUp();
+  const fen = playLine(INITIAL_FEN, ['e2e4', 'd7d5']).at(-1)!.fenAfter;
+  const ask: Partial<CoachRequest> = { job: 'why', fen, recentMoves: ['e4', 'd5'], playerSide: 'white' };
+  const from = { kind: 'from-here', startFen: INITIAL_FEN };
+  expect(await start(FROM_HERE.white, undefined, ask)).toEqual({ ...from, moves: ['e2e4', 'd7d5'], side: 'white' });
+  // A move they found stands on the board, and so does the opponent's. A mistake is taken back.
+  expect(await start(FROM_HERE.black, undefined, { ...ask, moveUci: 'e4d5' })).toEqual({ ...from, moves: ['e2e4', 'd7d5', 'e4d5'], side: 'black' });
+  expect(await start(FROM_HERE.white, undefined, { ...ask, moveUci: 'f1a6' })).toEqual({ ...from, moves: ['e2e4', 'd7d5'], side: 'white' });
+  // With the other side they answer it.
+  expect(await start(FROM_HERE.black, undefined, { ...ask, moveUci: 'f1a6' })).toEqual({ ...from, moves: ['e2e4', 'd7d5', 'f1a6'], side: 'black' });
+  expect(await start(FROM_HERE.white, undefined, { ...ask, playerSide: 'black', moveUci: 'e4d5' })).toEqual({ ...from, moves: ['e2e4', 'd7d5', 'e4d5'], side: 'white' });
+  expect(await start(FROM_HERE.white, undefined, { ...ask, fen: INITIAL_FEN, recentMoves: [] })).toEqual({ kind: 'game' });
+  // A position nothing led to, and one where the game is over.
+  const ending = '8/8/8/4k3/8/8/4P3/4K2R w K - 0 40';
+  expect(await start(FROM_HERE.white, undefined, { ...ask, fen: ending, recentMoves: [] })).toEqual({ kind: 'from-here', startFen: ending, moves: [], side: 'white' });
+  expect(await start(FROM_HERE.white, undefined, { ...ask, fen: '6k1/R4ppp/8/8/8/8/8/6K1 w - - 0 1', recentMoves: [], moveUci: 'a7a8' })).toBeUndefined();
+  // In a Lesson they still look for a move.
+  expect(await start(FROM_HERE.white, undefined, { ...ask, lessonFocus: { lesson: 'l', learningGoal: 'g', keyIdea: 'k' } })).toBeUndefined();
+});
 
 it('has a won game that got away to win, once there is one, as practice for finishing games', async () => {
   const { app, under } = await setUp();

@@ -50,6 +50,11 @@ describe('playing on from a position of the Player’s own game', () => {
     expect(playOnFrom(queryOf(playOnLink(before, 'white')))).toEqual({ ...before, side: 'white', fen: '8/8/8/8/4k3/8/4P3/4K2R w K - 1 41' });
   });
 
+  it('starts at a position nothing led to, such as one set up on the Board, and never at the first of all', () => {
+    expect(playOnFrom(queryOf(playOnLink({ startFen: ENDING, moves: [] }, 'black')))).toEqual({ startFen: ENDING, moves: [], side: 'black', fen: ENDING });
+    expect(playOnFrom(queryOf(playOnLink({ startFen: INITIAL_FEN, moves: [] }, 'white')))).toBeUndefined();
+  });
+
   it.each([
     ['no moves', { side: 'white' }],
     ['no side', { moves: 'e2e4' }],

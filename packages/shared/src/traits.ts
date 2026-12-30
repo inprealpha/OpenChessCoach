@@ -430,8 +430,9 @@ function taken(record: PlayRecord, said?: Verdict): PlayAnswer {
     verdict,
     // Winning chances go from -1 to 1, a point from 0 to 1.
     points: (100 * cost(turns.filter(ABOUT.taken))) / 2 / record.looked.length,
-    // Told to work on what the same page calls a strength, a test player thought that nobody had looked: both are true, so both are said.
-    ...(left ? { costs: `${verdict === 'less' ? 'You already leave less to be taken than most players of your strength. Even so, it is' : 'What you leave to be taken is'} ${percent(cost(turns.filter(ABOUT.taken)) / cost(turns.filter(isMistake)))} of all that your mistakes cost you.${mostly ? MOSTLY[mostly] : ''}` } : {}),
+    // Not that they leave less than most players, where they do: beside "What to work on", eight of eight readers called it a contradiction, with "even so" and with "still what costs you most".
+    // Nor "more often than other players" of the way it happens: that is a share of theirs, and read alone it says that they do it more.
+    ...(left ? { costs: `What you leave to be taken is ${percent(cost(turns.filter(ABOUT.taken)) / cost(turns.filter(isMistake)))} of all that your mistakes cost you.${mostly && verdict !== 'less' ? MOSTLY[mostly] : ''}` } : {}),
     ...(goal ? { goal } : {}),
     because: [numbers, ...(left ? [leftHow(turns)] : [])],
     ...(mostly ? { mostly } : {}),

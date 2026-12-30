@@ -95,7 +95,8 @@
     { title: 'What goes well', verdict: 'less', state: 'over' },
   ];
   const work = $derived(picture ? workOn({ ...picture, agreed: agreed?.topic ?? null }) : null);
-  const rest = $derived(picture?.traits.filter((t) => t !== work?.trait) ?? []);
+  /** Until it is settled what to work on, not their pieces either: a test player read that they keep them well, and minutes later that this was what to work on. */
+  const rest = $derived(picture?.traits.filter((t) => (work ? t !== work.trait : t.topic !== 'taken')) ?? []);
   const sides = $derived(SIDES.map(({ title, verdict, state }) => ({
     title,
     verdict,

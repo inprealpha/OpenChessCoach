@@ -2,7 +2,7 @@
 // open there. The Coach is told nothing about it: the app looks the moves up, and where more than one game could be
 // meant, the move stays plain text.
 import { playLine } from '@chess-coach/shared/chess';
-import { movesNamed, names } from '@chess-coach/shared/coach/moves-named';
+import { movesNamed, names, type NamedMove } from '@chess-coach/shared/coach/moves-named';
 import type { NamedGame } from '@chess-coach/shared/coach/types';
 import type { AppContext } from './handlers/index.ts';
 import { dayOf, gameLine } from './lately.ts';
@@ -16,6 +16,17 @@ const TOO_MANY = 40;
 /** Up to here many games go the same way. Later, the same move with the same number in two games that the Coach heard of hardly happens. */
 const ALIKE = 20;
 
+/** The games in which a move with that number was played. */
+const hadIn = (rows: readonly { game: OwnGame; moves: string[] }[], { ply, san }: NamedMove): OwnGame[] => {
+  const to = san.startsWith('O') ? undefined : san.match(/[a-h][1-8]/g)!.at(-1);
+  return rows.filter((r) => r.moves[ply - 1] && (!to || r.moves[ply - 1]!.slice(2, 4) === to))
+    .filter((r) => playLine(r.game.start_fen, r.moves.slice(0, ply)).at(-1)?.san.replace(/[+#]/, '') === san).map((r) => r.game);
+};
+const withMoves = (games: readonly OwnGame[]) => games.map((game) => ({ game, moves: game.moves.split(' ') }));
+
+/** Whether any of the Player's games has the move, whatever the Coach was told of. */
+export const wasPlayed = ({ db }: AppContext, named: NamedMove): boolean => hadIn(withMoves(ownRows(db, EVERY)), named).length > 0;
+
 /**
  * `told`: what the Coach was given for this answer, line by line; a game's own line begins with `gameLine`. `before`: its
  * earlier answers, which it may still speak of. They can mean another game only where games are alike. `asked`: the game
@@ -25,12 +36,12 @@ export function gamesNamed({ db, clock }: AppContext, answer: string, told: read
   const moves = movesNamed(answer);
   if (!moves.length) return [];
   const now = clock.now();
-  const rows = withGame(ownRows(db, EVERY), asked).map((game) => ({ game, moves: game.moves.split(' ') }));
+  const rows = withMoves(withGame(ownRows(db, EVERY), asked));
   return moves.flatMap((named) => {
     const { ply, san, text } = named;
     const to = san.startsWith('O') ? undefined : san.match(/[a-h][1-8]/g)!.at(-1);
     const maybe = rows.filter((r) => r.moves[ply - 1] && (!to || r.moves[ply - 1]!.slice(2, 4) === to));
-    const had = (of: typeof maybe) => of.filter((r) => playLine(r.game.start_fen, r.moves.slice(0, ply)).at(-1)?.san.replace(/[+#]/, '') === san).map((r) => r.game);
+    const had = (of: typeof maybe) => hadIn(of, named);
     const lines = [...told, ...(ply <= ALIKE ? before : [])].filter((line) => names(line, named));
     // The day first, as the rest of a game's line plays the game through.
     const meant = had(maybe.filter(({ game }) => lines.some((line) => line.startsWith(dayOf(game.played_at, now)) && line.startsWith(gameLine(game, now)))));

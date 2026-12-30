@@ -116,9 +116,20 @@ export function hasAnswerToFind(fen: string, replies: readonly Pick<Candidate, '
  * trade sounded as if something had been lost, and where the answer leads to mate the pawn it takes on the way isn't the point.
  */
 export function takesWhatIsLeft({ fenBefore, uci, fenAfter, playedScore: { mate = 0 } }: Pick<GradedMove, 'fenBefore' | 'uci' | 'fenAfter' | 'playedScore'>, reply: string): boolean {
-  const left = loosePieces(fenAfter).find(({ piece }) => piece.square === reply.slice(2, 4));
-  const took = readLine(fenBefore, [uci])[0]?.captured;
-  return mate >= 0 && left !== undefined && priceOf(left) > (took ? VALUE[took] : 0);
+  const square = reply.slice(2, 4);
+  return mate >= 0 && loosePieces(fenAfter).some(({ piece }) => piece.square === square) && !tookAsMuch({ fenBefore, uci, fenAfter }, square);
+}
+
+/**
+ * Whether a move took at least what the piece it left on `square` costs: a trade, and nothing "left to be taken". `last` is the
+ * opponent's move before: 7. bxc3 took back a knight for a knight, so the other one, left on g5, was lost for nothing.
+ */
+export function tookAsMuch({ fenBefore, uci, fenAfter }: Pick<GradedMove, 'fenBefore' | 'uci' | 'fenAfter'>, square: string, last?: Pick<PlayedMove, 'uci' | 'fenBefore'>): boolean {
+  const left = loosePieces(fenAfter).find(({ piece }) => piece.square === square);
+  const worth = (fen: string, move: string) => { const took = readLine(fen, [move])[0]?.captured; return took ? VALUE[took] : 0; };
+  const took = worth(fenBefore, uci);
+  const paid = last?.uci.slice(2, 4) === uci.slice(2, 4) && worth(last.fenBefore, last.uci) >= took;
+  return left !== undefined && took > 0 && !paid && priceOf(left) <= took;
 }
 
 /** One answer to a position. Only the first of a sitting says whether the Player knew it. */

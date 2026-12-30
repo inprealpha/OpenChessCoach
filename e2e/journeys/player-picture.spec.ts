@@ -1,5 +1,5 @@
 // Feature map: How you play, in the Player Profile.
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { CoachClient } from '../../packages/backend/src/client.ts';
 import { SCAN_GAMES } from '../../packages/backend/src/second-chances.ts';
 import { expect, fenOf, play, test, type AppFixture } from '../fixtures/app.ts';
@@ -331,6 +331,11 @@ for (const width of [1280, 390]) {
   });
 }
 
+async function askCoach(region: Locator, question: string): Promise<void> {
+  await region.getByRole('textbox', { name: 'Your question' }).fill(question);
+  await region.getByRole('button', { name: 'Ask the Coach' }).click();
+}
+
 for (const width of [1280, 390, 320]) {
   test(`at ${width}px, the Coach shows a move of a game on a board, and asks for one that is played there`, { tag: width === 390 ? '@browsers' : [] }, async ({ paired: page, app }) => {
     await page.setViewportSize({ width, height: width === 1280 ? 800 : width === 390 ? 664 : 568 });
@@ -340,10 +345,7 @@ for (const width of [1280, 390, 320]) {
     const coachs = page.getByRole('region', { name: 'The Coach’s board' });
     await expect(region.getByText('You had this position 6 times and went wrong every time, with 3. Qg4.')).toBeVisible({ timeout: 60_000 });
     await expect(coachs).toHaveCount(0);
-    const ask = async (question: string) => {
-      await region.getByRole('textbox', { name: 'Your question' }).fill(question);
-      await region.getByRole('button', { name: 'Ask the Coach' }).click();
-    };
+    const ask = (question: string) => askCoach(region, question);
     const afterQxd5 = 'rnb1kbnr/ppp1pppp/8/3q4/8/8/PPPP1PPP/RNBQKBNR w KQkq - 0 3';
 
     // Shown: the position before the move, an arrow, and the line to step through.
@@ -410,18 +412,11 @@ for (const width of [1280, 390, 320]) {
     await page.goto(`${app.url}/#/profile`);
     const region = section(page);
     const coachs = page.getByRole('region', { name: 'The Coach’s board' });
-    const topics = region.getByRole('group', { name: 'Or practise one thing on your own games:' });
-    await expect(topics.getByRole('button')).toHaveText(['Forks', 'Checkmates', 'Endgames'], { timeout: 60_000 });
     const another = coachs.getByRole('button', { name: 'Another one' });
 
     app.coach.script({ kind: 'reply', show: { day: '11 January 2026', move: '3. Qg4', find: true }, reply: { text: 'What would you play here?' } });
-    await topics.getByRole('button', { name: 'Forks' }).click();
+    await askCoach(region, 'Teach me forks from my own games');
     await expect(coachs.locator('.says')).toHaveText('Find White’s move.');
-    await expect(page.locator('main :focus')).toHaveCount(1);
-    // The conversation says what they pressed, not what the Coach was asked.
-    await expect(region.getByRole('log')).toContainText('You: Forks');
-    expect(app.coach.lastBrief?.question).toBe('Teach me forks with positions from my own games. One at a time: I find the move first.');
-    await expect(topics).toHaveCount(0);
     // Not while the move is still to be found, nor after one that fails.
     await expect(another).toHaveCount(0);
     await play(page, 'd1g4');
@@ -444,11 +439,10 @@ for (const width of [1280, 390, 320]) {
 
     // Forgotten, it takes its positions along: “Another one” would go on from nothing.
     await page.getByText(/^See or forget/).click();
-    await page.getByRole('button', { name: 'Forget “Forks”' }).click();
+    await page.getByRole('button', { name: 'Forget “Teach me forks from my own games”' }).click();
     await expect(coachs).toHaveCount(0);
     await expect(region.getByText('And here?')).toHaveCount(0);
     await expect(region.getByText('Another one')).toHaveCount(0);
-    await expect(topics).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   });
 }
@@ -461,7 +455,7 @@ test('a move that still wins isn’t taken for the checkmate that was missed', a
   await page.goto(`${app.url}/#/profile`);
   const coachs = page.getByRole('region', { name: 'The Coach’s board' });
   app.coach.script({ kind: 'reply', show: { day: '13 January 2026', move: '1. Qa3', find: true }, reply: { text: 'What would you play here?' } });
-  await section(page).getByRole('button', { name: 'Checkmates' }).click({ timeout: 60_000 });
+  await askCoach(section(page), 'Show me the checkmates I missed');
   await play(page, 'a2a1');
   await expect(coachs.locator('.says')).toHaveText('Qa1+ still wins, but there is a quicker checkmate.');
   await expect(coachs.getByRole('button', { name: 'Another one' })).toHaveCount(0);

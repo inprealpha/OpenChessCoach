@@ -15,7 +15,7 @@ import { defaultDataDir } from '../packages/backend/src/paths.ts';
 import { appVersion } from '../packages/backend/src/runtime.ts';
 import { pairingCodeOf, runningInstance } from '../packages/backend/src/running.ts';
 import { CoachClient, pairDevice } from '../packages/backend/src/client.ts';
-import { parseShasums, sha256File } from './build-standalone.ts';
+import { parseShasums, SETUP, sha256File } from './build-standalone.ts';
 
 // Node gives each address of localhost 250 ms, too little while the icon opens a browser on a busy CI Mac.
 setDefaultAutoSelectFamilyAttemptTimeout(10_000);
@@ -61,6 +61,12 @@ function shortcut(): { exists: boolean; target?: string; args?: string } {
     { encoding: 'utf8' },
   ).trim();
   return JSON.parse(raw);
+}
+
+/** The command Windows keeps to remove the app, from Settings → Apps. */
+function listed(): string | undefined {
+  return execFileSync('powershell.exe', ['-NoProfile', '-Command',
+    "(Get-ItemProperty 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\OpenChessCoach' -ErrorAction SilentlyContinue).UninstallString"], { encoding: 'utf8' }).trim() || undefined;
 }
 
 function cleanPath(): string {
@@ -144,7 +150,10 @@ async function pastedLine(): Promise<void> {
   mkdirSync(own, { recursive: true });
   const env = {
     ...process.env, HOME: own, OPENCHESSCOACH_DOWNLOAD_URL: from, XDG_DATA_HOME: '', XDG_CONFIG_HOME: '',
-    CHESS_COACH_CLAUDE: '', CLAUDECODE: '1', ...(mac || win ? {} : { SHELL: '/bin/bash', DISPLAY: '', WAYLAND_DISPLAY: '' }),
+    CHESS_COACH_CLAUDE: '', CLAUDECODE: '1',
+    // As in an agent that was started from PowerShell 7.
+    ...(win ? { PSModulePath: `C:\\Program Files\\PowerShell\\7\\Modules;${process.env.PSModulePath ?? ''}` } : {}),
+    ...(mac || win ? {} : { SHELL: '/bin/bash', DISPLAY: '', WAYLAND_DISPLAY: '' }),
   };
   const lines = [...readFileSync(new URL('../INSTALL.md', import.meta.url), 'utf8').matchAll(/```sh\r?\n(.+?)\r?\n```/g)].map((m) => m[1]!);
   assert.equal(lines.length, 2, 'INSTALL.md has one line for macOS and Linux and one for Windows');
@@ -257,8 +266,17 @@ async function pastedLine(): Promise<void> {
     assert.equal(await chosen(third.url), true, 'The update forgot that it starts at login');
     console.log('✓ The same line updated the running app and started it again.');
     if (win) {
-      const removed = spawnSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', join(folder, 'install.ps1'), '-Uninstall'], { env, encoding: 'utf8' });
+      // As a double click does it: this file only calls the installer above, so it is the update once more.
+      // Not spawnSync, which would stop the release served above.
+      const setup = spawn(join(folder, SETUP), { env, stdio: 'ignore' });
+      const code = await Promise.race([new Promise((done) => setup.on('exit', done)), delay(5 * 60_000, 'nothing', { ref: false })]);
+      assert.equal(code, 0, `${SETUP} ended with ${code}`);
+      assert.notEqual((await running(`after ${SETUP}`)).id, third.id);
+      console.log(`✓ ${SETUP} installed over it, and started it.`);
+      // What the button in Windows' own list of apps runs.
+      const removed = spawnSync(listed()!, { shell: true, env, encoding: 'utf8' });
       assert.equal(removed.status, 0, removed.stderr);
+      assert.equal(listed(), undefined, 'Windows still lists the removed app');
       assert(!shortcut().exists, 'Its icon stayed');
     } else {
       execFileSync('bash', [join(folder, 'install.sh'), '--uninstall'], { env, stdio: 'pipe' });
@@ -280,7 +298,7 @@ async function pastedLine(): Promise<void> {
 const savedUserPath = testWinSystem ? getUserPath() : null;
 try {
   const sums = parseShasums(readFileSync(join(dirname(archive), 'SHA256SUMS.txt'), 'utf8'));
-  for (const file of [archive, join(dirname(archive), 'install.sh'), join(dirname(archive), 'install.ps1')]) {
+  for (const file of [archive, join(dirname(archive), 'install.sh'), join(dirname(archive), 'install.ps1'), join(dirname(archive), SETUP)]) {
     assert.equal(sha256File(file), sums.get(basename(file)), 'Build checksum mismatch');
   }
   mkdirSync(home);

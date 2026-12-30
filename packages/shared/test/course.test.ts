@@ -2,7 +2,7 @@
 // to do first. Each rule of suggestNext, on a small made-up catalogue in course order.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { canSkip, decisionsMade, HABITS, playedSays, suggestNext, type CatalogueItem } from '../src/content/course.ts';
+import { canSkip, decisionsMade, HABITS, suggestNext, yoursSays, type CatalogueItem } from '../src/content/course.ts';
 import { decisionAfter } from '../src/content/lessons.ts';
 import type { LessonProgress, PlayerLevel } from '../src/protocol.ts';
 
@@ -160,6 +160,13 @@ describe('suggestNext, by what is known of the Player', () => {
     expect(next(known, basics)).toEqual(['opening-principles', 'next']);
   });
 
+  it('puts a mate their last such game lacked before all that, also for a new Player, until its Lesson is done', () => {
+    const known = { rating: 700, openings: [french], mates: [{ lessonId: 'queen-mate', trouble: 'You had a queen against a lone king, and it ended in stalemate, a draw.' }] };
+    expect(next(known)).toEqual(['queen-mate', 'yours']);
+    expect(next(known, [done('queen-mate')])).toEqual(['attack-and-defend', 'next']);
+    expect(yoursSays({ id: 'queen-mate', side: 'white' }, known)).toBe('From your last game that came to this: you had a queen against a lone king, and it ended in stalemate, a draw.');
+  });
+
   it('starts somebody past the first Lessons at a habit, with too few games to know their openings', () => {
     expect(next({ rating: 1200 })).toEqual(['threats', 'habit']);
   });
@@ -184,7 +191,7 @@ describe('suggestNext, by what is known of the Player', () => {
   });
 
   it('says why in the Player’s own numbers, and names only their own move', () => {
-    expect(playedSays({ ...french, instead: { move: '2… b6', games: 25 } }, 'black')).toBe('54 of your last 100 games as Black began this way. In 25 of them you chose 2… b6, where this Lesson plays another move.');
+    expect(yoursSays({ id: 'french-defence', side: 'black' }, { openings: [{ ...french, instead: { move: '2… b6', games: 25 } }] })).toBe('54 of your last 100 games as Black began this way. In 25 of them you chose 2… b6, where this Lesson plays another move.');
   });
 });
 

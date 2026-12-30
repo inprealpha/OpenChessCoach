@@ -32,6 +32,7 @@
   import BoardBar from '../components/BoardBar.svelte';
   import CoachPanel from '../components/CoachPanel.svelte';
   import ConfirmDialog from '../components/ConfirmDialog.svelte';
+  import HomeLesson from '../components/HomeLesson.svelte';
   import ForksInGame from '../components/ForksInGame.svelte';
   import GameEnd from '../components/GameEnd.svelte';
   import Piece from '../components/Piece.svelte';
@@ -252,8 +253,11 @@
   // Put the existing switch within reach on a phone. A take-back
   // decision still gets the whole row, with no steps.
   const switchByTurn = $derived(narrow.on && !finished && !away && !awaitingChoice);
+  const INTRO_PLIES = 6;
   const coachIntro = $derived.by(() => {
     if (!game || away || awaitingChoice) return undefined;
+    // Read once, it stood there for the whole game, and nothing said that a game can be left: three of four simulated beginners named one or the other.
+    if (line.moves.length > INTRO_PLIES) return coach.entries.length ? undefined : 'You can leave at any time. The game waits for you here.';
     // On a phone the switch says the rest once the game is on. After a stop the Player has seen it, and the moves need the room.
     if (narrow.on && line.moves.length) return game.live && !coach.entries.length ? 'The game stops only when a move badly hurts your chances of winning or loses your queen.' : undefined;
     if (!game.live) return 'Live Coaching is off in this game. Press Hint for a nudge.';
@@ -1362,6 +1366,7 @@
               <button type="button" bind:this={retrySave} onclick={() => game?.result ? save() : persist()} disabled={saving}>Retry save</button>
             {/if}
             {#if game.result}
+              <HomeLesson game={{ startFen: line.startFen, moves: line.moves.map((m) => m.uci), playerSide: game.playerSide, result: game.result }} />
               <!-- On the card but outside the status region, so a screen reader reads the result and the
                    summary once, and not the whole card again when the Review link arrives. -->
               <div class="end-actions" class:late={!saved || saved === 'queued'} bind:this={endActions}>

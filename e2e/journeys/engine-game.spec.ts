@@ -5,7 +5,7 @@ import { INITIAL_FEN, playUci, turnOf } from '../../packages/shared/src/chess.ts
 import { RATING_FOR_LEVEL } from '../../packages/shared/src/opponent.ts';
 import { winningChancesFor } from '../../packages/shared/src/winning-chances.ts';
 import { CoachClient } from '../../packages/backend/src/client.ts';
-import { coachIdle, connection, engineGate, expect, fenOf, gameMenu, play, resign, square, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
+import { coachIdle, connection, engineGate, expect, fenOf, gameMenu, openSummary, play, resign, square, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
 
 const BOARD = 'Engine Game board';
 /** A Move Grade symbol on the board, named like "Mistake on g4". */
@@ -254,6 +254,13 @@ test('once the game ends, the board and the controls are cleared: no arrows, no 
   await expect(paired.getByRole('link', { name: 'Review this game' })).toBeVisible();
   await expect(board.getByRole('img', { name: /^(Threat: |Reply: |Arrow )/ })).toHaveCount(0);
   await expect(coach).toHaveCount(0);
+});
+
+test('after the first moves, when the game stops gives way to what a new player asks later: whether the game is kept', async ({ paired, app }) => {
+  await resumeGame(paired, app.url, 'white', BEFORE_STALEMATE, true);
+  const coach = paired.getByRole('region', { name: 'Coach' });
+  await expect(coach).toContainText('You can leave at any time. The game waits for you here.');
+  await expect(coach).not.toContainText('The game stops only when');
 });
 
 test('the Engine’s shown move does not stay on the board once the game ends', async ({ paired, app }) => {
@@ -582,6 +589,28 @@ test('a stalemate in a won game stops it before the draw counts, and the move ca
   await paired.getByRole('button', { name: 'Accept the draw' }).click();
   await expect(status).toContainText('Draw by stalemate.');
   await expect(paired.getByRole('link', { name: 'Review this game' })).toBeVisible();
+  // The Lesson on it stands under the result, and comes next among the Lessons.
+  await expect(paired.getByRole('link', { name: 'Lesson: Stalemate and other draws' })).toHaveAttribute('href', '#/lesson/draws');
+  await paired.goto(`${app.url}/#/lessons`);
+  const next = paired.getByRole('region', { name: 'Your next Lesson' });
+  await expect(next.getByRole('heading', { name: 'Stalemate and other draws' })).toBeVisible();
+  await expect(next).toContainText('From your last game that came to this: you were far ahead, and it ended in stalemate, a draw.');
+});
+
+test('a mate the Player took long to find leads to its Lesson, or straight to the board to try it again', async ({ paired, app }) => {
+  const desktop = await CoachClient.connect(app.url, app.token);
+  const moves = 'Qc2 Kg8 Qd3 Kh8 Qe4 Kg8 Qf5 Kh8 Qc2 Kg8 Qd3 Kh8 Qe4 Kg8 Qf5 Kh8 Qb1 Kg8 Qc2 Kh8 Qd3 Kg8 Qe4 Kh8 Qb7 Kg8 Qg7#';
+  const { game } = await desktop.request('games.importPgn', { pgn: `[SetUp "1"]\n[FEN "7k/8/7K/8/8/8/8/1Q6 w - - 0 1"]\n[Result "1-0"]\n\n${moves} 1-0`, playerSide: 'white' });
+  await desktop.close();
+  await paired.goto(`${app.url}/#/review/${game.id}`);
+  await paired.getByRole('button', { name: 'Start the Review' }).click();
+  await openSummary(paired);
+  const summary = paired.getByRole('region', { name: 'Game summary' });
+  await expect(summary).toContainText('You had a queen against a lone king, and mate took you 14 moves. It never needs more than 10.');
+  await expect(summary.getByRole('link', { name: 'Lesson: Mate with king and queen' })).toBeVisible();
+  await summary.getByRole('link', { name: 'Try it now' }).click();
+  await expect(paired).toHaveURL(/#\/play-out\/queen-mate$/);
+  await expect(paired.getByRole('main')).toContainText('You play White against the Engine at full strength.');
 });
 
 test('without Live Coaching a stalemate ends the game at once', async ({ paired, app }) => {

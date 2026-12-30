@@ -22,6 +22,7 @@
   import { withStops } from '../lib/with-stop.ts';
   import { letGoHere, workInGame } from '../lib/work.svelte.ts';
   import CoachWriting from '../components/CoachWriting.svelte';
+  import HomeLesson from '../components/HomeLesson.svelte';
   import GradeBadge from '../components/GradeBadge.svelte';
   import { playOnLink, winItLink } from '../lib/play-on.ts';
   import { change, ranOutWith, resignedWith, value, type ScoreMove } from './score.ts';
@@ -100,6 +101,7 @@
 
 <section aria-label="Game summary">
   {#if stopped || game.onTime}<p>{[stopped, game.onTime].filter(Boolean).join(' ')}</p>{/if}
+  <HomeLesson {game} />
   {#if ending || resigned}
     <p>{#if ending}{@render link(ending.ply, ending.label, ending.label)} {[ending.did, resigned].filter(Boolean).join(' ')}{:else}{resigned}{/if}</p>
   {/if}

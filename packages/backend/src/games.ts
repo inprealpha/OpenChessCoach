@@ -91,9 +91,13 @@ function toDetail(db: Db, row: GameRow): GameDetail {
   return { ...toSummary(row), pgn: row.pgn, moves, startFen: row.start_fen, ...(takenBack ? { takenBack } : {}) };
 }
 
+/** The moves the Player took back when a game against the computer stopped for them. */
+export const takenBackIn = (db: Db, gameId: number): { position: string; uci: string }[] =>
+  all(db, 'SELECT DISTINCT position, uci FROM game_looks WHERE game_id = ? AND taken_back = 1', gameId);
+
 /** As the end of the game counts them: a move taken back and then played again after all is one of the game's moves. */
 function countTakenBack(db: Db, row: GameRow, moves: readonly string[]): number {
-  const looks = all<{ position: string; uci: string }>(db, 'SELECT DISTINCT position, uci FROM game_looks WHERE game_id = ? AND taken_back = 1', row.id);
+  const looks = takenBackIn(db, row.id);
   if (!looks.length) return 0;
   const played = playLine(row.start_fen, moves);
   return looks.filter((l) => !played.some((m) => m.fenBefore === l.position && m.uci === l.uci)).length;

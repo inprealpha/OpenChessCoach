@@ -1160,7 +1160,9 @@ test('after a part’s first decision, its text folds away as how the part began
     await paired.goto(`${app.url}/#/`);
     await paired.goto(`${app.url}/#/lesson/${lesson.id}`);
     await paired.getByRole('button', { name: /^(Resume|Start) the Lesson$/ }).click();
-    await expect(position).toContainText(`You play ${steps[turned]!.part.side === 'white' ? 'White' : 'Black'} in this part.`);
+    // Once: in the part's own words where it has them.
+    const side = steps[turned]!.part.side === 'white' ? 'White' : 'Black';
+    await expect(position.getByText(new RegExp(`You are ${side}|You play ${side} in this part`))).toHaveCount(1);
   }
 });
 

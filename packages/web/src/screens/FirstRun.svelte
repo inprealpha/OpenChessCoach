@@ -213,7 +213,7 @@
     <h1>Welcome to OpenChessCoach</h1>
     <div class="lead">
       <p class="muted">
-        {#if step === 'where'}It works on its own. For a Coach to talk to, add Claude, Codex, Pi or OpenCode.
+        {#if step === 'where'}It works on its own, for free. If you use Claude or ChatGPT, that can also be your Coach.
         {:else if step === 'level'}Pick a level. You can change it later.
         {:else if step === 'coach'}You can change this in Settings.{/if}
       </p>
@@ -224,7 +224,7 @@
     <section class="coach-step" aria-labelledby="coach-step-title">
       <h2 id="coach-step-title" tabindex="-1" bind:this={coachHeading}>Talk to a Coach</h2>
       <p>Ask why about any move, and have your games explained in words.</p>
-      <p class="muted">Its answers count towards your plan’s limits or your API key. It is sent positions, moves, your questions and parts of your Player Profile, also as you play.</p>
+      <p class="muted">The app costs nothing. The Coach uses the account you already have: its answers count towards your plan’s limits, or your API key if you use one. It is sent positions, moves, your questions and parts of your Player Profile, also as you play.</p>
       <div class="next">
         {#each coaches as c, i (c.provider)}
           <button type="button" class:secondary={i > 0} onclick={() => chooseCoach(c.provider)} disabled={busy}>Use {c.label}</button>

@@ -361,12 +361,14 @@
     run = r;
     error = '';
     if (!review) phase = 'running';
+    const stood = line.cursor;
     try {
       const made = await r.done;
       if (run !== r) return;
       // Somebody who asks about the last move meanwhile stays there, with the answer or the words half typed.
       const asks = Boolean(drafts[draftKey]?.trim()) || coach.entries.some((e) => e.from === 'player' && !e.putAway);
-      showReview(made, !review && !asks);
+      // So does somebody who has gone to a move of their own.
+      showReview(made, !review && !asks && line.cursor === stood);
     } catch (err) {
       if (run !== r) return;
       error = droppedConnection(err)

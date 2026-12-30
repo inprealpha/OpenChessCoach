@@ -329,21 +329,21 @@ export class CoachService {
    * A Why Question or a Review moment may also ask `options.engine` while it answers.
    */
   async ask(ask: CoachAsk, onText: (delta: string) => void, options: AskOptions = {}): Promise<Answer> {
-    if (ask.job !== 'try' || ask.question || !ask.move) return this.askNow(ask, onText, options);
+    if ((ask.job !== 'try' && ask.job !== 'review-move') || ask.question || !ask.move) return this.askNow(ask, onText, options);
     const answer = await this.tries.get(this.tryKey(ask, ask.move.uci), options.signal, (signal) => this.askNow(ask, () => undefined, { ...options, signal }));
     onText(answer.text);
     return answer;
   }
 
-  /** The sentence about a move tried, where it is written already and gives nothing away. */
-  saidOfTry(of: Pick<CoachAsk, 'fen' | 'playerSide'>, uci: string): string | undefined {
+  /** The sentence about a move, where it is written already. That of a `try` gives nothing away. */
+  saidOf(of: Pick<CoachAsk, 'job' | 'fen' | 'playerSide'>, uci: string): string | undefined {
     return this.speaksInPlay ? this.tries.known(this.tryKey(of, uci))?.text || undefined : undefined;
   }
 
-  /** Everything that a sentence about a move tried depends on, but the rating. */
-  private tryKey({ fen, playerSide, toFind }: Pick<CoachAsk, 'fen' | 'playerSide' | 'toFind'>, uci: string): string {
+  /** Everything that a sentence about a move depends on, but the rating. */
+  private tryKey({ job, fen, playerSide, toFind }: Pick<CoachAsk, 'job' | 'fen' | 'playerSide' | 'toFind'>, uci: string): string {
     const settings = this.settings();
-    return JSON.stringify([this.provider, modelFor(settings, 'try'), settings.wishes, fen, playerSide, uci, toFind]);
+    return JSON.stringify([job, this.provider, modelFor(settings, job), settings.wishes, fen, playerSide, uci, toFind]);
   }
 
   private async askNow(ask: CoachAsk, onText: (delta: string) => void, options: AskOptions): Promise<Answer> {

@@ -575,6 +575,7 @@
     .does { padding: 4px 0; font-size: var(--type-14); line-height: 1.25; }
     .agreed .more { width: auto; }
     .agreed p { min-height: 4lh; font-size: var(--type-13); }
+    .agreed:has(p) .does { padding-block: 0; }
     .name, .name.game { font-size: var(--type-18); }
     .name.long { font-size: var(--type-16); }
     .measure { font-size: var(--type-12); }
@@ -586,7 +587,7 @@
     .next, .import { padding-block: 12px; }
     /* All five in sight, also below what the Player works on. */
     .main { min-height: 54px; padding-block: 3px; }
-    .agreed p { margin-bottom: 4px; }
+    .agreed p { margin-bottom: 3px; }
     .agreed:has(p) + ul .main { min-height: 45px; padding-block: 0; }
     .agreed:has(p) + ul .main div { gap: 0; }
   }

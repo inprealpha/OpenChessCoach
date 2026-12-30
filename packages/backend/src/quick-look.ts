@@ -13,6 +13,8 @@ export type MistakeKind = (typeof MISTAKE_KINDS)[number];
 /** One of the Player's moves that the quick look says something about. */
 interface Seen {
   ply: number;
+  /** Their winning chances before it, from -1 to 1. */
+  before: number;
   loss: number;
   left?: Turn['left'];
   /** What the Engine answers to a mistake. */
@@ -40,8 +42,8 @@ export function quickLooks({ db }: AppContext): Map<number, QuickLook> {
     // A quick mate also counts in a decided position, which has no turn.
     const plies = new Set([...turns, ...ideas].map((t) => t.ply));
     const seen = [...plies].map((ply) => {
-      const { loss = 0, left, reply } = turns.find((t) => t.ply === ply) ?? {};
-      return { ply, loss, left, reply, ideas: ideas.filter((i) => i.ply === ply) };
+      const { before = 0, loss = 0, left, reply } = turns.find((t) => t.ply === ply) ?? {};
+      return { ply, before, loss, left, reply, ideas: ideas.filter((i) => i.ply === ply) };
     });
     return [id, { ...(ended === undefined ? {} : { ended }), hadWon: turns.some((t) => t.before >= WON), losingAt: (move) => losingAt(turns, move), stoodAfter: (plies) => stoodAfter(turns, plies), seen, left: leftOver(turns) }];
   }));

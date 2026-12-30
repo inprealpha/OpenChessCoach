@@ -11,6 +11,7 @@ import openingPuzzles from '../../../data/puzzles.json' with { type: 'json' };
 import themePuzzles from '../../../data/theme-puzzles.json' with { type: 'json' };
 import { all } from './db.ts';
 import type { AppContext } from './handlers/index.ts';
+import { letGo } from './let-go.ts';
 import { ownOpenings } from './own-openings.ts';
 import { ownRows, pictureOf, scoreOf } from './player-picture.ts';
 import { toTry } from './second-chances.ts';
@@ -51,6 +52,7 @@ export class Starts {
       ['Safe moves', { kind: 'safe-moves' }],
       ['Game: somebody of your level', { kind: 'game' }],
       ['Game: like somebody they know', { kind: 'somebody' }],
+      ...(letGo(db).games.length ? [['Game: win one that got away', { kind: 'got-away' }] as [string, Start]] : []),
       ...ownOpenings(db).map(({ name, side }): [string, Start] => [`Game: ${name} as ${SIDE_NAMES[side]}`, { kind: 'opening', name, side }]),
       ...(last ? [['Review: your last game', { kind: 'review', gameId: last.id }] as [string, Start]] : []),
       ...(lost ? [['Review: your last loss', { kind: 'review', gameId: lost.id }] as [string, Start]] : []),

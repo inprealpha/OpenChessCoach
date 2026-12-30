@@ -8,7 +8,7 @@ import type { PlayTopic, Turn } from '@chess-coach/shared/traits';
 import { PRACTISE, WORK, type LeftPiece, type LostPieces, type WorkIn, type WorkSoFar } from '@chess-coach/shared/work';
 import { all, getMeta, one, setMeta } from './db.ts';
 import { practiceDay } from '@chess-coach/shared/second-chance';
-import { isBadGrade, type MoveGrade } from '@chess-coach/shared/grader';
+import { isBadGrade, standing, type MoveGrade } from '@chess-coach/shared/grader';
 import { AppError } from './errors.ts';
 import type { AppContext } from './handlers/index.ts';
 import { dayOf } from './lately.ts';
@@ -84,10 +84,13 @@ export function workIn(app: AppContext, gameId: number): WorkIn | null {
   };
 }
 
-/** `games`: those looked through, the newest first. `except`: the game that it stands beside. */
-export function lostLately(games: readonly { row: OwnGame; turns: readonly LeftTurn[] }[], except?: number): LostPieces | null {
+/**
+ * `games`: those looked through, the newest first. `except`: the game that it stands beside. Not what went in a game that was
+ * lost already: of 51 pieces named to 20 Players 9 had, a queen given up twelve pawns down among them.
+ */
+export function lostLately(games: readonly { row: OwnGame; turns: readonly (LeftTurn & Pick<Turn, 'before'>)[] }[], except?: number): LostPieces | null {
   const newest = games.slice(0, NEWEST);
-  const lost = newest.filter(({ row }) => row.id !== except).map(({ row, turns }) => leftIn(row, turns).flatMap(({ lost, ...l }) => (lost ? [{ ...l, lost, gameId: row.id, opponent: row.player_side === 'white' ? row.black : row.white }] : [])));
+  const lost = newest.filter(({ row }) => row.id !== except).map(({ row, turns }) => leftIn(row, turns.filter((t) => standing(t.before) !== 'losing')).flatMap(({ lost, ...l }) => (lost ? [{ ...l, lost, gameId: row.id, opponent: row.player_side === 'white' ? row.black : row.white }] : [])));
   const dearest = <T extends LeftPiece>(of: readonly T[]) => [...of].sort((a, b) => VALUE[b.role] - VALUE[a.role]);
   // One of each game: twice against the same person reads like one story.
   const biggest = dearest(lost.flatMap((of) => dearest(of).slice(0, 1))).slice(0, NAMED).map(({ role: _role, ...l }) => l);

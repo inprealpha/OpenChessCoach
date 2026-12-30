@@ -282,6 +282,8 @@ export type Start =
   | { kind: 'game' }
   /** An Engine Game against somebody who begins as a person the Player names there. */
   | { kind: 'somebody' }
+  /** One of their won games that got away, from where it was won. */
+  | { kind: 'got-away' }
   | { kind: 'opening'; name: string; side: Side }
   | { kind: 'from-here'; startFen: string; moves: string[]; side: Side };
 

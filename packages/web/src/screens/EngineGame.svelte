@@ -185,8 +185,8 @@
       api.request('play.letGo', {}).then((r) => { void store.set('letGo', gotAway = r); }),
     ]).catch(() => undefined).then(() => (filled = true));
   });
-  /** The next to win after all; at the end of one, another than that. */
-  const another = $derived(gotAway?.games.find((g) => g.gameId !== game?.from?.id));
+  /** The next to win after all. At the end of one that is the same again until it is won, then another. */
+  const toWin = $derived(gotAway?.games.find((g) => !game?.from || (g.gameId === game.from.id) !== won(game)));
   const ownHere = $derived(openings.filter((o) => o.side === side));
   /** The name of the opening to practise with each colour; empty for any. */
   let openingNames = $state<Record<Side, string>>({ white: '', black: '', ...untrack(() => asked && { [asked.side]: asked.name }) });
@@ -1186,7 +1186,7 @@
       {#if from}
         <div class="colours">
           <h2>You have {SIDE_NAMES[from.side]}{WHY[from.because ?? 'winning'].stands}</h2>
-          <p>{from.against ? `Against ${from.against} it got away from here. Now win it.` : WHY[from.because ?? 'winning'].then}</p>
+          <p>{from.against ? `Your game against ${from.against} got away. Now win it.` : WHY[from.because ?? 'winning'].then}</p>
           {#if replaces}<p class="muted">This takes the place of your game in progress.</p>{/if}
         </div>
       {:else}
@@ -1202,11 +1202,11 @@
             {/each}
           </div>
         </fieldset>
-        {#if another && gotAway && !askWho}
-          <!-- One game, not a list to choose from: the next comes after it. -->
-          <a class="got-away" href={winItLink(another)}>
+        {#if toWin && gotAway && !askWho}
+          <!-- One game, not a list to choose from: the next comes after it. Not "in 12 of 100 games you were winning and didn’t win": those lost on time aren’t here, and How you play counts them. -->
+          <a class="got-away" href={winItLink(toWin)}>
             <span><strong>Win a game that got away</strong>
-              <span class="muted">In {gotAway.all} of your last {gotAway.of} games you were winning and didn’t win.{gotAway.won ? ` You have won ${gotAway.won} of them since.` : ''}</span></span>
+              <span class="muted">There {gotAway.all === 1 ? 'is' : 'are'} {gotAway.all} in your last {gotAway.of} games.{gotAway.won ? ` You have won ${gotAway.won} of them since.` : ''}</span></span>
             <Icon name="right" size={19} />
           </a>
         {/if}
@@ -1354,8 +1354,8 @@
                   <a class="button" class:secondary={worstToTry !== null} href={`#/review/${saved.id}?view=score&start=1`}>Review this game</a>
                 {/if}
                 <!-- Played on from a game of their own, the way on is what that game teaches. A new game starts from the main menu. -->
-                {#if game.from?.letGo && another}
-                  <a class="button secondary" href={winItLink(another)}>Win another that got away</a>
+                {#if game.from?.letGo && toWin}
+                  <a class="button secondary" href={winItLink(toWin)}>{won(game) ? 'Win another that got away' : 'Try to win it again'}</a>
                 {:else if game.from?.id}
                   <a class="button secondary" href={`#/review/${game.from.id}?view=score&ply=0&tried=${game.from.moves.length}`}>Back to your own game</a>
                 {:else}

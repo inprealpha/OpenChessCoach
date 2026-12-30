@@ -1,0 +1,74 @@
+Application [0 0 375 667] Safari
+Other [0 0 375 667] SafariWindow?View=Narrow&BarsKeptMinimized=false&UUID=6B5D48DA-F2D7-4996-A788-B5DA7632948B&UsingLoweredBar=true&IsSecure=false&IsTabBarAvailable=false
+Other [0 0 375 667] TabDocument?IsLoadedUsingDesktopUserAgent=false&InReaderMode=false&UUID=FCB96FE2-AC38-445E-BCE7-0599AB02A9AE&IsPrivate=false&IsPageLoaded=true&WebViewProcessID=21069
+WebView [0 0 375 667] WebView
+Other [0 -127 375 696] Engine Game · OpenChessCoach
+Other [0 -127 375 48] banner
+Link [49 -116 161 24] OpenChessCoach
+StaticText [49 -116 161 24] OpenChessCoach
+Other [269 -113 14 19] Connection, application status
+StaticText [283 -113 117 18] Desktop connected
+Link [283 -126 44 45] How you play: Player Profile
+Link [327 -126 44 45] Settings
+Other [0 -79 375 648] main
+Other [16 -70 343 44] section header
+Other [16 -70 343 30] Engine Game = 1
+StaticText [16 -70 147 30] Engine Game
+Other [16 -16 343 585] New Engine Game, form
+Other [190 -6 169 124] Your colour
+StaticText [190 -6 105 25] Your colour
+Other [190 30 169 44] White = 1
+StaticText [224 41 45 21] White
+Other [190 74 169 44] Black = 0
+StaticText [224 85 41 21] Black
+StaticText [16 144 124 20] Begins like Sam.
+StaticText [16 144 342 42] With Black they answer 1. e4 with 1… h5 in 6 of 6 games. =  With Black they answer 1. e4 with 1… h5 in 6 of 6 games.
+StaticText [16 196 308 64] Where they have played before, your opponent plays what they did. After that it plays like anybody of that strength.
+Button [16 265 138 44] Somebody else
+Other [16 318 343 189] Your opponent’s strength
+StaticText [16 318 229 25] Your opponent’s strength
+Other [16 354 69 44] About 400 = 0
+StaticText [49 376 45 20] About
+StaticText [34 365 31 21] 400
+Other [84 354 70 44] About 600 = 0
+StaticText [117 376 46 20] About
+StaticText [103 365 31 21] 600
+Other [153 354 69 44] About 800 = 0
+StaticText [186 376 45 20] About
+StaticText [172 365 30 21] 800
+Other [221 354 70 44] About 1000 = 1
+StaticText [255 376 46 20] About
+StaticText [235 365 41 21] 1000
+Other [290 354 69 44] About 1200 = 0
+StaticText [324 376 45 20] About
+StaticText [304 365 41 21] 1200
+Other [16 398 69 44] About 1400 = 0
+StaticText [49 420 45 20] About
+StaticText [29 409 41 21] 1400
+Other [84 398 70 44] About 1600 = 0
+StaticText [117 420 46 20] About
+StaticText [98 409 41 21] 1600
+Other [153 398 69 44] About 1800 = 0
+StaticText [186 420 45 20] About
+StaticText [167 409 40 21] 1800
+Other [221 398 70 44] About 2000 = 0
+StaticText [255 420 45 20] About
+StaticText [235 409 41 21] 2000
+Other [290 398 69 44] Strong = 0
+StaticText [300 409 50 21] Strong
+Other [16 442 343 65] application status
+StaticText [16 450 330 56] The opponent that plays like a person is still being downloaded. Until it is here, the Engine plays, set to about 1000 on Lichess.
+Button [16 517 343 44] Start the Engine Game
+Other [342 20 30 647] Vertical scroll bar, 2 pages = 100%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [342 20 30 647] Vertical scroll bar, 2 pages = 100%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 0 375 667] CapsuleViewController
+Button [34 585 48 48] Back
+Other [90 585 195 48] CapsuleNavigationBar?isSelected=true&isDistractionControlOverlayUp=false
+Button [94 589 40 40] Page Menu
+TextField [137 599 101 21] Address = ‎192.168.64.7
+Button [254 598 18 22] refresh
+Button [293 585 48 48] More

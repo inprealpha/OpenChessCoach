@@ -1,0 +1,154 @@
+Application [0 0 375 667] Safari
+Other [0 0 375 667] SafariWindow?View=Narrow&BarsKeptMinimized=false&UUID=6B5D48DA-F2D7-4996-A788-B5DA7632948B&UsingLoweredBar=true&IsSecure=false&IsTabBarAvailable=false
+Other [0 0 375 667] TabDocument?IsLoadedUsingDesktopUserAgent=false&InReaderMode=false&UUID=0E05EB12-D5EA-479E-829A-99DE85FB4E0A&IsPrivate=false&IsPageLoaded=true&WebViewProcessID=35840
+WebView [0 0 375 667] WebView
+Other [0 20 375 549] Review: Us vs Them · OpenChessCoach
+Other [0 20 375 549] main
+Other [0 20 375 44] section header
+Other [14 30 117 24] Game summary = 1
+StaticText [14 32 117 20] Game summary
+StaticText [139 33 23 17] 0–1
+Button [314 20 56 44] Done
+Other [54 64 267 266] Position
+StaticText [53 64 1759 19] White: king e1, queen d1, rooks a1 and h1, bishops c1 and f1, knights b1 and g1, pawns a2, b2, c2, d2, e2, f2, g2 and h2. Black: king e8, queen d8, rooks a8 and h8, bishops c8 and f8, knights b8 and g8, pawns a7, b7, c7, d7, e7, f7, g7 and h7. It’s White’s turn.
+Other [54 64 267 266] Review board
+Other [54 64 267 266] White at the bottom
+Other [54 64 267 34] Rank 8
+Switch [54 64 34 34] a8, black rook = 0
+Switch [87 64 35 34] b8, black knight = 0
+Switch [120 64 35 34] c8, black bishop = 0
+Switch [154 64 34 34] d8, black queen = 0
+Switch [187 64 34 34] e8, black king = 0
+Switch [220 64 35 34] f8, black bishop = 0
+Switch [253 64 35 34] g8, black knight = 0
+Switch [287 64 34 34] h8, black rook = 0
+Other [54 97 267 34] Rank 7
+Switch [54 97 34 34] a7, black pawn = 0
+Switch [87 97 35 34] b7, black pawn = 0
+Switch [120 97 35 34] c7, black pawn = 0
+Switch [154 97 34 34] d7, black pawn = 0
+Switch [187 97 34 34] e7, black pawn = 0
+Switch [220 97 35 34] f7, black pawn = 0
+Switch [253 97 35 34] g7, black pawn = 0
+Switch [287 97 34 34] h7, black pawn = 0
+Other [54 130 267 34] Rank 6
+Switch [54 130 34 34] a6, empty = 0
+Switch [87 130 35 34] b6, empty = 0
+Switch [120 130 35 34] c6, empty = 0
+Switch [154 130 34 34] d6, empty = 0
+Switch [187 130 34 34] e6, empty = 0
+Switch [220 130 35 34] f6, empty = 0
+Switch [253 130 35 34] g6, empty = 0
+Switch [287 130 34 34] h6, empty = 0
+Other [54 163 267 35] Rank 5
+Switch [54 163 34 35] a5, empty = 0
+Switch [87 163 35 35] b5, empty = 0
+Switch [120 163 35 35] c5, empty = 0
+Switch [154 163 34 35] d5, empty = 0
+Switch [187 163 34 35] e5, empty = 0
+Switch [220 163 35 35] f5, empty = 0
+Switch [253 163 35 35] g5, empty = 0
+Switch [287 163 34 35] h5, empty = 0
+Other [54 196 267 35] Rank 4
+Switch [54 196 34 35] a4, empty = 0
+Switch [87 196 35 35] b4, empty = 0
+Switch [120 196 35 35] c4, empty = 0
+Switch [154 196 34 35] d4, empty = 0
+Switch [187 196 34 35] e4, empty = 0
+Switch [220 196 35 35] f4, empty = 0
+Switch [253 196 35 35] g4, empty = 0
+Switch [287 196 34 35] h4, empty = 0
+Other [54 230 267 34] Rank 3
+Switch [54 230 34 34] a3, empty = 0
+Switch [87 230 35 34] b3, empty = 0
+Switch [120 230 35 34] c3, empty = 0
+Switch [154 230 34 34] d3, empty = 0
+Switch [187 230 34 34] e3, empty = 0
+Switch [220 230 35 34] f3, empty = 0
+Switch [253 230 35 34] g3, empty = 0
+Switch [287 230 34 34] h3, empty = 0
+Other [54 263 267 34] Rank 2
+Switch [54 263 34 34] a2, white pawn = 0
+Switch [87 263 35 34] b2, white pawn = 0
+Switch [120 263 35 34] c2, white pawn = 0
+Switch [154 263 34 34] d2, white pawn = 0
+Switch [187 263 34 34] e2, white pawn = 0
+Switch [220 263 35 34] f2, white pawn = 0
+Switch [253 263 35 34] g2, white pawn = 0
+Switch [287 263 34 34] h2, white pawn = 0
+Other [54 296 267 35] Rank 1
+Switch [54 296 34 35] a1, white rook = 0
+Switch [87 296 35 35] b1, white knight = 0
+Switch [120 296 35 35] c1, white bishop = 0
+Switch [154 296 34 35] d1, white queen = 0
+Switch [187 296 34 35] e1, white king = 0
+Switch [220 296 35 35] f1, white bishop = 0
+Switch [253 296 35 35] g1, white knight = 0
+Switch [287 296 34 35] h1, white rook = 0
+Other [54 64 267 266] Coach annotations
+Other [186 329 2 2] application status
+StaticText [186 328 100 19] It’s White’s turn.
+StaticText [15 342 79 18] White to play
+Other [0 373 375 143] Summary, region
+Other [15 374 345 657] Game summary, region
+StaticText [15 389 186 20] Your moves that stood out: = Your moves that stood out: 
+Button [200 388 47 22] Go to move 3. Qg4, Blunder
+StaticText [15 389 303 41] (Blunder). Your opponent's: =  (Blunder). Your opponent's: 
+Button [134 409 63 22] Go to move 3… Bxg4, Best
+StaticText [196 410 49 20] (Best). =  (Best).
+Other [15 536 345 21] Not only in this game = 2
+StaticText [15 536 152 21] Not only in this game
+Button [15 561 47 22] Go to move 3. Qg4
+StaticText [61 562 189 20] left your queen to be taken. =  left your queen to be taken.
+StaticText [15 562 285 41] In your last 20 games you also lost = In your last 20 games you also lost 
+StaticText [15 583 260 41] a queen to Them (
+Link [63 604 47 20] 3. Qg4
+StaticText [63 604 47 20] 3. Qg4
+StaticText [109 604 7 20] )
+StaticText [115 604 132 20] , a queen to Them (
+Link [246 604 47 20] 3. Qg4
+StaticText [246 604 47 20] 3. Qg4
+StaticText [292 604 6 20] )
+StaticText [15 625 154 20] and a queen to Them (
+Link [168 625 47 20] 3. Qg4
+StaticText [168 625 47 20] 3. Qg4
+StaticText [214 625 6 20] )
+StaticText [219 625 5 20] .
+StaticText [15 660 268 20] Before each move: what can be taken?
+Other [15 680 260 20] application status
+StaticText [15 680 261 19] Work on this? It goes on your main menu.
+Button [15 705 125 45] Yes, work on it
+Other [15 766 345 21] Key moments = 2
+StaticText [15 766 102 21] Key moments
+Button [15 792 345 45] 3. Qg4
+
+Blunder 54% to 10%
+Other [15 854 345 21] All moves = 2
+StaticText [15 854 72 21] All moves
+Other [15 873 345 158] Game moves, region
+StaticText [20 911 8 18] 1
+Button [60 898 106 45] 1. e4, Best, White’s winning chances: 53%
+Button [165 898 106 45] 1… d5, Good, White’s winning chances: 54%
+StaticText [20 955 8 18] 2
+Button [60 942 106 45] 2. exd5, Best, White’s winning chances: 54%
+Button [165 942 106 45] 2… Qxd5, Best, White’s winning chances: 55%
+StaticText [20 999 8 18] 3
+Button [60 986 106 45] 3. Qg4, Blunder, White’s winning chances: 10%
+Button [165 986 106 45] 3… Bxg4, Best, White’s winning chances: 10%
+Image [276 898 78 133] White’s winning chances after each move. The centre line is 50%.
+Button [8 519 128 45] Ask
+Button [143 519 225 45] First key moment
+Other [0 20 1 1] application status
+Other [342 20 30 647] Vertical scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [342 20 30 647] Vertical scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 0 375 667] CapsuleViewController
+Button [34 585 48 48] Back
+Other [90 585 195 48] CapsuleNavigationBar?isSelected=true&isDistractionControlOverlayUp=false
+Button [94 589 40 40] Page Menu
+TextField [137 599 101 21] Address = ‎192.168.64.7
+Button [254 598 18 22] refresh
+Button [293 585 48 48] More

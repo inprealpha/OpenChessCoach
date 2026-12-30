@@ -1,0 +1,66 @@
+Application [0 0 375 667] Safari
+Other [0 0 375 667] SafariWindow?View=Narrow&BarsKeptMinimized=false&UUID=6B5D48DA-F2D7-4996-A788-B5DA7632948B&UsingLoweredBar=true&IsSecure=false&IsTabBarAvailable=false
+Other [0 0 375 667] TabDocument?IsLoadedUsingDesktopUserAgent=false&InReaderMode=false&UUID=708B1D0C-45C9-4F1A-B13B-90F8D1FB3461&IsPrivate=false&IsPageLoaded=true&WebViewProcessID=21860
+WebView [0 0 375 667] WebView
+Other [0 20 375 742] OpenChessCoach
+Other [0 20 375 48] banner
+Link [49 31 161 24] OpenChessCoach
+StaticText [49 31 161 24] OpenChessCoach
+Other [269 34 14 19] Connection, application status
+StaticText [283 34 117 18] Desktop connected
+Link [283 21 44 45] How you play: Player Profile
+Link [327 21 44 45] Settings
+Other [0 68 375 694] main
+Other [15 68 345 694] Main menu, navigation
+Other [15 68 345 208] SECOND CHANCE, region
+Other [181 80 179 17] SECOND CHANCE = 2
+StaticText [181 80 101 17] SECOND CHANCE
+StaticText [181 160 86 18] White to play
+StaticText [181 101 155 55] Your game against Them
+Link [191 229 132 20] Choose your move
+StaticText [191 229 132 20] Choose your move
+Other [15 275 2 3] Main menu = 1
+StaticText [15 262 102 26] Main menu = 1
+Link [15 275 345 78] Ask about your play What costs you most? Your games can tell.
+Link [65 281 181 26] Ask about your play = 2
+StaticText [65 281 181 26] Ask about your play
+StaticText [65 309 252 37] What costs you most? Your games can tell.
+Link [15 353 345 65] Lessons Next: Spot the threat.
+Link [65 361 78 26] Lessons = 2
+StaticText [65 361 78 26] Lessons
+StaticText [65 389 137 19] Next: Spot the threat.
+Link [15 418 345 65] Puzzles Find the move in a real game.
+Link [65 426 73 26] Puzzles = 2
+StaticText [65 426 73 26] Puzzles
+StaticText [65 454 189 19] Find the move in a real game.
+Link [15 483 345 78] Play a game At your level, or like somebody you know.
+Link [65 489 110 26] Play a game = 2
+StaticText [65 489 110 26] Play a game
+StaticText [65 517 226 37] At your level, or like somebody you know.
+Link [15 561 345 65] Your games 61 games so far.
+Link [65 569 109 26] Your games = 2
+StaticText [65 569 109 26] Your games
+StaticText [65 597 110 19] 61 games so far.
+Other [15 645 345 26] Latest game = 2
+StaticText [15 645 113 26] Latest game
+Link [15 677 345 65] Them Won with Black · King's Pawn Game: Wayward Queen Attack Review
+Link [15 684 46 21] Them
+StaticText [15 684 46 21] Them
+StaticText [15 709 254 20] Won with Black · King's Pawn Game: Wayward Queen Attack
+StaticText [281 696 55 21] Review
+Other [15 275 345 10] application status
+Other [15 761 2 2] application status
+Image [-120 525 615 284] AdditionalDimmingOverlay
+Other [342 20 30 647] Vertical scroll bar, 2 pages = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [342 20 30 647] Vertical scroll bar, 2 pages = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 0 375 667] CapsuleViewController
+Button [34 585 48 48] Back
+Other [90 585 195 48] CapsuleNavigationBar?isSelected=true&isDistractionControlOverlayUp=false
+Button [94 589 40 40] Page Menu
+TextField [137 599 101 21] Address = ‎192.168.64.7
+Button [254 598 18 22] refresh
+Button [293 585 48 48] More

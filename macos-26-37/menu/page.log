@@ -1,0 +1,164 @@
+1798599671049 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":418}
+1798599679793 gap 1615ms
+1798599688136 popstate #/games ua=false
+1798599688136 hashchange #/games
+1798599688138 hold 
+1798599688169 frame {"at":"#/games","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":418}
+1798599688347 hold-over 
+1798599688347 gap 178ms
+1798599688348 frame {"at":"#/games","h1":"Your games","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":4919}
+1798599689995 popstate #/ ua=false
+1798599689995 hashchange #/
+1798599689995 hold 
+1798599690016 frame {"at":"#/","h1":"Your games","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":4919}
+1798599690100 hold-over 
+1798599690100 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":418}
+1798599696859 >>> FILM menu-lessons
+1798599697494 >>> rolling
+1798599697494 >>> tap
+1798599698565 pointerdown H2|Lessons Next: Spot the threat. @188,366
+1798599698605 pointerup H2|Lessons Next: Spot the threat. @188,366
+1798599698643 click DIV|Lessons Next: Spot the threat. @188,366
+1798599698650 popstate #/lessons ua=false
+1798599698651 hashchange #/lessons
+1798599698652 hold 
+1798599698677 frame {"at":"#/lessons","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":418}
+1798599698708 hold-over 
+1798599698711 frame {"at":"#/lessons","h1":"Lessons","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":2995}
+1798599701313 >>> swipe back
+1798599701877 gap 373ms
+1798599702396 gap 267ms
+1798599703021 pointerdown SECTION|Lessons From your first moves to the end of interm @0,314
+1798599703736 pointerup SECTION|Lessons From your first moves to the end of interm @14,314
+1798599707693 >>> END menu-lessons
+1798599709101 popstate #/ ua=false
+1798599709101 hashchange #/
+1798599709102 hold 
+1798599709109 frame {"at":"#/","h1":"Lessons","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":2995}
+1798599709203 hold-over 
+1798599709208 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":418}
+1798599711393 >>> FILM menu-puzzles
+1798599711942 >>> rolling
+1798599711943 >>> tap
+1798599712307 pointerdown H2|Puzzles Find the move in a real game. @188,431
+1798599712370 pointerup H2|Puzzles Find the move in a real game. @188,431
+1798599712406 click DIV|Puzzles Find the move in a real game. @188,431
+1798599712411 popstate #/puzzles ua=false
+1798599712411 hashchange #/puzzles
+1798599712412 hold 
+1798599712429 frame {"at":"#/puzzles","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":418}
+1798599712519 hold-over 
+1798599712520 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"49,88 277","pieces":13,"ghost":0,"vv":"375x549+0","conn":"conn online","text":352}
+1798599713032 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"49,88 277","pieces":13,"ghost":0,"vv":"375x549+0","conn":"conn online","text":370}
+1798599715097 >>> swipe back
+1798599715352 gap 130ms
+1798599715940 pointerdown DIV|White: king c3, pawns a4, c2, f5, g4 and h2. Black @0,314
+1798599716668 pointerup DIV|White: king c3, pawns a4, c2, f5, g4 and h2. Black @14,314
+1798599721043 >>> END menu-puzzles
+1798599722337 popstate #/ ua=false
+1798599722337 hashchange #/
+1798599722337 hold 
+1798599722347 frame {"at":"#/","h1":"Puzzles","top":3,"y":0,"board":"49,88 277","pieces":13,"ghost":0,"vv":"375x549+0","conn":"conn online","text":370}
+1798599722449 hold-over 
+1798599722450 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":418}
+1798599724344 >>> FILM menu-games
+1798599725021 >>> rolling
+1798599725021 >>> tap
+1798599727535 blur #/
+1798599728015 gap 2614ms
+1798599728151 >>> swipe back
+1798599728624 gap 609ms
+1798599728839 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x346+0","conn":"conn online","text":418}
+1798599729162 gap 158ms
+1798599735529 >>> END menu-games
+1798599737377 gap 208ms
+1798599737377 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":418}
+1798599737830 frame {"at":"#/","y":0,"ghost":0,"vv":"375x549+0"}
+1798599737874 pageshow #/
+1798599737875 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn starting","text":28}
+1798599738130 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":259}
+1798599738267 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":275}
+1798599738338 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":418}
+1798599739118 >>> FILM menu-play
+1798599739767 >>> rolling
+1798599739768 >>> tap
+1798599740145 pointerdown SPAN|Play a game At your level, or like somebody you kn @188,502
+1798599740222 pointerup SPAN|Play a game At your level, or like somebody you kn @188,502
+1798599740273 focus #/
+1798599740309 click SPAN|Play a game At your level, or like somebody you kn @188,502
+1798599740319 popstate #/engine-game ua=false
+1798599740319 hashchange #/engine-game
+1798599740319 hold 
+1798599740320 frame {"at":"#/engine-game","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":418}
+1798599740482 hold-over 
+1798599740483 gap 162ms
+1798599740483 frame {"at":"#/engine-game","h1":"Engine Game","top":58,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":451}
+1798599743017 >>> swipe back
+1798599743589 pointerdown SECTION|Engine Game 8 7 6 5 4 3 2 1 a b c d e f g h Your c @0,314
+1798599744302 pointerup SECTION|Engine Game 8 7 6 5 4 3 2 1 a b c d e f g h Your c @14,314
+1798599748391 >>> END menu-play
+1798599749365 popstate #/ ua=false
+1798599749365 hashchange #/
+1798599749366 hold 
+1798599749390 frame {"at":"#/","h1":"Engine Game","top":58,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":451}
+1798599749461 hold-over 
+1798599749461 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":418}
+1798599751364 >>> FILM menu-chances
+1798599751771 >>> rolling
+1798599751771 >>> tap
+1798599752121 pointerdown A|Choose your move @257,219
+1798599752187 pointerup A|Choose your move @257,219
+1798599752224 click A|Choose your move @257,219
+1798599752230 popstate #/second-chances?position=rnb1kbnr%2Fppp1pppp%2F8%2F3q4%2F8%2F8%2FPPPP1PPP%2FRNBQKBNR%20w%20KQkq%20- ua=false
+1798599752230 hashchange #/second-chances?position=rnb1kbnr%2Fppp1pppp%2F8%2F3q4%2F8%2F8%2FPPPP1PPP%2FRNBQKBNR%20w%20KQkq%20-
+1798599752231 hold 
+1798599752251 frame {"at":"#/second-chances?position=rnb1kbnr%2Fppp","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":418}
+1798599752371 hold-over 
+1798599752372 frame {"at":"#/second-chances?position=rnb1kbnr%2Fppp","h1":"Second chances","top":3,"y":0,"board":"51,44 273","pieces":30,"ghost":0,"vv":"375x549+0","conn":"conn online","text":616}
+1798599755035 >>> swipe back
+1798599755517 gap 132ms
+1798599755820 pointerdown DIV|White: king e1, queen d1, rooks a1 and h1, bishops @0,314
+1798599756553 pointerup DIV|White: king e1, queen d1, rooks a1 and h1, bishops @14,314
+1798599760767 >>> END menu-chances
+1798599761685 popstate #/ ua=false
+1798599761686 hashchange #/
+1798599761686 hold 
+1798599761717 frame {"at":"#/","h1":"Second chances","top":3,"y":0,"board":"51,44 273","pieces":30,"ghost":0,"vv":"375x549+0","conn":"conn online","text":616}
+1798599761797 hold-over 
+1798599761797 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":418}
+1798599763766 >>> FILM menu-ask
+1798599764297 >>> rolling
+1798599764297 >>> tap
+1798599764624 pointerdown SPAN|Ask about your play What costs you most? Your game @188,294
+1798599764706 pointerup SPAN|Ask about your play What costs you most? Your game @188,294
+1798599764741 click SPAN|Ask about your play What costs you most? Your game @188,294
+1798599764746 popstate #/profile?ask=1 ua=false
+1798599764746 hashchange #/profile?ask=1
+1798599764746 hold 
+1798599764764 frame {"at":"#/profile?ask=1","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":418}
+1798599765143 hold-over 
+1798599765144 gap 380ms
+1798599765144 frame {"at":"#/profile?ask=1","h1":"Player Profile","top":-471,"y":535,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":1269}
+1798599767394 >>> swipe back
+1798599767887 pointerdown SECTION|Player Profile How you play From your last 63 game @0,314
+1798599768607 pointerup SECTION|Player Profile How you play From your last 63 game @19,314
+1798599772520 >>> END menu-ask
+1798599773345 popstate #/ ua=false
+1798599773345 hashchange #/
+1798599773345 hold 
+1798599773350 frame {"at":"#/","h1":"Player Profile","top":-471,"y":535,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":1269}
+1798599773433 hold-over 
+1798599773435 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":418}
+1798599775400 >>> FILM menu-latest
+1798599776080 >>> rolling
+1798599776080 >>> tap
+1798599779225 >>> swipe back
+1798599779639 pointerdown SECTION|Second chance White to play 8 7 6 5 4 3 2 1 a b c  @0,314
+1798599780353 pointerup SECTION|Second chance White to play 8 7 6 5 4 3 2 1 a b c  @319,314
+1798599784333 >>> END menu-latest
+1798599785851 frame {"at":"#/","y":0,"ghost":0,"vv":"375x549+0"}
+1798599785924 pageshow #/
+1798599785929 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn starting","text":28}
+1798599786241 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":259}
+1798599786318 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":283}
+1798599786348 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":418}

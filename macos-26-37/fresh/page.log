@@ -1,0 +1,124 @@
+1798598959248 >>> FILM fresh-menu
+1798598963761 >>> rolling
+1798598963761 >>> open /
+1798598973804 gap 241ms
+1798598973805 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn starting","text":28}
+1798598974098 pageshow #/
+1798598975299 frame {"at":"#/","h1":"Main menu","top":337,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":285}
+1798598975549 frame {"at":"#/","h1":"Main menu","top":337,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":405}
+1798598975750 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":196}
+1798598976179 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":377}
+1798598976191 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":403}
+1798598978192 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":406}
+1798598983380 >>> END fresh-menu
+1798598992819 gap 5223ms
+1798598999249 >>> FILM fresh-engine-game
+1798599003132 >>> rolling
+1798599003132 >>> open /engine-game
+1798599077864 frame {"at":"#/engine-game","y":0,"ghost":0,"vv":"375x549+0"}
+1798599078132 pageshow #/engine-game
+1798599078167 gap 312ms
+1798599078167 frame {"at":"#/engine-game","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn starting","text":28}
+1798599079244 gap 542ms
+1798599079424 frame {"at":"#/engine-game","h1":"Engine Game","top":58,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":22}
+1798599079521 frame {"at":"#/engine-game","h1":"Engine Game","top":58,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":386}
+1798599083771 >>> END fresh-engine-game
+1798599088371 >>> FILM fresh-board
+1798599088929 >>> rolling
+1798599088929 >>> open /board
+1798599097433 >>> END fresh-board
+1798599100997 >>> FILM fresh-menu
+1798599101713 >>> rolling
+1798599101714 >>> open /
+1798599115534 >>> END fresh-menu
+1798599122879 >>> FILM fresh-engine-game
+1798599123621 >>> rolling
+1798599123621 >>> open /engine-game
+1798599137995 gap 140ms
+1798599138017 frame {"at":"#/engine-game","y":0,"ghost":0,"vv":"375x549+0"}
+1798599138324 gap 334ms
+1798599138325 frame {"at":"#/engine-game","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn starting","text":28}
+1798599138581 gap 256ms
+1798599138669 pageshow #/engine-game
+1798599139291 gap 710ms
+1798599139413 gap 123ms
+1798599139805 frame {"at":"#/engine-game","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":28}
+1798599139828 frame {"at":"#/engine-game","h1":"Engine Game","top":58,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":22}
+1798599139913 frame {"at":"#/engine-game","h1":"Engine Game","top":58,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":385}
+1798599142840 >>> END fresh-engine-game
+1798599145062 gap 4544ms
+1798599145062 frame {"at":"#/engine-game","h1":"Engine Game","top":58,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":386}
+1798599149080 >>> FILM fresh-board
+1798599150600 >>> rolling
+1798599150600 >>> open /board
+1798599155299 frame {"at":"#/board","y":0,"ghost":0,"vv":"375x549+0"}
+1798599155405 frame {"at":"#/board","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn starting","text":28}
+1798599155488 pageshow #/board
+1798599156273 gap 271ms
+1798599156973 frame {"at":"#/board","h1":"Board","top":3,"y":0,"board":"39,57 297","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":617}
+1798599157013 frame {"at":"#/board","h1":"Board","top":3,"y":0,"board":"39,57 297","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":503}
+1798599157876 frame {"at":"#/board","h1":"Board","top":3,"y":0,"board":"39,57 297","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":510}
+1798599159736 >>> END fresh-board
+1798599163418 >>> FILM fresh-menu
+1798599163993 >>> rolling
+1798599164102 >>> open /
+1798599172184 >>> END fresh-menu
+1798599176517 >>> FILM fresh-engine-game
+1798599176862 >>> rolling
+1798599176862 >>> open /engine-game
+1798599184395 frame {"at":"#/engine-game","y":0,"ghost":0,"vv":"375x549+0"}
+1798599184469 frame {"at":"#/engine-game","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn starting","text":28}
+1798599184620 pageshow #/engine-game
+1798599185320 gap 252ms
+1798599185658 frame {"at":"#/engine-game","h1":"Engine Game","top":58,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":22}
+1798599185741 frame {"at":"#/engine-game","h1":"Engine Game","top":58,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":386}
+1798599186888 gap 303ms
+1798599189691 >>> END fresh-engine-game
+1798599194048 >>> FILM fresh-board
+1798599195181 >>> rolling
+1798599195181 >>> open /board
+1798599199332 frame {"at":"#/board","y":0,"ghost":0,"vv":"375x549+0"}
+1798599199424 frame {"at":"#/board","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn starting","text":28}
+1798599199490 pageshow #/board
+1798599200238 gap 214ms
+1798599200346 frame {"at":"#/board","h1":"Board","top":3,"y":0,"board":"39,57 297","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":503}
+1798599200906 frame {"at":"#/board","h1":"Board","top":3,"y":0,"board":"39,57 297","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":510}
+1798599204158 >>> END fresh-board
+1798599208919 >>> FILM fresh-menu
+1798599209595 >>> rolling
+1798599209595 >>> open /
+1798599213308 gap 126ms
+1798599213308 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"375x569+0","conn":"conn starting","text":28}
+1798599213362 pageshow #/
+1798599213428 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn starting","text":28}
+1798599214174 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":196}
+1798599214795 gap 621ms
+1798599214796 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":368}
+1798599218351 >>> END fresh-menu
+1798599223518 >>> FILM fresh-engine-game
+1798599224117 >>> rolling
+1798599224117 >>> open /engine-game
+1798599228171 gap 130ms
+1798599228172 frame {"at":"#/engine-game","y":0,"ghost":0,"vv":"375x549+0"}
+1798599228310 gap 138ms
+1798599228310 frame {"at":"#/engine-game","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn starting","text":28}
+1798599228394 pageshow #/engine-game
+1798599229242 gap 338ms
+1798599229486 frame {"at":"#/engine-game","h1":"Engine Game","top":58,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":22}
+1798599229558 frame {"at":"#/engine-game","h1":"Engine Game","top":58,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":386}
+1798599230776 gap 125ms
+1798599231000 gap 131ms
+1798599232776 >>> END fresh-engine-game
+1798599236398 >>> FILM fresh-board
+1798599236847 >>> rolling
+1798599236847 >>> open /board
+1798599240993 gap 303ms
+1798599240993 frame {"at":"#/board","y":0,"ghost":0,"vv":"375x549+0"}
+1798599241167 gap 175ms
+1798599241167 frame {"at":"#/board","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn starting","text":28}
+1798599241277 pageshow #/board
+1798599241894 gap 598ms
+1798599242396 frame {"at":"#/board","h1":"Board","top":3,"y":0,"board":"39,57 297","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":503}
+1798599243009 gap 308ms
+1798599243010 frame {"at":"#/board","h1":"Board","top":3,"y":0,"board":"39,57 297","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":510}
+1798599246748 >>> END fresh-board

@@ -1,0 +1,176 @@
+Application [0 0 375 667] Safari
+Other [0 0 375 667] SafariWindow?View=Narrow&BarsKeptMinimized=false&UUID=6B5D48DA-F2D7-4996-A788-B5DA7632948B&UsingLoweredBar=true&IsSecure=false&IsTabBarAvailable=false
+Other [0 0 375 667] TabDocument?IsLoadedUsingDesktopUserAgent=false&InReaderMode=false&UUID=708B1D0C-45C9-4F1A-B13B-90F8D1FB3461&IsPrivate=false&IsPageLoaded=true&WebViewProcessID=21860
+WebView [0 0 375 667] WebView
+Other [0 -408 375 1688] Player Profile · OpenChessCoach
+Other [0 -408 375 48] banner
+Link [49 -397 161 24] OpenChessCoach
+StaticText [49 -397 161 24] OpenChessCoach
+Other [269 -394 14 19] Connection, application status
+StaticText [283 -394 117 18] Desktop connected
+Link [283 -407 44 45] How you play: Player Profile
+Link [327 -407 44 45] Settings
+Other [0 -360 375 1640] main
+Other [16 -345 343 44] section header
+Other [16 -345 343 30] Player Profile = 1
+StaticText [16 -345 145 30] Player Profile
+Other [16 -280 343 1226] How you play, region
+Other [16 -280 343 36] How you play = 2
+StaticText [16 -280 122 25] How you play
+StaticText [16 -234 164 18] From your last 61 games.
+Other [16 -197 343 17] WHAT TO WORK ON = 3
+StaticText [16 -197 116 17] WHAT TO WORK ON
+StaticText [16 -172 326 23] Before each move: what can be taken?
+StaticText [16 -145 327 56] What you leave to be taken is 100% of all that your mistakes cost you. More often than other players, you move it there yourself.
+StaticText [16 -82 115 19] Last moved there:
+Link [144 -82 99 19] 28 Aug, 3. Qg4
+StaticText [144 -82 99 19] 28 Aug, 3. Qg4
+Link [256 -82 99 19] 26 Aug, 3. Qg4
+StaticText [256 -82 99 19] 26 Aug, 3. Qg4
+Link [16 -38 99 19] 24 Aug, 3. Qg4
+StaticText [16 -38 99 19] 24 Aug, 3. Qg4
+Link [16 -4 155 19] Try one like these again
+StaticText [16 -4 155 19] Try one like these again
+Link [188 -4 135 19] Practise Safe moves
+StaticText [188 -4 135 19] Practise Safe moves
+Other [16 28 343 558] The Coach’s board, region
+Other [16 28 343 44] section header
+Other [16 30 200 39] Your game of 26 August 2025 = 3
+StaticText [16 30 184 39] Your game of 26 August 2025
+Link [230 40 76 19] Open game
+StaticText [230 40 76 19] Open game
+Button [319 28 41 44] Close the board
+StaticText [15 72 1860 20] White: king e1, queen d1, rooks a1 and h1, bishops c1 and f1, knights c3 and g1, pawns a2, b2, c2, d2, f2, g2 and h2. Black: king e8, queen d5, rooks a8 and h8, bishops c8 and f8, knights b8 and g8, pawns a7, b7, c7, e7, f7, g7 and h7. It’s Black’s turn.
+Other [16 72 343 343] Chess board
+Other [16 72 343 344] White at the bottom
+Other [16 72 343 44] Rank 8
+Switch [16 72 43 44] a8, black rook = 0
+Switch [58 72 44 44] b8, black knight = 0
+Switch [101 72 44 44] c8, black bishop = 0
+Switch [144 72 44 44] d8, empty = 0
+Switch [187 72 44 44] e8, black king = 0
+Switch [230 72 44 44] f8, black bishop = 0
+Switch [273 72 44 44] g8, black knight = 0
+Switch [316 72 44 44] h8, black rook = 0
+Other [16 114 343 45] Rank 7
+Switch [16 114 43 45] a7, black pawn = 0
+Switch [58 114 44 45] b7, black pawn = 0
+Switch [101 114 44 45] c7, black pawn = 0
+Switch [144 114 44 45] d7, empty = 0
+Switch [187 114 44 45] e7, black pawn = 0
+Switch [230 114 44 45] f7, black pawn = 0
+Switch [273 114 44 45] g7, black pawn = 0
+Switch [316 114 44 45] h7, black pawn = 0
+Other [16 157 343 45] Rank 6
+Switch [16 157 43 45] a6, empty = 0
+Switch [58 157 44 45] b6, empty = 0
+Switch [101 157 44 45] c6, empty = 0
+Switch [144 157 44 45] d6, empty = 0
+Switch [187 157 44 45] e6, empty = 0
+Switch [230 157 44 45] f6, empty = 0
+Switch [273 157 44 45] g6, empty = 0
+Switch [316 157 44 45] h6, empty = 0
+Other [16 200 343 45] Rank 5
+Switch [16 200 43 45] a5, empty = 0
+Switch [58 200 44 45] b5, empty = 0
+Switch [101 200 44 45] c5, empty = 0
+Switch [144 200 44 45] d5, black queen = 0
+Switch [187 200 44 45] e5, empty = 0
+Switch [230 200 44 45] f5, empty = 0
+Switch [273 200 44 45] g5, empty = 0
+Switch [316 200 44 45] h5, empty = 0
+Other [16 243 343 45] Rank 4
+Switch [16 243 43 45] a4, empty = 0
+Switch [58 243 44 45] b4, empty = 0
+Switch [101 243 44 45] c4, empty = 0
+Switch [144 243 44 45] d4, empty = 0
+Switch [187 243 44 45] e4, empty = 0
+Switch [230 243 44 45] f4, empty = 0
+Switch [273 243 44 45] g4, empty = 0
+Switch [316 243 44 45] h4, empty = 0
+Other [16 286 343 45] Rank 3
+Switch [16 286 43 45] a3, empty = 0
+Switch [58 286 44 45] b3, empty = 0
+Switch [101 286 44 45] c3, white knight = 0
+Switch [144 286 44 45] d3, empty = 0
+Switch [187 286 44 45] e3, empty = 0
+Switch [230 286 44 45] f3, empty = 0
+Switch [273 286 44 45] g3, empty = 0
+Switch [316 286 44 45] h3, empty = 0
+Other [16 329 343 45] Rank 2
+Switch [16 329 43 45] a2, white pawn = 0
+Switch [58 329 44 45] b2, white pawn = 0
+Switch [101 329 44 45] c2, white pawn = 0
+Switch [144 329 44 45] d2, white pawn = 0
+Switch [187 329 44 45] e2, empty = 0
+Switch [230 329 44 45] f2, white pawn = 0
+Switch [273 329 44 45] g2, white pawn = 0
+Switch [316 329 44 45] h2, white pawn = 0
+Other [16 372 343 45] Rank 1
+Switch [16 372 43 45] a1, white rook = 0
+Switch [58 372 44 45] b1, empty = 0
+Switch [101 372 44 45] c1, white bishop = 0
+Switch [144 372 44 45] d1, white queen = 0
+Switch [187 372 44 45] e1, white king = 0
+Switch [230 372 44 45] f1, white bishop = 0
+Switch [273 372 44 45] g1, white knight = 0
+Switch [316 372 44 45] h1, white rook = 0
+Other [16 72 343 343] Coach annotations
+Other [16 72 343 10] application status
+StaticText [186 414 121 18] White knight to c3.
+Other [16 419 343 63] application status
+StaticText [16 420 334 61] 3. Nc3 is the best move. Nc3 attacks Black’s queen on d5 and drives it away. In the game you played 3. Qg4.
+Button [16 490 80 44] First position
+Button [103 490 81 44] Previous move
+Button [191 490 81 44] Next move
+Button [279 490 81 44] Last position
+Button [16 542 343 44] Another one
+Other [16 596 343 174] Coach, region
+Other [15 595 1 1] section header
+Other [15 594 42 18] Coach = 3
+StaticText [15 594 42 18] Coach
+Other [15 619 70 16] application status
+StaticText [15 619 71 15] Coach ready
+Other [16 596 343 114] Coach conversation, log
+Other [16 714 343 45] form
+Other [15 713 1 2] Your question
+StaticText [15 714 102 21] Your question
+TextField [16 714 282 45] Your question = How do I stop leaving pieces?
+Button [303 714 57 45] Ask the Coach
+Other [16 787 343 18] WHAT GOES WRONG = 3
+StaticText [16 787 116 18] WHAT GOES WRONG
+Other [16 804 343 142] Scandinavian Defense: Mieses-Kotroc Variation You had this position 30 times and went wrong every time, with 3. Qg4.
+Other [16 814 343 45] Scandinavian Defense: Mieses-Kotroc Variation = 4
+StaticText [16 815 293 43] Scandinavian Defense: Mieses-Kotroc Variation
+StaticText [16 862 341 38] You had this position 30 times and went wrong every time, with 3. Qg4.
+Link [16 913 135 19] Find the better move
+StaticText [16 913 135 19] Find the better move
+Other [16 972 343 81] What the Coach remembers, region
+Other [16 972 343 37] What the Coach remembers = 2
+StaticText [16 972 254 26] What the Coach remembers
+Button [16 1008 343 45] See or forget it
+Button [16 1021 97 19] See or forget it
+Other [16 1074 343 46] Level and account, region
+StaticText [16 1088 62 18] ACCOUNT:
+StaticText [88 1086 93 21] Us (Lichess)
+Button [272 1074 87 45] Edit account
+Other [16 1146 343 118] Your rating, region
+Other [16 1146 343 37] Your rating = 2
+StaticText [16 1146 99 26] Your rating
+StaticText [16 1188 61 31] 1500
+StaticText [84 1198 50 19] Lichess
+StaticText [16 1225 335 38] Your desktop has no rated games of yours yet. They arrive by themselves when you open the app.
+Image [-120 525 615 284] AdditionalDimmingOverlay
+Other [342 20 30 647] Vertical scroll bar, 4 pages = 38%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [342 20 30 647] Vertical scroll bar, 4 pages = 38%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 0 375 667] CapsuleViewController
+Button [34 585 48 48] Back
+Other [90 585 195 48] CapsuleNavigationBar?isSelected=true&isDistractionControlOverlayUp=false
+Button [94 589 40 40] Page Menu
+TextField [137 599 101 21] Address = ‎192.168.64.7
+Button [254 598 18 22] refresh
+Button [293 585 48 48] More

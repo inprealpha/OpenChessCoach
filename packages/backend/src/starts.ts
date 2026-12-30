@@ -2,7 +2,7 @@
 // name from it or nothing, and where the name leads is found here: the Coach never writes a link or a position.
 import { INITIAL_FEN, outcomeOfLine, playLine, positionKey, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
 import { FROM_HERE, THIS_AGAIN, withMove, type CoachReply, type NamedGame, type ShownBoard, type Start } from '@chess-coach/shared/coach/types';
-import type { CatalogueItem } from '@chess-coach/shared/content/course';
+import { HABITS, type CatalogueItem } from '@chess-coach/shared/content/course';
 import type { PlanStep } from '@chess-coach/shared/plan';
 import type { PlayTopic } from '@chess-coach/shared/traits';
 import { WORK } from '@chess-coach/shared/work';
@@ -19,6 +19,7 @@ import { toTry } from './second-chances.ts';
 import { workBehind } from './work.ts';
 
 const catalogue = lessons as CatalogueItem[];
+const habits = catalogue.filter((l) => HABITS.has(l.id));
 const lessonName = ({ name, eco, side }: CatalogueItem): string => `Lesson: ${name}${eco ? `, for ${SIDE_NAMES[side]}` : ''}`;
 const withPuzzles = new Set([...openingPuzzles.puzzles, ...themePuzzles.puzzles].map((p) => p.lessonId));
 /** The same in every list: a set of Puzzles for each Lesson that has some, and those for one idea alone. */
@@ -91,6 +92,23 @@ export class Starts {
     return start && { name, start };
   }
 
+  /**
+   * A plan's steps as the Coach named them, but with the habit that another builds on before it, as that Lesson's first page says.
+   * Only the habits: they are for everybody. What else a Lesson builds on may be far below somebody who never took one.
+   */
+  plan(names: readonly string[]): PlanStep[] {
+    const steps: string[] = [];
+    for (let left = [...names]; left.length;) {
+      const name = left.shift()!;
+      const before = habits.find((l) => lessonName(l) === name)?.priorKnowledge.flatMap((id) => habits.filter((l) => l.id === id).map(lessonName))
+        .find((l) => this.known.has(l) && !steps.includes(l));
+      // It takes that one's place, or the two change places where it comes later anyway. It may build on one itself.
+      if (before) left = [before, ...left.map((l) => (l === before ? name : l))];
+      else steps.push(name);
+    }
+    return steps.flatMap((name) => this.step(name) ?? []);
+  }
+
   /** A Lesson of an older plan that they have finished since. */
   finished(name: string): Start | undefined {
     const lesson = catalogue.find((l) => lessonName(l) === name);
@@ -101,8 +119,11 @@ export class Starts {
   under(name: string, answered: Answered): Pick<CoachReply, 'start' | 'work'> {
     const start = this.open(name, answered);
     const work = start ? workBehind(start) : IN_MIND.get(name);
-    // Under an answer about one game, its own positions: one from another game isn't what the button seemed to promise.
-    const ofGame = start?.kind === 'chances' && toTry(this.app).some((t) => t.gameId === this.game) ? { gameId: this.game! } : {};
+    // Under an answer about one game, that game: another isn't what the button seemed to promise.
+    const about = new Set(this.game === undefined ? answered.games.map((g) => g.gameId) : [this.game]);
+    const those = about.size !== 1 ? [] : start?.kind === 'chances' ? toTry(this.app) : start?.kind === 'got-away' ? letGo(this.app.db).games : [];
+    const its = those.find((t) => about.has(t.gameId!));
+    const ofGame = its ? { gameId: its.gameId! } : {};
     return { ...(start ? { start: { ...start, ...ofGame } } : {}), ...(work ? { work } : {}) };
   }
 

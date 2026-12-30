@@ -199,7 +199,7 @@
       api.request('games.list', { limit: 30 }).then((r) => { void store.set('winners', winners = lastWinners(r.games)); }),
       api.request('play.letGo', {}).then((r) => {
         void store.set('letGo', gotAway = r);
-        const [first] = r.games;
+        const first = r.games.find((g) => String(g.gameId) === router.route.query.game) ?? r.games[0];
         if (winNext && first && !closed) router.replace(winItLink(first).slice('#/'.length));
       }),
     ]).catch(() => undefined).then(() => (filled = true));

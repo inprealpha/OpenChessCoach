@@ -35,6 +35,7 @@ it('keeps what the Player played for the opponent after a Blunder, judged by the
   await c.request('review.start', { gameId: saved.game.id });
   await c.request('review.explain', { gameId: saved.game.id });
   expect(app.coach.lastBrief!.game!.takenBack).toMatch(/^The game stopped 1 of the Player's mistakes/);
+  expect(app.coach.lastBrief!.game).not.toHaveProperty('ending');
   await c.request('games.delete', { gameId: saved.game.id, dropReview: true });
   expect(rows(app, 'SELECT * FROM game_looks')).toEqual([]);
 });
@@ -131,4 +132,17 @@ it('waits a day with a Mistake whose better move was named during the game, and 
   await d.request('chances.next', { gameId: quiet.game.id });
   await scanIdle(other.app.context);
   expect(await d.request('chances.next', { gameId: quiet.game.id })).toMatchObject({ chance: { ply: 3 }, fresh: 1 });
+});
+
+it('tells the Coach that writes a game’s story when the Player’s time ran out', async () => {
+  const app = await instance({ seed: 'empty' });
+  const c = await client(app);
+  const ending = async (how: string, last: string) => {
+    const { game: { id } } = await c.request('games.importPgn', { pgn: `[White "Me"]\n[Black "Sam"]\n[Result "0-1"]\n[Termination "${how}"]\n\n1. e4 e5 2. Nf3 ${last} 0-1`, playerSide: 'white' });
+    await c.request('review.start', { gameId: id });
+    await c.request('review.explain', { gameId: id });
+    return app.coach.lastBrief!.game!.ending;
+  };
+  expect(await ending('Time forfeit', 'Nc6')).toContain('time ran out');
+  expect(await ending('Normal', 'Nf6')).toBeUndefined();
 });

@@ -226,7 +226,8 @@ export class CoachThread {
     this.failed = false;
     const delay = setTimeout(() => update((current) => ({
       ...current,
-      status: current.status || 'Still waiting for the Coach. You can cancel and ask again.',
+      // After a Lesson's move it adds something by itself: told to ask again, people looked for what they had asked.
+      status: current.status || (ask.job === 'lesson-turn' && !ask.question ? 'The Coach is still writing. You can go on without it.' : 'Still waiting for the Coach. You can cancel and ask again.'),
     })), 4_500);
     try {
       const reply = await api.request('coach.ask', { ...ask, threadId: this.threadId }, (text, status, lines, board) => {

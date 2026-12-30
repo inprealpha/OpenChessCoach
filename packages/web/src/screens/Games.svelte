@@ -322,7 +322,8 @@
       const from = { site, username: username.trim() };
       const r = await api.request('games.importUser', from, undefined, (done) => (fetching = done));
       if (!linked && r.imported + r.duplicates) offered = from;
-      const parts = [`Imported ${r.imported} finished ${r.imported === 1 ? 'game' : 'games'}`];
+      // New games also come by themselves, often just before this: "Imported 0" then stood over a list with today's in it.
+      const parts = [r.imported ? `Imported ${r.imported} finished ${r.imported === 1 ? 'game' : 'games'}` : 'There were no more finished games to fetch'];
       if (r.duplicates) parts.push(`${r.duplicates} already in your list`);
       if (r.skippedUnfinished) parts.push(`${r.skippedUnfinished} still in progress and skipped`);
       if (r.unreadable) parts.push(`${r.unreadable} that couldn’t be read`);

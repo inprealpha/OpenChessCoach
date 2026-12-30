@@ -19,8 +19,8 @@ async function setUp() {
   db.prepare("INSERT INTO lesson_progress (lesson_id, step, completed, updated_at) VALUES ('forks', 9, 1, ?)").run(at);
   const c = await client(app);
   const start = async (...of: Parameters<typeof under>): Promise<CoachReply['start']> => (await under(...of)).start;
-  const under = async (name: string, show?: Reply['show'], more: Partial<CoachRequest> = {}): Promise<CoachReply> => {
-    app.coach.script({ kind: 'reply', reply: { text: 'Do this.', start: name }, ...(show ? { show } : {}) });
+  const under = async (name: string, show?: Reply['show'], more: Partial<CoachRequest> = {}, text = 'Do this.'): Promise<CoachReply> => {
+    app.coach.script({ kind: 'reply', reply: { text, start: name }, ...(show ? { show } : {}) });
     const reply = await c.request('coach.ask', { job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question: 'what now?', ...more });
     expect(reply).not.toHaveProperty('picked');
     return reply;
@@ -50,6 +50,9 @@ it('leads to the second chances of the game that the answer is about, where it h
   expect(await start('Second chances', undefined, inGame)).toEqual({ kind: 'chances', gameId: 1 });
   expect(await start('Second chances')).toEqual({ kind: 'chances' });
   expect(await start('Safe moves', undefined, inGame)).toEqual({ kind: 'safe-moves' });
+  // Not the game they are in, but the only one that the answer names a move of.
+  app.app.db.prepare("UPDATE games SET moves = 'e2e4 d7d5 e4d5 d8d5 a2a3' WHERE id > 1").run();
+  expect(await start('Second chances', undefined, {}, '3. Qg4 gave the queen away.')).toEqual({ kind: 'chances', gameId: 1 });
 });
 
 it('starts from the position on the board, where there is one that it can start from', async () => {
@@ -132,5 +135,8 @@ it('has a won game that got away to win, once there is one, as practice for fini
   const { db } = app.app;
   db.prepare("UPDATE games SET moves = 'e2e4 e7e5 d1h5 d8g5 h5g5 b8c6 g1f3 d7d6' WHERE id = 1").run();
   db.prepare("INSERT INTO game_turns (game_id, turns, ideas, ended) VALUES (1, '[[7, 0.8, 0, 0]]', '[]', -500)").run();
-  expect(await under(NAME)).toMatchObject({ start: { kind: 'got-away' }, work: 'won-games' });
+  expect(await under(NAME)).toEqual(expect.objectContaining({ start: { kind: 'got-away' }, work: 'won-games' }));
+  // Under an answer about one game: that game, where it is one of them.
+  expect(await under(NAME, undefined, { gameId: 1 })).toMatchObject({ start: { kind: 'got-away', gameId: 1 }, work: 'won-games' });
+  expect((await under(NAME, undefined, { gameId: 2 })).start).toEqual({ kind: 'got-away' });
 });

@@ -343,7 +343,7 @@ test('games are imported by username, finished ones only', async ({ paired, app 
   expect(await app.rows('site_import_playing')).toEqual([{ site: 'lichess', username: 'coachverify', game_id: 'livegame1' }]);
 
   await paired.getByRole('button', { name: 'Fetch finished games' }).click();
-  await expect(paired.getByRole('status').filter({ hasText: 'Imported 0 finished games' })).toContainText('3 already in your list');
+  await expect(paired.getByRole('status').filter({ hasText: 'There were no more finished games to fetch' })).toContainText('3 already in your list');
   expect(await app.rows('games')).toHaveLength(games.length);
 
   await paired.getByLabel('Site').selectOption('chesscom');

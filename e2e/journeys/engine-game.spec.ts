@@ -1342,16 +1342,14 @@ test.describe('Live Coaching', () => {
     await expect(said).toContainText('Ba6 puts the bishop where Black’s knight can take it. You lose a bishop');
   });
 
-  test('after three questions in one game the Player is told at once why a move fails', async ({ paired, app }) => {
-    const asked = (n: number) => Array.from({ length: n }, (_, i) => ({ position: `earlier ${i}`, uci: 'a2a3', at: new Date().toISOString(), grade: 'Blunder', reason: 'It loses a pawn.' }));
+  for (const [n, says] of [[2, 'What does Black play now?'], [3, 'Take the move back, or carry on?']] as const) test(`after ${n} questions in one game a move that fails gets: ${says}`, async ({ paired, app }) => {
+    const asked = Array.from({ length: n }, (_, i) => ({ position: `earlier ${i}`, uci: 'a2a3', at: new Date().toISOString(), grade: 'Blunder', reason: 'It loses a pawn.' }));
     const status = paired.getByRole('status', { name: 'Game status' });
-    for (const [n, says] of [[2, 'What does Black play now?'], [3, 'Take the move back, or carry on?']] as const) {
-      await putGameOnDevice(paired, app.url, 'white', ['e2e4', 'd7d5'], ['Best'], asked(n), true);
-      await expect(status).toContainText('Your move');
-      await play(paired, 'f1a6', BOARD);
-      await expect(status).toContainText(says);
-    }
-    await expect(paired.getByLabel('Coach conversation')).toContainText('Ba6 puts the bishop where Black’s knight can take it');
+    await putGameOnDevice(paired, app.url, 'white', ['e2e4', 'd7d5'], ['Best'], asked, true);
+    await expect(status).toContainText('Your move');
+    await play(paired, 'f1a6', BOARD);
+    await expect(status).toContainText(says);
+    if (n === 3) await expect(paired.getByLabel('Coach conversation')).toContainText('Ba6 puts the bishop where Black’s knight can take it');
   });
 
   test('after a Blunder the better move shows only when the Player asks, and taking the move back keeps it hidden', async ({ paired, app }) => {

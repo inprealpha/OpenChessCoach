@@ -17,6 +17,7 @@ import { gameRatings, ownersGame } from './game-record.ts';
 import { getGame } from './games.ts';
 import { openingMoment } from './opening-moment.ts';
 import { DEFAULT_RATING } from './tempting-moves/port.ts';
+import { lostOnTime } from './player-picture.ts';
 import { getProfile } from './profile.ts';
 import { knownPlayerMaiaRating } from './tempting-moves/rating.ts';
 import { THINK_DEEPER_DEADLINE_MS } from './coach/deadline.ts';
@@ -275,7 +276,7 @@ async function writeOverview(deps: ReviewDeps, review: Review, signal?: AbortSig
   const { gameId, moves: graded } = review;
   const game = getGame(db, gameId);
   const winLost = wonButNotWon(game, review);
-  const facts = { ...gameFacts(game, graded, review.moments.map((m) => graded[m.ply - 1]!), getProfile(db).lichessRating), ...(winLost ? { winLost } : {}), ...(game.takenBack ? { takenBack: game.takenBack } : {}) };
+  const facts = { ...gameFacts(game, graded, review.moments.map((m) => graded[m.ply - 1]!), getProfile(db).lichessRating), ...(winLost ? { winLost } : {}), ...(game.takenBack ? { takenBack: game.takenBack } : {}), ...(lostOnTime({ pgn: game.pgn, result: game.result, player_side: game.playerSide }) ? { lostOnTime: true as const } : {}) };
   const reply = await coach.ask(
     {
       job: 'review-overview',

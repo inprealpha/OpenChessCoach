@@ -1,0 +1,137 @@
+Application [0 0 440 956] Safari
+Other [0 0 440 956] SafariWindow?View=Narrow&BarsKeptMinimized=false&UUID=905A661A-63F1-4CD9-9342-7F14031A8FC6&UsingLoweredBar=true&IsSecure=false&IsTabBarAvailable=true
+Other [0 0 440 956] TabDocument?IsLoadedUsingDesktopUserAgent=false&InReaderMode=false&UUID=E6447F27-09E7-4E20-B70A-665A91013593&IsPrivate=false&IsPageLoaded=true&WebViewProcessID=7595
+WebView [0 0 440 956] WebView
+Other [0 62 440 796] Second chances · OpenChessCoach
+Other [0 62 440 10] banner
+Other [426 68 8 18] Connection, application status
+StaticText [434 68 117 17] Desktop connected
+Other [0 62 440 796] main
+Other [0 62 440 44] section header
+Link [28 74 40 20] Main menu
+StaticText [28 74 40 20] Main menu = Menu
+Other [162 65 122 22] Second chances = 1
+StaticText [162 65 122 21] Second chances
+StaticText [174 85 98 16] ikatsca · move 11
+Other [396 62 44 44] More
+StaticText [0 105 1427 18] White: king g1, queen d1, rooks a1 and f1, bishops c1 and c4, knight f3, pawns b2, b4, d4, f2, g2 and h2. Black: king g8, queen d8, rooks a8 and f8, bishop c8, knight c6, pawns a7, b7, c7, e4, f7, g7 and h7. It’s Black’s turn.
+Other [0 106 440 440] Second chance board
+Other [0 106 440 440] White at the bottom
+Other [0 106 440 55] Rank 8
+Switch [0 106 55 55] a8, black rook = 0
+Switch [55 106 55 55] b8, empty = 0
+Switch [110 106 55 55] c8, black bishop = 0
+Switch [165 106 55 55] d8, black queen = 0
+Switch [220 106 55 55] e8, empty = 0
+Switch [275 106 55 55] f8, black rook = 0
+Switch [330 106 55 55] g8, black king = 0
+Switch [385 106 55 55] h8, empty = 0
+Other [0 161 440 55] Rank 7
+Switch [0 161 55 55] a7, black pawn = 0
+Switch [55 161 55 55] b7, black pawn = 0
+Switch [110 161 55 55] c7, black pawn = 0
+Switch [165 161 55 55] d7, empty = 0
+Switch [220 161 55 55] e7, empty = 0
+Switch [275 161 55 55] f7, black pawn = 0
+Switch [330 161 55 55] g7, black pawn = 0
+Switch [385 161 55 55] h7, black pawn = 0
+Other [0 216 440 55] Rank 6
+Switch [0 216 55 55] a6, empty = 0
+Switch [55 216 55 55] b6, empty = 0
+Switch [110 216 55 55] c6, black knight = 0
+Switch [165 216 55 55] d6, empty = 0
+Switch [220 216 55 55] e6, empty = 0
+Switch [275 216 55 55] f6, empty = 0
+Switch [330 216 55 55] g6, empty = 0
+Switch [385 216 55 55] h6, empty = 0
+Other [0 271 440 55] Rank 5
+Switch [0 271 55 55] a5, empty = 0
+Switch [55 271 55 55] b5, empty = 0
+Switch [110 271 55 55] c5, empty = 0
+Switch [165 271 55 55] d5, empty = 0
+Switch [220 271 55 55] e5, empty = 0
+Switch [275 271 55 55] f5, empty = 0
+Switch [330 271 55 55] g5, empty = 0
+Switch [385 271 55 55] h5, empty = 0
+Other [0 326 440 55] Rank 4
+Switch [0 326 55 55] a4, empty = 0
+Switch [55 326 55 55] b4, white pawn = 0
+Switch [110 326 55 55] c4, white bishop = 0
+Switch [165 326 55 55] d4, white pawn = 0
+Switch [220 326 55 55] e4, black pawn = 0
+Switch [275 326 55 55] f4, empty = 0
+Switch [330 326 55 55] g4, empty = 0
+Switch [385 326 55 55] h4, empty = 0
+Other [0 381 440 55] Rank 3
+Switch [0 381 55 55] a3, empty = 0
+Switch [55 381 55 55] b3, empty = 0
+Switch [110 381 55 55] c3, empty = 0
+Switch [165 381 55 55] d3, empty = 0
+Switch [220 381 55 55] e3, empty = 0
+Switch [275 381 55 55] f3, white knight = 0
+Switch [330 381 55 55] g3, empty = 0
+Switch [385 381 55 55] h3, empty = 0
+Other [0 436 440 55] Rank 2
+Switch [0 436 55 55] a2, empty = 0
+Switch [55 436 55 55] b2, white pawn = 0
+Switch [110 436 55 55] c2, empty = 0
+Switch [165 436 55 55] d2, empty = 0
+Switch [220 436 55 55] e2, empty = 0
+Switch [275 436 55 55] f2, white pawn = 0
+Switch [330 436 55 55] g2, white pawn = 0
+Switch [385 436 55 55] h2, white pawn = 0
+Other [0 491 440 55] Rank 1
+Switch [0 491 55 55] a1, white rook = 0
+Switch [55 491 55 55] b1, empty = 0
+Switch [110 491 55 55] c1, white bishop = 0
+Switch [165 491 55 55] d1, white queen = 0
+Switch [220 491 55 55] e1, empty = 0
+Switch [275 491 55 55] f1, white rook = 0
+Switch [330 491 55 55] g1, white king = 0
+Switch [385 491 55 55] h1, empty = 0
+Other [0 106 440 440] Coach annotations
+Other [0 106 440 10] application status
+StaticText [219 545 206 18] White pawn takes bishop on b4.
+Other [0 549 440 342] Second chance, region
+Other [12 549 416 252] application status
+StaticText [12 555 135 31] axb4 works.
+StaticText [178 561 24 18] Best
+StaticText [12 588 226 20] axb4 takes Black’s bishop on b4.
+StaticText [12 621 50 24] Bxf7+
+StaticText [82 627 49 18] Mistake
+StaticText [141 625 181 19] You played this in the game.
+StaticText [12 648 349 40] Bxf7+ puts the bishop where Black’s rook can take it. You went from level to worse.
+StaticText [12 697 229 20] What was your idea with Bxf7+?
+StaticText [12 727 396 20] This one will be back another day, to see if you still find it.
+Link [12 769 143 19] Open the whole game
+StaticText [12 769 143 19] Open the whole game
+Other [77 801 351 45] The game’s move and the best answer
+Button [83 801 79 45] Move 11. Bxf7+
+Button [161 801 49 45] Move 11… Rxf7
+Button [209 801 70 45] Move 12. Ng5
+Button [278 801 45 45] Move 12… Bd6
+Button [322 801 74 45] Move 13. Nxf7
+Button [395 801 49 45] Move 13… Kxf7
+Other [77 846 351 45] The best line
+Button [83 846 74 45] Move 11. axb4
+Button [156 846 48 45] Move 11… exf3
+Button [203 846 75 45] Move 12. Qxf3
+Button [278 846 55 45] Move 12… Qxd4
+Button [332 846 69 45] Move 13. Qc3
+Button [8 806 119 44] Say why
+Button [134 806 53 44] Previous move
+Button [194 806 53 44] Next move
+Button [254 806 179 44] Next position
+Other [407 62 30 832] Vertical scroll bar, 1 page = 0%
+Other [62 923 316 30] Horizontal scroll bar, 1 page = 0%
+Other [407 62 30 832] Vertical scroll bar, 1 page = 0%
+Other [62 923 316 30] Horizontal scroll bar, 1 page = 0%
+Other [62 923 316 30] Horizontal scroll bar, 1 page = 0%
+Other [62 923 316 30] Horizontal scroll bar, 1 page = 0%
+Other [0 0 440 956] CapsuleViewController
+Button [34 874 48 48] Back
+Other [90 874 260 48] CapsuleNavigationBar?isSelected=true&isDistractionControlOverlayUp=false
+Button [94 878 40 40] Page Menu
+TextField [169 888 102 21] Address = ‎192.168.64.4
+Button [319 887 19 22] refresh
+Button [358 874 48 48] More

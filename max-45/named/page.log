@@ -1,0 +1,124 @@
+1798652283942 gap 121ms
+1798652284075 gap 133ms
+1798652284356 gap 122ms
+1798652298210 hold-over 
+1798652298211 gap 443ms
+1798652298211 frame {"at":"#/second-chances","h1":"Second chances","top":66,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":36}
+1798652297743 popstate #/second-chances ua=false
+1798652297745 hashchange #/second-chances
+1798652297755 hold 
+1798652297768 frame {"at":"#/second-chances","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":397}
+1798652298558 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"0,44 440","pieces":27,"ghost":0,"vv":"440x796+0","conn":"conn online","text":600}
+1798652301567 gap 146ms
+1798652302484 >>> FILM found
+1798652308342 >>> rolling
+1798652308613 gap 170ms
+1798652309747 gap 189ms
+1798652310893 pointerdown BUTTON|a3, white pawn @28,347
+1798652310900 pointerup BUTTON|a3, white pawn @28,347
+1798652310913 gap 631ms
+1798652310918 click BUTTON|a3, white pawn @28,347
+1798652310930 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"0,44 440","pieces":27,"ghost":0,"vv":"440x796+0","conn":"conn online","text":649}
+1798652311195 gap 124ms
+1798652312833 gap 141ms
+1798652313288 pointerdown BUTTON|b4, black bishop @83,292
+1798652313366 pointerup BUTTON|b4, black bishop @83,292
+1798652313374 click BUTTON|b4, black bishop @83,292
+1798652313435 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"0,44 440","pieces":26,"ghost":0,"vv":"440x796+0","conn":"conn online","text":616}
+1798652313982 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"0,44 440","pieces":26,"ghost":0,"vv":"440x796+0","conn":"conn online","text":792}
+1798652325243 >>> END found
+1798652331195 gap 12280ms
+1798652347035 gap 15840ms
+1798652353653 gap 6617ms
+1798652356636 gap 2851ms
+1798652357590 >>> FILM open
+1798652368291 >>> rolling
+1798652368295 >>> tap /^(Ask|Say) why$/
+1798652422750 gap 11101ms
+1798652425298 gap 124ms
+1798652425654 gap 206ms
+1798652427095 gap 191ms
+1798652427832 pointerdown BUTTON|Say why @68,766
+1798652427846 pointerup BUTTON|Say why @68,766
+1798652427853 gap 203ms
+1798652427885 click BUTTON|Say why @68,766
+1798652428311 gap 459ms
+1798652428311 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"0,44 440","pieces":26,"ghost":0,"vv":"440x796+0","conn":"conn online","text":448}
+1798652429732 gap 1421ms
+1798652429907 gap 175ms
+1798652429907 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"120,44 200","pieces":26,"ghost":0,"vv":"440x476+0","conn":"conn online","text":448}
+1798652435645 >>> END open
+1798652447446 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"120,44 200","pieces":26,"ghost":0,"vv":"440x476+0","conn":"conn offline","text":550}
+1798652451133 gap 3687ms
+1798652451140 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"0,44 440","pieces":26,"ghost":0,"vv":"440x476+0","conn":"conn offline","text":550}
+1798652453720 gap 2120ms
+1798652453752 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"0,44 440","pieces":26,"ghost":0,"vv":"440x796+0","conn":"conn offline","text":550}
+1798652456493 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"0,44 440","pieces":26,"ghost":0,"vv":"440x796+0","conn":"conn online","text":448}
+1798652461595 >>> FILM named
+1798652464654 >>> rolling
+1798652465685 >>> box
+1798652469722 >>> type
+1798652470862 pointerdown INPUT| @190,764
+1798652470866 gap 2934ms
+1798652470874 pointerup INPUT| @190,764
+1798652470924 click INPUT| @190,764
+1798652473175 gap 2309ms
+1798652473175 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"120,44 200","pieces":26,"ghost":0,"vv":"440x476+0","conn":"conn online","text":448}
+1798652475741 gap 2566ms
+1798652475922 gap 181ms
+1798652476052 gap 130ms
+1798652476053 frame {"at":"#/second-chances","h1":"Second chances","top":-317,"y":320,"board":"120,-276 200","pieces":26,"ghost":0,"vv":"440x476+320","conn":"conn online","text":448}
+1798652476064 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"120,44 200","pieces":26,"ghost":0,"vv":"440x476+0","conn":"conn online","text":448}
+1798652476642 gap 327ms
+1798652477363 click BUTTON|Ask the Coach why @401,444
+1798652477521 gap 179ms
+1798652477522 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"0,44 440","pieces":28,"ghost":0,"vv":"440x476+0","conn":"conn online","text":490}
+1798652477681 gap 160ms
+1798652478131 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"0,44 440","pieces":28,"ghost":0,"vv":"440x796+0","conn":"conn online","text":490}
+1798652480181 gap 850ms
+1798652480181 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"0,44 440","pieces":28,"ghost":0,"vv":"440x796+0","conn":"conn online","text":581}
+1798652480224 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"0,44 440","pieces":28,"ghost":0,"vv":"440x796+0","conn":"conn online","text":685}
+1798652480906 >>> END named
+1798652487628 gap 163ms
+1798652488475 >>> FILM later
+1798652489103 >>> rolling
+1798652489431 gap 149ms
+1798652489957 >>> box
+1798652491531 pointerdown INPUT| @190,764
+1798652491651 pointerup INPUT| @190,764
+1798652491730 click INPUT| @190,764
+1798652491811 gap 206ms
+1798652492533 gap 722ms
+1798652492630 frame {"at":"#/second-chances","h1":"Second chances","top":-317,"y":320,"board":"120,-276 200","pieces":28,"ghost":0,"vv":"440x476+320","conn":"conn online","text":685}
+1798652492670 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"120,44 200","pieces":28,"ghost":0,"vv":"440x476+0","conn":"conn online","text":685}
+1798652493403 >>> type
+1798652493813 click BUTTON|Ask the Coach why @401,444
+1798652493883 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"0,44 440","pieces":25,"ghost":0,"vv":"440x476+0","conn":"conn online","text":470}
+1798652494370 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"0,44 440","pieces":25,"ghost":0,"vv":"440x796+0","conn":"conn online","text":470}
+1798652494448 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"0,44 440","pieces":25,"ghost":0,"vv":"440x796+0","conn":"conn online","text":522}
+1798652494898 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"0,44 440","pieces":25,"ghost":0,"vv":"440x796+0","conn":"conn online","text":500}
+1798652495199 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"0,44 440","pieces":25,"ghost":0,"vv":"440x796+0","conn":"conn online","text":637}
+1798652501043 >>> END later
+1798652503049 >>> FILM close
+1798652503512 >>> rolling
+1798652503538 >>> tap Close question
+1798652503938 gap 269ms
+1798652505048 pointerdown path|Close question @418,511
+1798652505106 pointerup path|Close question @418,511
+1798652505123 click path|Close question @418,511
+1798652505180 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"0,44 440","pieces":25,"ghost":0,"vv":"440x796+0","conn":"conn online","text":756}
+1798652507341 >>> tap /^Previous move$/
+1798652508355 gap 139ms
+1798652508786 pointerdown path|Previous move @161,766
+1798652508851 pointerup path|Previous move @161,766
+1798652508854 click path|Previous move @161,766
+1798652508899 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"0,44 440","pieces":25,"ghost":0,"vv":"440x796+0","conn":"conn online","text":767}
+1798652510256 >>> tap /^Next move$/
+1798652510526 gap 156ms
+1798652511652 gap 171ms
+1798652512055 pointerdown path|Next move @221,766
+1798652512119 pointerup path|Next move @221,766
+1798652512123 click path|Next move @221,766
+1798652512144 frame {"at":"#/second-chances","h1":"Second chances","top":3,"y":0,"board":"0,44 440","pieces":25,"ghost":0,"vv":"440x796+0","conn":"conn online","text":745}
+1798652515053 >>> END close
+1798652516726 gap 143ms

@@ -1,0 +1,104 @@
+1798652541274 >>> FILM summary
+1798652543944 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":397}
+1798652545966 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":409}
+1798652546690 gap 125ms
+1798652547124 >>> rolling
+1798652549761 popstate #/review/1?view=score&start=1&ply=0 ua=false
+1798652549762 hashchange #/review/1?view=score&start=1&ply=0
+1798652549768 hold 
+1798652549820 frame {"at":"#/review/1?view=score&start=1&ply=0","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":409}
+1798652550243 hold-over 
+1798652550248 gap 427ms
+1798652550248 frame {"at":"#/review/1?view=score&start=1&ply=0","h1":"Italian Game","top":4,"y":0,"board":"4,44 433","pieces":18,"ghost":0,"vv":"440x796+0","conn":"conn online","text":350}
+1798652554131 frame {"at":"#/review/1?view=score&start=1&ply=0","h1":"Italian Game","top":4,"y":0,"board":"4,44 433","pieces":18,"ghost":0,"vv":"440x796+0","conn":"conn online","text":351}
+1798652557039 frame {"at":"#/review/1?view=score&start=1&ply=0","h1":"Game summary","top":11,"y":0,"board":"4,44 433","pieces":32,"ghost":0,"vv":"440x796+0","conn":"conn online","text":902}
+1798652557152 gap 130ms
+1798652557907 frame {"at":"#/review/1?view=score&start=1&ply=0","h1":"Game summary","top":11,"y":0,"board":"4,44 433","pieces":32,"ghost":0,"vv":"440x796+0","conn":"conn online","text":957}
+1798652560762 >>> END summary
+1798652563690 gap 218ms
+1798652564594 >>> FILM x
+1798652565964 >>> rolling
+1798652566011 >>> tap Close
+1798652566668 gap 310ms
+1798652568475 gap 275ms
+1798652569108 pointerdown BUTTON|Close @412,22
+1798652569150 pointerup BUTTON|Close @412,22
+1798652569166 click BUTTON|Close @412,22
+1798652569251 gap 141ms
+1798652569252 frame {"at":"#/review/1?view=score&start=1&ply=0","h1":"Italian Game","top":5,"y":0,"board":"0,76 439","pieces":32,"ghost":0,"vv":"440x796+0","conn":"conn online","text":925}
+1798652578213 >>> END x
+1798652579888 popstate #/ ua=false
+1798652579888 hashchange #/
+1798652579889 hold 
+1798652579903 frame {"at":"#/","h1":"Italian Game","top":5,"y":0,"board":"0,76 439","pieces":32,"ghost":0,"vv":"440x796+0","conn":"conn online","text":925}
+1798652580311 hold-over 
+1798652580311 gap 408ms
+1798652580312 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":242}
+1798652580473 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":414}
+1798652583238 >>> FILM try
+1798652583885 >>> rolling
+1798652584778 popstate #/review/1?ply=23 ua=false
+1798652584781 hashchange #/review/1?ply=23
+1798652584787 hold 
+1798652584816 frame {"at":"#/review/1?ply=23","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":414}
+1798652585150 hold-over 
+1798652585155 gap 340ms
+1798652585155 frame {"at":"#/review/1?ply=23","h1":"Italian Game","top":5,"y":0,"board":"0,76 439","pieces":25,"ghost":0,"vv":"440x796+0","conn":"conn online","text":1379}
+1798652585298 gap 142ms
+1798652589949 >>> Be3
+1798652590426 gap 327ms
+1798652592036 gap 222ms
+1798652592503 pointerdown BUTTON|c1, white bishop @138,488
+1798652592585 pointerup BUTTON|c1, white bishop @138,488
+1798652592588 click BUTTON|c1, white bishop @138,488
+1798652592595 frame {"at":"#/review/1?ply=23","h1":"Italian Game","top":5,"y":0,"board":"0,76 439","pieces":25,"ghost":0,"vv":"440x796+0","conn":"conn online","text":1442}
+1798652593048 gap 165ms
+1798652594317 gap 163ms
+1798652594905 pointerdown BUTTON|e3, empty @248,378
+1798652594968 pointerup BUTTON|e3, empty @248,378
+1798652594971 click BUTTON|e3, empty @248,378
+1798652594981 popstate #/review/1?ply=23&line=myafbcil-1 ua=false
+1798652595046 hashchange #/review/1?ply=23&line=myafbcil-1
+1798652595048 frame {"at":"#/review/1?ply=23&line=myafbcil-1","h1":"Your line","top":5,"y":0,"board":"0,76 439","pieces":25,"ghost":0,"vv":"440x796+0","conn":"conn online","text":689}
+1798652595288 gap 241ms
+1798652595697 gap 146ms
+1798652595698 frame {"at":"#/review/1?ply=23&line=myafbcil-1","h1":"Your line","top":5,"y":0,"board":"0,76 439","pieces":24,"ghost":0,"vv":"440x796+0","conn":"conn online","text":785}
+1798652601233 >>> END try
+1798652603279 gap 144ms
+1798652604062 >>> FILM take-back
+1798652604540 >>> rolling
+1798652604542 >>> tap Take back
+1798652604837 gap 185ms
+1798652605920 gap 199ms
+1798652606413 pointerdown BUTTON|Take back @186,764
+1798652606472 pointerup BUTTON|Take back @186,764
+1798652606485 click BUTTON|Take back @186,764
+1798652606548 frame {"at":"#/review/1?ply=23&line=myafbcil-1","h1":"Try a move","top":5,"y":0,"board":"0,76 439","pieces":25,"ghost":0,"vv":"440x796+0","conn":"conn online","text":510}
+1798652606670 gap 122ms
+1798652610655 >>> END take-back
+1798652610674 >>> FILM threat
+1798652611413 >>> rolling
+1798652612018 popstate #/board ua=false
+1798652612018 hashchange #/board
+1798652612019 hold 
+1798652612029 frame {"at":"#/board","h1":"Try a move","top":5,"y":0,"board":"0,76 439","pieces":25,"ghost":0,"vv":"440x796+0","conn":"conn online","text":510}
+1798652612136 hold-over 
+1798652612203 gap 174ms
+1798652612203 frame {"at":"#/board","h1":"Board","top":3,"y":0,"board":"0,57 440","pieces":32,"ghost":0,"vv":"440x796+0","conn":"conn online","text":510}
+1798652612430 frame {"at":"#/board","h1":"Board","top":3,"y":0,"board":"0,57 440","pieces":32,"ghost":0,"vv":"440x796+0","conn":"conn online","text":517}
+1798652615078 >>> tap Show threat
+1798652615336 gap 135ms
+1798652616578 gap 209ms
+1798652617222 pointerdown BUTTON|Show threat @369,22
+1798652617286 pointerup BUTTON|Show threat @369,22
+1798652617293 click BUTTON|Show threat @369,22
+1798652617532 frame {"at":"#/board","h1":"Board","top":3,"y":0,"board":"0,57 440","pieces":32,"ghost":0,"vv":"440x796+0","conn":"conn online","text":581}
+1798652620474 >>> tap Show threat
+1798652620758 gap 158ms
+1798652621836 gap 137ms
+1798652622360 pointerdown SPAN|Show threat @359,22
+1798652622427 pointerup SPAN|Show threat @359,22
+1798652622434 click SPAN|Show threat @359,22
+1798652622459 frame {"at":"#/board","h1":"Board","top":3,"y":0,"board":"0,57 440","pieces":32,"ghost":0,"vv":"440x796+0","conn":"conn online","text":517}
+1798652627635 >>> END threat
+1798652630025 gap 177ms

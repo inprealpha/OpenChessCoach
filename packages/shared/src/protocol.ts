@@ -14,14 +14,14 @@ import type { PlayerPicture } from './player-picture.ts';
 import type { RatingStory } from './rating.ts';
 import type { PlayTopic } from './traits.ts';
 import type { WorkIn, WorkSoFar } from './work.ts';
-import type { Ending, Tally, Try } from './second-chance.ts';
+import type { Tally, Try } from './second-chance.ts';
 import type { GoesAnyway } from './material-down.ts';
 import type { LinePoint, MovePoints, SoundPoint } from './second-chance-why.ts';
 import type { Threat } from './threat.ts';
 import type { Screen, UsageSharing } from './usage.ts';
 
 /** Raised whenever a message changes shape, so a client running older code is told to reload. */
-export const PROTOCOL_VERSION = 17;
+export const PROTOCOL_VERSION = 18;
 
 // ---------- Domain types ----------
 
@@ -299,8 +299,8 @@ export interface SecondChanceAnswer {
     bestFurther: SoundPoint;
     /** It won't come back (see `schedule`). */
     done: boolean;
-    /** The Player had it on an earlier day: how many days ago last, how that ended, and how today did. */
-    earlier?: { days: number; then: Ending; now: Ending };
+    /** The Player tried it on an earlier day: how many days ago last, and whether they found a move that works then. */
+    earlier?: { days: number; found: boolean };
   } | null;
 }
 

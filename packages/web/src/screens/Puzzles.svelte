@@ -326,7 +326,9 @@
     const look = looks;
     coachs = { waiting: true };
     const words = await whyFirst.inTime();
-    if (look === looks) coachs = { waiting: false, ...(words ? { words } : {}) };
+    if (look !== looks) return;
+    coachs = { waiting: false, ...(words ? { words } : {}) };
+    void showWords(() => verdict);
   }
 
   async function finish(found: boolean): Promise<void> {
@@ -339,6 +341,7 @@
     if (mate && !failsHere) reason = `If ${SIDE_NAMES[otherSide(solver)]} takes back, ${mate.replace('#', '')} is checkmate.`;
     if (!reason) void sayWhyFirst();
     feedback = found ? (mistakes ? `Solved after ${mistakes} wrong ${mistakes === 1 ? 'try' : 'tries'}.` : helped ? 'Solved with a Hint.' : 'Solved without a wrong move.') : 'The solution is on the board.';
+    void showWords(() => verdict);
     const attempt = { puzzleId: puzzle.id, opening: puzzle.lessonId, solved: found && mistakes === 0 && !helped, mistakes };
     ({ done, missed } = await savePuzzleProgress(attempt));
   }
@@ -618,6 +621,9 @@
        a second line, which still fits the choice's 44 px row. */
     #puzzle-progress { flex: 1 1 0; min-width: 0; overflow: hidden; text-align: right; line-height: 1.4; }
     #puzzle-progress .phrase { white-space: nowrap; }
+    /* With text set large the page scrolls anyway: the count goes under the choice, whole. */
+    :global(html.page-scrolls) .picker { flex-wrap: wrap; padding-bottom: 0.35rem; }
+    :global(html.page-scrolls) #puzzle-progress { flex-basis: 100%; text-align: left; }
   }
   .picker summary { line-height: var(--tap); font-weight: var(--weight-strong); }
   .picker h2 { margin: 1.1rem 0 0; padding-bottom: 8px; border-bottom: 1px solid var(--text); font-size: var(--type-16); font-weight: var(--weight-bold); }

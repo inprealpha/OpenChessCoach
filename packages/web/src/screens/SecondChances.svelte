@@ -39,6 +39,7 @@
   import { winsPawn } from '@chess-coach/shared/second-chance-why';
   import { gradeMark } from '../lib/grades.ts';
   import { landIfLost } from '../lib/screen-focus.ts';
+  import { showWords } from '../lib/large-text.ts';
   import { SAFE_MOVES } from '../lib/puzzle-sets.ts';
   import { inOne } from '../lib/in-one.ts';
   import { router } from '../lib/router.svelte.ts';
@@ -260,6 +261,13 @@
   const contentShown = router.loadsLater();
   $effect(() => {
     if (status !== 'loading') contentShown();
+  });
+
+  let said = $state<HTMLElement>();
+  // To answer they need the board as well: then the question alone. The words at the end are longer than the window: their first reason.
+  $effect(() => {
+    if (status === 'wrong') void showWords(() => said);
+    else if (status === 'answering' || status === 'over') void showWords(() => said?.querySelector<HTMLElement>(status === 'over' ? '.lead + p' : '.lead') ?? undefined);
   });
 
   $effect(() => {
@@ -672,7 +680,7 @@
           <section aria-label="Second chance">
             {#if !wordsFirst}{@render rows()}{/if}
             <!-- One region for the whole exchange: a screen reader misses words that arrive in a region of their own. -->
-            <div class="words" role="status" aria-atomic="false">
+            <div class="words" role="status" aria-atomic="false" bind:this={said}>
               {#if three}
                 <ThreeMoves {three} works={chance.works} {marked} {again} asks={asksAgain} over={status === 'over'} shown={variation.active ? [] : line.moves.slice(root, line.cursor).map((m) => m.uci)} onmark={mark} onpick={showAnswered}>{@render toLesson()}</ThreeMoves>
                 {#if status === 'over'}

@@ -11,6 +11,7 @@
   import { onPhoneOrTablet } from './lib/this-device.ts';
   import { profile } from './lib/profile.svelte.ts';
   import { router } from './lib/router.svelte.ts';
+  import { screenOf } from './lib/route.ts';
   import { focusScreen, keepPlace } from './lib/screen-focus.ts';
   import SecondChances from './screens/SecondChances.svelte';
   import Pair from './screens/Pair.svelte';
@@ -240,11 +241,11 @@
   {:else if route.name === 'games'}
     {#key route.params[0]}<Games startImport={route.params[0] === 'import' || route.params[0] === 'paste'} paste={route.params[0] === 'paste'} />{/key}
   {:else if route.name === 'second-chances'}
-    {#key route.query.game}<SecondChances gameId={Number(route.query.game) || undefined} first={route.query.position} />{/key}
+    {#key screenOf(route)}<SecondChances gameId={Number(route.query.game) || undefined} first={route.query.position} />{/key}
   {:else if route.name === 'review'}
     <!-- The Review above stays mounted during a trip to a utility. -->
   {:else if route.name === 'engine-game'}
-    {#key `${route.query.side} ${route.query.fen} ${route.query.moves} ${route.query.opening} ${route.query.somebody}`}<EngineGame from={playOnFrom(route.query)} asked={openingAsked(route.query)} />{/key}
+    {#key screenOf(route)}<EngineGame from={playOnFrom(route.query)} asked={openingAsked(route.query)} />{/key}
   {:else}
     <Menu />
   {/if}

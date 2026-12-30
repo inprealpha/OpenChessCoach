@@ -7,21 +7,21 @@
   import { gameAt } from '../lib/game-words.ts';
   import { keptWork, workInGame } from '../lib/work.svelte.ts';
 
-  let { link, part }: { link: Snippet<[ply: number, name: string, text: string]>; part: Snippet<[name: string]> } = $props();
+  let { link, part }: { link: Snippet<[ply: number, name: string, text: string, stop?: string]>; part: Snippet<[name: string]> } = $props();
 
   const work = $derived(workInGame.now);
   keptWork.follow();
   const moves = $derived(work?.moves ?? []);
 </script>
 
-{#snippet named()}{#each moves as m, i (m.ply)}{i ? ' and ' : ''}{@render link(m.ply, m.move, m.move)}{/each}{/snippet}
+{#snippet named(stop = '')}{#each moves as m, i (m.ply)}{i ? ' and ' : ''}{@render link(m.ply, m.move, m.move, i === moves.length - 1 ? stop : '')}{/each}{/snippet}
 
 <!-- It may come in while the summary is read. -->
 <section aria-live="polite">
   {#if work}
     {#if work.went}
       {@render part('You are working on this')}
-      <p><strong>{WORK[work.topic]}</strong> In this game you {work.went}{#if moves.length}&#58; {@render named()}{/if}.</p>
+      <p><strong>{WORK[work.topic]}</strong> In this game you {work.went}{#if moves.length}&#58; {@render named('.')}{:else}.{/if}</p>
     {:else}
       {@render part('Not only in this game')}
       <p>
@@ -40,5 +40,5 @@
   p { margin: 6px 0 14px; line-height: 1.45; text-wrap: pretty; }
   .ask { margin-bottom: 0; }
   /* A finger gets a little more than the line. */
-  a { padding: 6px 0; color: var(--accent); text-underline-offset: .15em; }
+  a { padding: 6px 0; white-space: nowrap; color: var(--accent); text-underline-offset: .15em; }
 </style>

@@ -56,7 +56,7 @@
   [aria-current] { font-weight: var(--weight-strong); }
   p { display: flex; flex-wrap: wrap; align-items: center; margin: 0; font-size: var(--type-14); color: var(--muted); }
   [role=status]:not(:empty) { margin-right: 10px; }
-  .button { gap: 9px; min-height: var(--tap); margin-bottom: 4px; }
+  .button { gap: 9px; min-height: var(--tap); margin-bottom: 14px; }
   button { min-height: var(--tap); margin: 4px 0 8px; }
   .link { padding: 0; border: 0; border-radius: 0; background: none; font-size: var(--type-14); font-weight: var(--weight-strong); color: var(--accent); }
   .link:hover { text-decoration: underline; }

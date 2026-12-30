@@ -192,7 +192,9 @@ export function gameInfo(game: GameDetail, openings: boolean) {
   const day = game.date ? dayInWords(game.date) : '';
   const rating = (s?: string) => /^\d{1,5}$/.test(s ?? '') ? s : undefined;
   return {
-    title: openings && opening && opening !== '?' ? opening.split(':')[0] : `Against ${game.opponent}`,
+    title: openings && opening && opening !== '?' ? opening.split(':')[0] : `Against ${game.source === 'engine' ? 'the Engine' : game.opponent}`,
+    /** The title is no opening: beside the players' names it says nothing new. */
+    onlyNames: !(openings && opening && opening !== '?'),
     opening, clock, date: day, result, event: h.Event === '?' ? '' : h.Event,
     code: openings && /^[A-E][0-9]{2}$/.test(h.ECO ?? '') ? h.ECO : '',
     white: rating(h.WhiteElo), black: rating(h.BlackElo),

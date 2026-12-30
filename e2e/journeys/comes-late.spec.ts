@@ -245,6 +245,8 @@ test.describe('on a phone', { tag: '@browsers' }, () => {
     expect(seen.filter((at) => at?.[0])).toHaveLength(1);
     expect(seen.at(-1)![1]).toBeGreaterThan(0);
     // Tests can’t reach chess.com, which it says in two lines.
+    // On a small phone the names begin behind the button: the Player scrolls to them first.
+    await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
     const before = (await boxOf(sam)).y;
     await sam.click();
     const says = page.locator('.said');

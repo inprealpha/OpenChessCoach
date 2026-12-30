@@ -639,6 +639,8 @@
     .import, .latest { margin: 0; border: 0; }
     .buttons > * { font-size: var(--type-15); }
   }
+  /* “Continue the Lesson” in one line on an iPhone SE. */
+  @media (max-width: 389px) { .next .button { padding-inline: 4px; } .next .button :global(svg) { display: none; } }
   @media (max-width: 355px) {
     .does { padding: 4px 0; font-size: var(--type-14); line-height: 1.25; }
     .agreed .more { width: auto; }

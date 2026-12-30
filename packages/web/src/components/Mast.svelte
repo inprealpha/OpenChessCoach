@@ -88,6 +88,8 @@
       display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr); gap: 0 8px;
       height: var(--app-head); margin: 0 -0.75rem; padding: 0 0 0 6px; box-shadow: inset 0 calc(-1 * var(--hair)) var(--line);
     }
+    /* In large text the clock leaves the name no room beside the way back's word. */
+    :global(html.page-scrolls) .frame-head:has(:global(.clock)) .back { min-width: var(--tap); font-size: 0; }
     :global(html.page-scrolls) .frame-head { height: auto; min-height: var(--app-head); }
     .frame-head > :global(:first-child) { justify-self: start; }
     /* The padding keeps the tail of a "g" clear of the clipping; the margin takes its room back. */

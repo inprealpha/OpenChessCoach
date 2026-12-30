@@ -1223,7 +1223,8 @@
     <Mast bind:this={mast} title={narrow.on ? `You play ${SIDE_NAMES[game.playerSide]}` : 'Engine Game'} name="Engine Game" back={{ href: '#/', text: 'Menu', label: 'Main menu' }}
       menu={{ label: 'Game options', text: 'Game' }} items={finished ? signsItem : gameItems} onflip={() => (flipped = !flipped)}>
       {#snippet line()}
-        {#if narrow.on}<p class="head-line">{plays}</p>
+        <!-- Beside the clock a small phone cut off the number. -->
+        {#if narrow.on}<p class="head-line">{game?.clock && !finished ? plays.replace('Engine strength', 'Strength') : plays}</p>
         {:else}<p class="head-line">You play {SIDE_NAMES[game!.playerSide]} · <span>{plays}</span></p>{/if}
       {/snippet}
       {#snippet tools()}
@@ -1290,7 +1291,6 @@
           {/each}
         </div>
         <p class="opponent muted" role="status">{#if whyThisOne}<strong>{whyThisOne}</strong>{/if}{whyThisOne ? ' ' : ''}{opponentNote}{ownRating === null || whyThisOne || !isRatedOpponent(strength) ? '' : ` ${besideYou(ownRating, strength)}`}</p>
-        {#if !from && !askWho}{@render who()}{/if}
       </fieldset>
       {#if !from}
         <div class="own-opening">
@@ -1303,6 +1303,8 @@
           </label>
           {#if control}<p class="muted">It stops when the game stops at a mistake, and when you leave. Your opponent answers almost at once, so it has none.</p>{/if}
         </div>
+        <!-- Under the clock: on a small phone what stands last begins behind the button, and more people lose on time than know whose moves they want. -->
+        {#if !askWho}<div>{@render who()}</div>{/if}
       {/if}
       {#if canPractiseForks}
         <label class="practise">
@@ -1389,7 +1391,7 @@
               {:else}
                 <p class="turn">
                   <!-- The Engine often answers at once: it is said to think only once it does. -->
-                  <strong>{#if !thinking && turnOf(line.fen) === game.playerSide}Your move{:else if ending(outcomeOfLine(line.startFen, line.moves)) || engineStatus.error}{ending(outcomeOfLine(line.startFen, line.moves)) || 'Engine unavailable'}{:else}<span class="soon" aria-hidden="true">Your move</span><span class="late">{engineStatus.ready ? 'The Engine is thinking…' : 'Loading the Engine…'}</span>{/if}</strong>
+                  <strong>{#if !thinking && turnOf(line.fen) === game.playerSide}Your move{:else if ending(outcomeOfLine(line.startFen, line.moves)) || engineStatus.error}{ending(outcomeOfLine(line.startFen, line.moves)) || 'Engine unavailable'}{:else}<span class="soon" aria-hidden="true">Your move</span><span class="late">{#if engineStatus.ready}<span class="who">The Engine is</span> <span class="thinks">thinking…</span>{:else}Loading the Engine…{/if}</span>{/if}</strong>
                 </p>
               {/if}
               {#if notice}<p>{notice}</p>{/if}
@@ -1534,6 +1536,10 @@
   .own-opening label { display: flex; align-items: center; gap: 12px; font-weight: var(--weight-strong); }
   .own-opening select { flex: 1; min-width: 0; min-height: var(--tap); }
   .own-opening p { padding-top: 8px; }
+  /* Large text (lib/large-text.ts): under its name the choice shows whole, and doesn't push the page sideways. */
+  .own-opening { min-width: 0; }
+  :global(html.page-scrolls) .own-opening label { flex-direction: column; align-items: stretch; }
+  :global(html.page-scrolls) .own-opening select { width: 100%; }
   .practise { align-self: start; }
   .practise input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--text); }
   .setup .practise .words { margin: 0; width: auto; height: auto; flex: 1; filter: none; padding-block: 10px; }
@@ -1551,7 +1557,7 @@
   /* The way on stays under the thumb, as in the bar beside a board, whatever is above it. */
   @media (max-width: 820px), (max-height: 500px) {
     .engine-game.preparing { padding-bottom: 0; }
-    .setup button { position: sticky; bottom: 8px; margin-bottom: 8px; z-index: 2; box-shadow: 0 0 0 8px var(--bg); }
+    .setup button { position: sticky; bottom: 8px; margin-bottom: 8px; z-index: 2; box-shadow: 0 0 0 8px var(--bg), 0 12px 0 8px var(--bg); }
     /* Over the keyboard it would cover what is typed. */
     :global(html.typing) .setup button { position: static; }
   }
@@ -1591,6 +1597,9 @@
   .turn { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.25rem; }
   .turn strong:has(.soon) { display: inline-grid; }
   .turn strong > span { grid-area: 1 / 1; }
+  /* In large text the whole sentence takes three lines beside the switch, and the moves under it jumped at every move. */
+  :global(html.page-scrolls) .playing .who { position: absolute; font-size: 0; }
+  :global(html.page-scrolls) .playing .thinks { display: inline-block; text-transform: capitalize; }
   .turn strong { font-size: var(--type-20); letter-spacing: var(--space-tighter); line-height: 1.2; }
   /* Leave room for two graded moves side by side on a small laptop. */
   .engine-game :global(.moves button) { flex-wrap: wrap; }

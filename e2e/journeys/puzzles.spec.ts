@@ -112,7 +112,7 @@ for (const [width, height] of [[390, 664], [320, 568]] as const) {
   });
 }
 
-for (const { width, height } of [{ width: 390, height: 664 }, { width: 1280, height: 800 }]) {
+for (const { width, height } of [{ width: 375, height: 553 }, { width: 390, height: 664 }, { width: 1280, height: 800 }]) {
   test(`at ${width}x${height}, the fifth Puzzle says once that it is enough, beside the verdict and before the reason, and Next goes on`, async ({ paired, app }) => {
     await paired.setViewportSize({ width, height });
     await paired.goto(`${app.url}/#/puzzles/knight-forks`);

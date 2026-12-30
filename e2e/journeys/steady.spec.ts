@@ -3,7 +3,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { CoachClient } from '../../packages/backend/src/client.ts';
 import { isSoundGrade } from '../../packages/shared/src/grader.ts';
-import { boxOf, connection, expect, fenOf, play, settled, square, test, type AppFixture } from '../fixtures/app.ts';
+import { boxOf, connection, expect, fenOf, finishedReview, play, settled, square, test, type AppFixture } from '../fixtures/app.ts';
 import { everyFrame } from '../fixtures/frames.ts';
 import { answerTo, tryMove } from '../fixtures/second-chances.ts';
 
@@ -49,6 +49,29 @@ test.describe('on a phone', { tag: '@browsers' }, () => {
         staysHoveredAfterATap: [...document.styleSheets].flatMap((sheet) => hovers(sheet.cssRules)),
       };
     })).toEqual({ turnsGreyWhenTapped: [], zoomsOnTwoQuickTaps: false, staysHoveredAfterATap: [] });
+  });
+
+  // The real Safari of iOS 26 left them out: the words of a Game summary were gone for a tenth of a second on the way to the menu.
+  test('nothing scrolls and fades in the picture of the last screen while the next one comes', async ({ paired, app }) => {
+    await finishedReview(app);
+    for (const [at, there] of [['review/1?view=score&start=1&ply=0', '.detail'], ['second-chances', '.line']] as const) {
+      await paired.goto(`${app.url}/#/${at}`);
+      await expect(paired.locator(there).first()).toBeVisible();
+      await settled(paired);
+      const { usually, held } = await paired.evaluate(() => {
+        const both = () => [...document.querySelectorAll('main *')].filter((el) => {
+          const { maskImage, overflowX, overflowY } = getComputedStyle(el);
+          return maskImage !== 'none' && [overflowX, overflowY].includes('auto');
+        }).map((el) => el.className);
+        const usually = both();
+        document.body.ariaBusy = 'true';
+        const held = both();
+        document.body.ariaBusy = null;
+        return { usually, held };
+      });
+      expect(usually.length, at).toBeGreaterThan(0);
+      expect(held, at).toEqual([]);
+    }
   });
 
   test('the Winning Chances bar keeps its numbers while the Engine thinks', async ({ paired, app }) => {

@@ -80,6 +80,16 @@ describe('the new positions of a day', () => {
     expect(names(chooseToday(tried, now + day).fresh)[0]).toBe('6/30');
   });
 
+  it('start, for somebody who never tried one, where the opponent takes something: the app can say why', () => {
+    const all = [{ ...at(1, 20, 0.9), gamesSince: 0 }, { ...at(2, 20, 0.2), gamesSince: 1, punished: true }, { ...at(3, 20, 0.8), gamesSince: 2, punished: true }];
+    expect(names(chooseToday(all, now).fresh)).toEqual(['2/20', '1/20', '3/20']);
+    // The same all day, and by the newest game from the next day on.
+    const tried = all.map((e) => (e.game === 2 ? { ...e, tries: [{ at: now, first: true, sound: true }] } : e));
+    expect(names(chooseToday(tried, now).fresh)).toEqual(['1/20', '3/20']);
+    const later = [...tried, { ...at(4, 20, 0.1), gamesSince: 0 }, { ...at(5, 20, 0.7), gamesSince: 1, punished: true }].map((e) => (e.game < 4 ? { ...e, gamesSince: e.gamesSince + 2 } : e));
+    expect(names(chooseToday(later, now + day).fresh)[0]).toBe('4/20');
+  });
+
   it('take a held position from another game where they can', () => {
     const { fresh } = chooseToday([...many, at(1, 25, 0.9, true), at(8, 25, 0.1, true)], now);
     expect(names(fresh.filter((e) => e.held))[0]).toBe('8/25');

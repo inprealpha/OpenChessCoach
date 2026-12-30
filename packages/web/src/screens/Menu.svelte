@@ -447,7 +447,7 @@
       {:else if fresh.count}
         {#if others.length}
           <section class="latest" aria-labelledby="new-games">
-            <h2 id="new-games">{others.length < fresh.games.length ? 'Also new' : news}</h2>
+            <h2 id="new-games">{others.length < fresh.games.length ? 'Also new' : fresh.count > fresh.games.length ? 'New games' : news}</h2>
             {#each others as g (g.id)}{@render game(g, g.moments)}{/each}
             {#if fresh.count > fresh.games.length}<a class="all" href="#/games">All your games</a>{/if}
           </section>

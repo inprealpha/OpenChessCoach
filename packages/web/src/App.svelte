@@ -305,5 +305,5 @@
   /* Five places leave no room for the words between a phone and a full desktop: the dot stays. */
   @media (max-width: 1060px) { .conn-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
   @media (max-width: 940px) { .word { display: none; } .icon:has(.word) { padding: 0; } }
-  @media (max-width: 360px) { .brand { font-size: var(--type-16); gap: 3px; } .brand span { width: 22px; height: 22px; } }
+  @media (max-width: 360px) { .brand { font-size: min(var(--type-16), 5vw); gap: 3px; } .brand span { width: 22px; height: 22px; } }
 </style>

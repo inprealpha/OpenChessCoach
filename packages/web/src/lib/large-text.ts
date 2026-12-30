@@ -36,7 +36,8 @@ export async function showWords(words: () => HTMLElement | undefined): Promise<v
   await tick();
   const el = words();
   if (!el || !document.documentElement.classList.contains('page-scrolls')) return;
-  const foot = innerHeight - (el.closest('.side')?.querySelector<HTMLElement>('.action-bar')?.offsetHeight ?? 0);
+  const buttons = el.closest('.side')?.querySelector<HTMLElement>('.action-bar') ?? el.closest('.folio')?.querySelector<HTMLElement>('.actions');
+  const foot = innerHeight - (buttons?.offsetHeight ?? 0);
   const { top, bottom } = el.getBoundingClientRect();
   if (bottom > foot) scrollBy(0, Math.min(bottom - foot, top));
   else if (top < 0) scrollBy(0, top);

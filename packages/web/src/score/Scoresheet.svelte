@@ -48,6 +48,7 @@
   import { toYou } from '../lib/to-you.ts';
   import { explainMove } from './explain-move.ts';
   import { saysOfTaking, whyNotTaken } from './reasons.ts';
+  import { showWords } from '../lib/large-text.ts';
   import { hint, replyNote as afterReply } from './trial-note.ts';
   import { consequence } from './consequence.ts';
   import type { AutoReply } from './auto-reply.svelte.ts';
@@ -481,6 +482,11 @@
     else if (stored) oninspect();
     else if (own) back();
   }
+
+  // What came of a move of their own.
+  $effect(() => {
+    if (own && openNote && !question) void showWords(() => caption);
+  });
 
   $effect(() => void threatSetting.load());
 </script>

@@ -50,6 +50,8 @@ let nextEntry = 1;
 export class CoachThread {
   entries = $state<Entry[]>([]);
   arrows = $state<Arrow[]>([]);
+  /** The position the last question was about. */
+  private askedAt?: string;
   highlights = $state<string[]>([]);
   /** The calls still on their way, each with its entries. A request can outlive a change of position. */
   private readonly pending = new SvelteMap<AbortController, number[]>();
@@ -199,6 +201,10 @@ export class CoachThread {
    * one that has been shown stays, whatever happens to the rest. `onBoard` hears a position the Coach puts up before its words.
    */
   async ask(ask: CoachRequest, playerText?: string, onBoard?: (board: ShownBoard) => void): Promise<CoachReply | undefined> {
+    // The arrows of the answer before it belong to the position that one was about.
+    const at = 'fen' in ask ? ask.fen : undefined;
+    if (at !== this.askedAt) this.clearAnnotations();
+    this.askedAt = at;
     const said: Entry | undefined = playerText ? { id: nextEntry++, from: 'player', text: playerText, streaming: false } : undefined;
     if (said) this.entries = [...this.entries, said];
     const entry: Entry = { id: nextEntry++, from: 'coach', text: '', streaming: true };

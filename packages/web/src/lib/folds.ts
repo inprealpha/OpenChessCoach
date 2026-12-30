@@ -33,6 +33,15 @@ export function choiceOf<T extends string>(name: string, options: readonly T[], 
   }
 }
 
+/** Any words kept under `name` with rememberChoice, or none. */
+export function wordsOf(name: string): string {
+  try {
+    return localStorage.getItem(`choice:${name}`) ?? '';
+  } catch {
+    return '';
+  }
+}
+
 /** Remembers the Player's pick for `name`. */
 export function rememberChoice(name: string, value: string): void {
   try {

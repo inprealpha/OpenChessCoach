@@ -798,8 +798,6 @@
                 <!-- The move named above comes first, with its reason: on a phone the rest is a scroll away. The move that goes wrong is named where its reason starts. -->
                 {#if own}<p class:coachs={coachs.asked && !second}>{@render whyOwn(told(own))}</p>{/if}
                 {@render whyBest()}
-                <!-- After what the move does, which it interrupted, and before the game's move: under that nobody saw it on a phone. -->
-                {#if toWorkOn && (keptWork.now === null || keptWork.now?.topic === toWorkOn)}<KeepWork topic={toWorkOn} />{/if}
                 {#if mateLeft}<p><b>{bestLine[0]!.san}</b> {mateLeft === 1 ? 'was mate' : `was mate in ${mateLeft}`}.</p>{/if}
                 {#if second && secondWhy}
                   {@const [name, works] = [second.move.san, secondWhy.works]}
@@ -807,6 +805,8 @@
                   <p class:coachs={second.waiting || second.words}>{#if second.waiting}<span class="muted">{LOOKING}</span>{:else}{second.words ?? toYou(secondWhy.fails || (secondWhy.best ? '' : works), side)}{/if}</p>
                   {#if secondWhy.best && works}<p>{@render named(secondWhy.best, works, true)}</p>{:else if secondWhy.best}<p><b class="san">{secondWhy.best}</b> was the move.</p>{/if}
                 {/if}
+                <!-- After what the moves do, which it interrupted, and before the game's move: under that nobody saw it on a phone. -->
+                {#if toWorkOn && (keptWork.now === null || keptWork.now?.topic === toWorkOn)}<KeepWork topic={toWorkOn} />{/if}
                 <!-- In view, and before the game's move, which may be another one. -->
                 {#if invite && asksWhy}<p><strong>{invite}</strong></p>{/if}
                 {#if solution.held}

@@ -78,11 +78,6 @@
 
 <section class="screen page">
   <header><h1>Lessons</h1></header>
-  <p class="muted intro">
-    From your first moves to the end of intermediate level, in four tracks. Open any Lesson at any time. In each one you choose moves, the Engine grades each choice and the app
-    explains it.
-  </p>
-
   <div class="top">
     <section class="next" aria-labelledby="next-heading">
       <h2 id="next-heading">Your next Lesson</h2>
@@ -144,19 +139,18 @@
 
 <style>
   h1, h2, h3, p, ul { margin: 0; }
-  .intro { max-width: 46rem; margin-top: 12px; line-height: 1.4; }
   .small { font-size: var(--type-14); }
 
   /* The next Lesson, then the tracks: beside it on a wide screen, under it otherwise. */
   .top { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px clamp(28px, 4vw, 60px); margin: 22px 0 0; }
-  .next { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; border-top: 2px solid var(--text); padding-top: 12px; }
+  .next { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; }
   .next h2 { padding: 0; border: 0; font: 500 var(--type-12) var(--mono); text-transform: uppercase; letter-spacing: var(--space-wide); color: var(--muted); }
   .next h3 { font-size: var(--type-lead); font-weight: var(--weight-heavy); line-height: 1.08; }
   .next .why { font-weight: var(--weight-strong); }
   .button { margin-top: 6px; padding: 6px 18px; font-weight: var(--weight-bold); line-height: 1.15; }
   .button:hover { opacity: .87; }
 
-  .jump ul { list-style: none; padding: 0; display: grid; border-top: 2px solid var(--text); }
+  .jump ul { list-style: none; padding: 0; display: grid; border-top: 1px solid var(--line); }
   .jump li { border-bottom: 1px solid var(--line); }
   .jump a {
     display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; min-height: var(--tap); padding: 11px 0;

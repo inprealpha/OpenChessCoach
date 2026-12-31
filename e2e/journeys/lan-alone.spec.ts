@@ -35,7 +35,7 @@ test('on the plain Wi-Fi address the app opens with the desktop gone, plays, and
     await expect(connection(alone)).toHaveText(/Desktop offline/);
     await expect(alone.getByRole('note')).toContainText('The board, Engine, Lessons and Puzzles are saved on this device.');
     await alone.goto(`${url}/#/engine-game`);
-    await alone.getByRole('button', { name: 'Start the Engine Game' }).click();
+    await alone.getByRole('button', { name: 'Start the game' }).click();
     await play(alone, 'e2e4', 'Engine Game board');
     await expect(alone.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(2);
     // Screens that weren't opened while the desktop was there.

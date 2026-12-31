@@ -1,4 +1,5 @@
 // The same wrong move again: what a Player hears before the reason, so they know it as one they keep choosing.
+import { openingFamily } from '@chess-coach/shared/openings';
 import { daysUntil, practiceDay } from '@chess-coach/shared/second-chance';
 import type { SecondChance, SecondChanceAnswer } from '@chess-coach/shared/protocol';
 
@@ -10,7 +11,7 @@ export const dayBack = (days: number, now: number): string => (days === 1 ? 'yes
 /** The Player's game that a position is from. One against the Engine is known by its day. */
 export const fromGame = ({ opponent, opening, playedHere }: Pick<SecondChance, 'opponent' | 'opening' | 'playedHere'>, now: number): string => {
   const days = playedHere === undefined ? 0 : daysUntil(now, Date.parse(playedHere));
-  return `From ${playedHere === undefined ? `your game against ${opponent}` : `the game you played here ${days ? dayBack(days, now) : 'today'}`}${opening ? `, ${opening}` : ''}.`;
+  return `From ${playedHere === undefined ? `your game against ${opponent}` : `the game you played here ${days ? dayBack(days, now) : 'today'}`}${opening ? `, ${openingFamily(opening)}` : ''}.`;
 };
 
 /**

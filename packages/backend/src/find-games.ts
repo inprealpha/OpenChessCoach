@@ -2,6 +2,7 @@
 // fit, how the Player scored and whether that is more than luck. That verdict is worked out here and never by the
 // model: somebody who may ask many things always finds a pattern, and in most players it is chance.
 import { SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
+import { openingFamily } from '@chess-coach/shared/openings';
 import { practiceDay } from '@chess-coach/shared/second-chance';
 import { traitSays } from '@chess-coach/shared/player-picture';
 import { expectedScore, fairlyJudged, gamesWithTaken, luckApart, SELDOM, type PlayedGame } from '@chess-coach/shared/traits';
@@ -9,7 +10,6 @@ import { gameRatings, speedOf, type Speed } from './game-record.ts';
 import type { AppContext } from './handlers/index.ts';
 import { dayOf, drawnBy, EVERY, gameLines, mistakesIn, moveCount, outcome } from './lately.ts';
 import { endingBegan, type EndingKind } from './endings.ts';
-import { openingFamily as family } from './own-openings.ts';
 import { ownRows, pictureOf, played, ratingIn, scoreOf, timeRanOut, type OwnGame } from './player-picture.ts';
 import { hasOf, quickLooks, quickLookSays, type KeptBack, type MistakeKind, type QuickLook } from './quick-look.ts';
 import { controlsOf, WENT_WRONG } from './since.ts';
@@ -287,7 +287,7 @@ export function findGames(app: AppContext, f: GameFilters, keptBack?: KeptBack):
 /** The openings in some games, most played first. */
 function families(of: readonly OwnGame[]): string[] {
   const n = new Map<string, number>();
-  for (const g of of) n.set(family(g), (n.get(family(g)) ?? 0) + 1);
+  for (const g of of) n.set(openingFamily(g.opening), (n.get(openingFamily(g.opening)) ?? 0) + 1);
   return [...n].sort((a, b) => b[1] - a[1]).map(([name]) => name);
 }
 
@@ -299,7 +299,7 @@ function byOpening(some: readonly OwnGame[], mine: readonly OwnGame[]): string[]
     // The rated ones, as the score is theirs: with others among them the two didn't agree.
     const of = some.filter((g) => g.player_side === side && played(g));
     return families(of).slice(0, OPENINGS_SHOWN).flatMap((name) => {
-      const these = of.filter((g) => family(g) === name);
+      const these = of.filter((g) => openingFamily(g.opening) === name);
       const c = compare(these, mine.filter((g) => !these.includes(g)), SPREAD.opening);
       return c ? [`${name} as ${SIDE_NAMES[side]}: ${tally(these)}, ${percent(c.score)} where ${percent(c.expected)} is expected, ${TOLD[c.verdict]}`] : [];
     });

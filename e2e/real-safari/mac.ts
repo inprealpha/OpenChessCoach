@@ -80,7 +80,7 @@ try {
   await sleep(3000);
   await picture('board');
   await go('#/engine-game');
-  await click(/^Start the Engine Game/);
+  await click(/^Start the game/);
   await find(/^e2, white/);
   await sleep(1500);
   await drag('e2e4');

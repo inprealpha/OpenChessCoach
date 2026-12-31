@@ -51,7 +51,7 @@ test('the opponent opens as somebody the Player knows does, also after a reload'
   await expect(paired.getByText('Begins like Sam. With Black they answer 1. e4 with 1… h5 in 6 of 6 games.')).toBeVisible();
   // Rated 815 on chess.com is about 1090 on Lichess.
   await expect(paired.getByRole('radio', { name: 'About 1000' })).toBeChecked();
-  await paired.getByRole('button', { name: 'Start the Engine Game' }).click();
+  await paired.getByRole('button', { name: 'Start the game' }).click();
   await expect(paired.getByText('Begins like Sam, about 1000')).toBeVisible();
   await play(paired, 'e2e4', BOARD);
   await expect(square(paired, 'h5', BOARD)).toHaveAccessibleName(/black pawn/);

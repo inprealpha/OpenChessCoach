@@ -79,9 +79,9 @@ const parts: Record<string, Part> = {
   },
   async game(phone, _app, url) {
     phone.open(`${url}/#/engine-game`);
-    await phone.find('Start the Engine Game');
+    await phone.find('Start the game');
     await phone.write('new-game');
-    await phone.tap('Start the Engine Game');
+    await phone.tap('Start the game');
     await phone.find(/Your move/);
     await phone.dragMove('e2e4');
     await phone.picture('dragged');
@@ -177,7 +177,7 @@ const parts: Record<string, Part> = {
   },
   async away(phone, _app, url) {
     phone.open(`${url}/#/engine-game`);
-    await phone.tap('Start the Engine Game');
+    await phone.tap('Start the game');
     await phone.find(/Your move/);
     await phone.tapMove('e2e4');
     await sleep(5000);

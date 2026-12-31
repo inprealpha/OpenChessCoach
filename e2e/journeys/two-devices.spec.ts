@@ -116,7 +116,7 @@ test('a game finished away shows in a main menu left open on either device', asy
   await expect(desktop.getByRole('main')).not.toContainText('Engine (');
   await away();
   await phone.goto(`${app.url}/#/engine-game`);
-  await phone.getByRole('button', { name: 'Start the Engine Game' }).click();
+  await phone.getByRole('button', { name: 'Start the game' }).click();
   await play(phone, 'e2e4', 'Engine Game board');
   await resign(phone);
   await phone.goto(`${app.url}/#/`);

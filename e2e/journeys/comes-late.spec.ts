@@ -145,7 +145,7 @@ test.describe('on a phone', { tag: '@browsers' }, () => {
     await page.goto(`${app.url}/#/engine-game`);
     await page.getByText('First moves like somebody you know').click();
     const name = page.getByRole('textbox', { name: 'Their username' });
-    const start = page.getByRole('button', { name: 'Start the Engine Game' });
+    const start = page.getByRole('button', { name: 'Start the game' });
     const under = async (el: Locator) => (await boxOf(start)).y - (await boxOf(el)).y - (await boxOf(el)).height;
     await expect.poll(() => under(name)).toBeGreaterThan(0);
     await expect(name).toBeInViewport({ ratio: 1 });
@@ -228,7 +228,7 @@ test.describe('on a phone', { tag: '@browsers' }, () => {
   test('the form for an Engine Game opens with who beat the Player last, and says above its button what came of a name', async ({ paired: page, app }) => {
     app.app.db.prepare(`INSERT INTO games (kind, source, source_id, pgn, start_fen, moves, white, black, player_side, result, opening, played_at, imported_at, date_known)
       SELECT kind, 'chesscom', 'g2', pgn, start_fen, moves, 'Sam', 'Me', 'black', '1-0', opening, played_at, imported_at, 1 FROM games WHERE id = 1`).run();
-    const start = page.getByRole('button', { name: 'Start the Engine Game' });
+    const start = page.getByRole('button', { name: 'Start the game' });
     const sam = page.getByRole('button', { name: 'Sam', exact: true });
     const places = () => (document.body.ariaBusy ? null : ['button[type=submit]', '.winners button'].map((which) => Math.round(document.querySelector(`.setup ${which}`)?.getBoundingClientRect().top ?? 0)));
     // From the second time on it is there before the desktop says so again.

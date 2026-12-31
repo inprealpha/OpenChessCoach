@@ -50,8 +50,8 @@ for (const viewport of [{ width: 390, height: 664 }, { width: 320, height: 568 }
       // On the smallest phone the clock is half behind the button: it shows that there is more.
       await expect(choices).toHaveCount(13);
       for (const choice of await choices.all()) await inReach(choice);
-      await inReach(button(p, 'Start the Engine Game'));
-      await button(p, 'Start the Engine Game').tap();
+      await inReach(button(p, 'Start the game'));
+      await button(p, 'Start the game').tap();
       await framed(p, [button(p, 'Hint')]);
       // The menu is the way to the rest of the app, and to the board's other tools.
       await more(p).tap();
@@ -98,7 +98,7 @@ for (const viewport of [{ width: 390, height: 664 }, { width: 320, height: 568 }
           await p.getByRole('radio', { name: /^Coach off/ }).check();
         }
         await p.goto(`${app.url}/#/engine-game`);
-        await button(p, 'Start the Engine Game').tap();
+        await button(p, 'Start the game').tap();
         const live = p.getByRole('checkbox', { name: 'Live Coaching in this game' });
         await framed(p, [button(p, 'Hint')]);
         await play(p, 'a2a3');
@@ -139,7 +139,7 @@ for (const viewport of [{ width: 390, height: 664 }, { width: 320, height: 568 }
       await button(p, 'Close question').tap();
 
       await p.goto(`${app.url}/#/engine-game`);
-      await button(p, 'Start the Engine Game').tap();
+      await button(p, 'Start the game').tap();
       await play(p, 'f2f3');
       // The Engine has answered: move 2 is the Player's.
       await expect(board(p)).toHaveAttribute('data-fen', / w .* 2$/);
@@ -187,7 +187,7 @@ for (const { width, height, least } of [{ width: 1280, height: 800, least: 600 }
     await p.getByRole('button', { name: 'Start the Lesson' }).click();
     await fills();
     await p.goto(`${app.url}/#/engine-game`);
-    await p.getByRole('button', { name: 'Start the Engine Game' }).click();
+    await p.getByRole('button', { name: 'Start the game' }).click();
     await fills();
   });
 }

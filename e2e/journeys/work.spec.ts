@@ -137,6 +137,10 @@ test('a second chance asks too, once they have found a better move than the one 
   await expect(keep).toHaveCount(0);
   await play(page, 'b1c3');
   await expect(page.getByText('Nc3 works.')).toBeVisible();
+  // What the move does comes first: the question stood between the two, and hid the reason on a phone.
+  const reason = page.locator('.words p', { hasText: 'Nc3' }).filter({ hasNotText: 'works.' }).first();
+  await expect(reason).toBeVisible();
+  expect((await reason.boundingBox())!.y).toBeLessThan((await keep.boundingBox())!.y);
   await keep.click();
   await expect(page.getByText('On your main menu: “They moved: what can they take, now and after your move?”')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Take it off the main menu' })).toBeFocused();

@@ -535,7 +535,7 @@ test('an opening from the Player’s own games comes next, with how often they p
   await expect(suggested.getByRole('heading', { name: 'Sicilian Defence' })).toBeVisible();
   await expect(suggested).toContainText(/30 of your last \d+ games as Black began this way\. In 30 of them you chose 2… d6, where this Lesson plays another move\./);
   await paired.goto(`${app.url}/#/`);
-  await expect(paired.getByRole('navigation', { name: 'Main menu' })).toContainText(/Black to play · from your games.*Sicilian Defence|Next: Sicilian Defence, from your games\./s);
+  await expect(paired.getByRole('navigation', { name: 'Main menu' })).toContainText(/Black to play · from your games.*Sicilian Defence|Next: Sicilian Defence\./s);
 });
 
 test('other replies to the Lesson’s move are lines to step through, and the Lesson goes on from its own move', async ({ paired, app }) => {

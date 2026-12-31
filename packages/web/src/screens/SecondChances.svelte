@@ -725,13 +725,13 @@
                 </p>
                 <!-- What ties this evening to an earlier one stands where it is seen. When it comes back, below, is left out for it. -->
                 {#if solution.earlier}<p class="muted">{lastTime(solution.earlier, !!answer?.sound, Date.now())}{solution.done ? ' It won’t come back.' : ''}</p>{/if}
-                <!-- Before the reasons: on a phone nobody saw it under them. -->
-                {#if toWorkOn && (keptWork.now === null || keptWork.now?.topic === toWorkOn)}<KeepWork topic={toWorkOn} />{/if}
                 <!-- At once, or it looks as if a move that was fine came back as a mistake. -->
                 {#if solution.held && !elsewhere}<p>{answer?.repeated ? 'You played it in the game too.' : `You played ${solution.game.move.san} in the game, which works${answer?.sound ? ' too' : ''}.`}</p>{/if}
                 <!-- The move named above comes first, with its reason: on a phone the rest is a scroll away. The move that goes wrong is named where its reason starts. -->
                 {#if own}<p class:coachs={coachs.asked}>{@render whyOwn(told(own))}</p>{/if}
                 {@render whyBest()}
+                <!-- After what the move does, which it interrupted, and before the game's move: under that nobody saw it on a phone. -->
+                {#if toWorkOn && (keptWork.now === null || keptWork.now?.topic === toWorkOn)}<KeepWork topic={toWorkOn} />{/if}
                 {#if mateLeft}<p><b>{bestLine[0]!.san}</b> {mateLeft === 1 ? 'was mate' : `was mate in ${mateLeft}`}.</p>{/if}
                 <!-- In view, and before the game's move, which may be another one. -->
                 {#if invite && asksWhy}<p><strong>{invite}</strong></p>{/if}
@@ -862,7 +862,7 @@
   .chances { --panel-room: 14.5rem; }
   .rows { border-bottom: 1px solid var(--text); }
   .words + .rows { border-top: 1px solid var(--text); border-bottom: 0; }
-  .gap { display: grid; place-items: center; padding: 0 0.7rem; height: 1.85rem; margin-left: 0.35rem; border-radius: var(--round-chip); background: var(--accent); color: var(--accent-text); font-weight: var(--weight-heavy); }
+  .gap { display: grid; place-items: center; padding: 0 0.7rem; height: 1.85rem; margin-left: 0.35rem; border-radius: var(--round-chip); background: var(--primary); color: var(--primary-text); font-weight: var(--weight-heavy); }
   .gap.busy { opacity: 0.55; transition: opacity 0s 0.4s; }
   .just-shown :global(.dock button) { pointer-events: none; }
   .words { padding-top: 0.8rem; }

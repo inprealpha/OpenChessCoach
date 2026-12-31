@@ -14,6 +14,7 @@
   import { tick, untrack } from 'svelte';
   import { otherSide, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
   import { GAMES_LIST_MAX, GAMES_PAGE_SIZE, MAX_PGNS, TOO_MANY_PGNS, type GameChange, type GameSummary, type PgnsImported, type RatingSite } from '@chess-coach/shared/protocol';
+  import { openingFamily } from '@chess-coach/shared/openings';
   import { SITE_NAME } from '@chess-coach/shared/rating';
   import { splitPgn } from '@chess-coach/shared/pgn';
   import { api, ApiError } from '../lib/api.svelte.ts';
@@ -561,7 +562,7 @@
                 <td class="wide-only date">{dateOf(g)}</td>
                 <td class="opponent">
                   {g.opponent} {#if sourceOf(g)}<span class="source muted">{sourceOf(g)}</span>{/if}
-                  <span class="narrow-only muted">{dateOf(g)} · {g.opening}</span>
+                  <span class="narrow-only muted">{dateOf(g)} · {openingFamily(g.opening)}</span>
                 </td>
                 <td class={`result ${outcome(g).split(' ')[0]?.toLowerCase()}`}>{outcome(g)}</td>
                 <td class="wide-only">{g.opening}</td>

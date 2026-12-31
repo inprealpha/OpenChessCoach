@@ -746,7 +746,7 @@ for (const [side, pgn, better, mover] of [
 
 test('playing on says when it takes the place of a game in progress', async ({ paired: page, app }) => {
   await page.goto(`${app.url}/#/engine-game`);
-  await page.getByRole('button', { name: 'Start the Engine Game' }).click();
+  await page.getByRole('button', { name: 'Start the game' }).click();
   await play(page, 'e2e4');
   await expect(page.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(2);
   const kept = await fenOf(page);
@@ -1774,7 +1774,7 @@ for (const width of [1280, 390, 320]) {
 
     await card.getByRole('link', { name: 'Play a game' }).click();
     await expect(page.getByRole('radio', { name: 'About 1200' })).toBeChecked();
-    await page.getByRole('button', { name: 'Start the Engine Game' }).click();
+    await page.getByRole('button', { name: 'Start the game' }).click();
     await play(page, 'e2e4', 'Engine Game board');
     await expect(page.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(2);
     await resign(page);

@@ -194,7 +194,7 @@ test('from an Engine Game the keyboard can reach the move list, try a variation 
   await paired.goto(`${app.url}/#/engine-game`);
   await paired.getByRole('radio', { name: 'White' }).check();
   await paired.getByRole('radio', { name: 'About 1200' }).check();
-  await paired.getByRole('button', { name: 'Start the Engine Game' }).click();
+  await paired.getByRole('button', { name: 'Start the game' }).click();
   const key = (k: string) => paired.keyboard.press(k);
   const game = board(paired, 'Engine Game board');
   const moves = paired.getByRole('list', { name: 'Moves' });
@@ -384,7 +384,7 @@ test.describe('a button that goes away leaves the keyboard on the board, not at 
 
   test('in an Engine Game: Hint keeps it, and the next press shows the move', async ({ paired: page, app }) => {
     await page.goto(`${app.url}/#/engine-game`);
-    await page.getByRole('button', { name: 'Start the Engine Game' }).press('Enter');
+    await page.getByRole('button', { name: 'Start the game' }).press('Enter');
     await page.getByRole('button', { name: 'Hint' }).press('Enter');
     const show = page.getByRole('button', { name: 'Show the move' });
     await expect(show).toBeEnabled();

@@ -552,7 +552,7 @@
             </div>
           </section>
           {#if finished && !narrow.on}<div class="talk"><CoachPanel thread={coach} standalone /></div>{/if}
-          <p class="muted small credit">From a real game in the Lichess puzzle database (CC0).</p>
+          <p class="muted small credit">From a real game on Lichess.</p>
         </div>
         {#if finished}
           <AskDock thread={coach} onwhy={why} {whyAbout} about={asked ? moveLabel(asked.fenBefore, asked.san) : 'this position'} placeholder={askPlaceholder}

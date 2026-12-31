@@ -49,6 +49,7 @@
   import { explainMove } from './explain-move.ts';
   import { saysOfTaking, whyNotTaken } from './reasons.ts';
   import { showWords } from '../lib/large-text.ts';
+  import { reviewUnderBoard } from '../lib/narrow.svelte.ts';
   import { hint, replyNote as afterReply } from './trial-note.ts';
   import { consequence } from './consequence.ts';
   import type { AutoReply } from './auto-reply.svelte.ts';
@@ -88,8 +89,7 @@
     onask: (question: string) => void; onflip: () => void; movable: boolean;
   } = $props();
 
-  const compact = new MediaQuery('(max-width: 979px), (max-height: 559px), (max-width: 1139px) and (orientation: portrait)');
-  const phone = $derived(compact.current);
+  const phone = $derived(reviewUnderBoard.current);
   // The two player strips and controls need 307px above a board with 44px squares.
   const short = new MediaQuery('(max-width: 565px) and (max-height: 658px)');
   const info = $derived(gameInfo(game, profile.knowsOpenings));
@@ -199,7 +199,9 @@
   // game, a later move is evidence the game did not end here.
   const result = $derived(!own && shownIndex < line.moves.length ? undefined : outcomeOfLine(game.startFen, history));
   const end = $derived(ending(result));
-  const outcome = $derived(result?.winner ? `${SIDE_NAMES[result.winner]} wins` : result ? 'Draw' : '');
+  /** Under the summary the board shows how the game ended. A resignation or the clock leaves no sign of that on it. */
+  const ended = $derived(own || current || !shownIndex ? '' : ({ '1-0': 'White wins', '0-1': 'Black wins', '1/2-1/2': 'Draw' }[game.result] ?? ''));
+  const outcome = $derived(result?.winner ? `${SIDE_NAMES[result.winner]} wins` : result ? 'Draw' : ended);
   const stamp = $derived(outcome || (opponent.waiting ? `${turn} is thinking…` : `${turn} to play`));
   const ready = $derived(own && !path.moves.length);
   const trialTitle = $derived(stored ? 'In the game' : ready ? 'Try a move' : 'Your line');
@@ -326,7 +328,7 @@
       if (turnOf(boardFen) !== plays) return path.atEnd ? `Move a piece for ${turn}.` : `Choose another reply for ${turn}, or step forward.`;
       return `Your move as ${turn}. ${SIDE_NAMES[otherSide(plays)]} will reply.`;
     }
-    if (end && !before) return end;
+    if (end && current && !before) return end;
     if (reason) return reason;
     if (looking) return LOOKING;
     if (boardChange) return boardChange;
@@ -520,7 +522,7 @@
     {:else if full && !waiting}
       {#if summarising}
         <h1>Game summary</h1>
-        <span class="state">{info.result}</span>
+        <span class="state">{reviewingOwnSide ? { '1-0': side === 'white' ? 'You won' : 'You lost', '0-1': side === 'black' ? 'You won' : 'You lost', '1/2-1/2': 'A draw' }[game.result] ?? info.result : info.result}</span>
       {:else if own}
         <h1>{prompt ? about : 'Your line'}</h1>
         <span class="state">{reply ? stamp : tried?.grade ?? trialTitle}</span>
@@ -662,7 +664,7 @@
   {:else if win}
     <div class="start"><button type="button" onclick={findWin}>Find the win as {SIDE_NAMES[side]}</button></div>
   {:else}
-    <h2 class="start">{review.moments.length ? 'Start of the game' : resignedEarly(game, review) ? 'Resigned too early' : ranOutWith(game, review) ? 'Lost on time' : 'No key moments'}</h2>
+    <h2 class="start">{review.moments.length ? `${shownIndex ? 'End' : 'Start'} of the game` : resignedEarly(game, review) ? 'Resigned too early' : ranOutWith(game, review) ? 'Lost on time' : 'No key moments'}</h2>
   {/if}
 {/snippet}
 

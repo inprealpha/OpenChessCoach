@@ -38,7 +38,7 @@ async function startGame(page: Page, url: string, side: 'White' | 'Black' = 'Whi
   await page.goto(`${url}/#/engine-game`);
   await page.getByRole('radio', { name: side }).check();
   await page.getByRole('radio', { name: level }).check();
-  await page.getByRole('button', { name: 'Start the Engine Game' }).click();
+  await page.getByRole('button', { name: 'Start the game' }).click();
   await expect(page.getByRole('status', { name: 'Game status' })).toContainText(side === 'White' ? 'Your move' : /Your move|thinking/);
 }
 
@@ -284,7 +284,7 @@ test('somebody from chess.com reads every opponent’s strength in chess.com’s
   await paired.reload();
   await expect(paired.getByRole('radio', { name: 'About 550' })).toBeChecked();
   await expect(paired.getByText(/550 in rapid on chess\.com.* About as strong as you\./)).toBeVisible();
-  await paired.getByRole('button', { name: 'Start the Engine Game' }).click();
+  await paired.getByRole('button', { name: 'Start the game' }).click();
   await expect(paired.getByText('Engine strength: about 550')).toBeVisible();
   await moveAndWaitForReply(paired, 'e2e4', 2);
   await resign(paired);
@@ -313,7 +313,7 @@ test('a rated opponent plays the desktop’s person-like moves, and the Engine t
   await expect(paired.getByText('The Engine at full strength.')).toBeVisible();
 
   await paired.getByRole('radio', { name: 'About 1800' }).check();
-  await paired.getByRole('button', { name: 'Start the Engine Game' }).click();
+  await paired.getByRole('button', { name: 'Start the game' }).click();
   await moveAndWaitForReply(paired, 'e2e4', 2);
   await expect(square(paired, 'g5', BOARD)).toHaveAccessibleName(/black pawn/);
   // The desktop gives no move this time: the browser's Engine answers, and the game goes on.
@@ -426,7 +426,7 @@ test('after a lost game the Player is offered an opponent nearer to their level,
   await expect(strength('About 1000')).toBeChecked();
   await expect(why).toBeHidden();
   // Lost again, with Live Coaching on as it is by default.
-  await paired.getByRole('button', { name: 'Start the Engine Game' }).click();
+  await paired.getByRole('button', { name: 'Start the game' }).click();
   await resign(paired);
   await paired.getByRole('button', { name: 'New game' }).click();
   await expect(strength('About 800')).toBeChecked();
@@ -434,19 +434,19 @@ test('after a lost game the Player is offered an opponent nearer to their level,
   for (const [width, height] of [[1280, 800], [390, 844], [320, 568]] as const) {
     await paired.setViewportSize({ width, height });
     await expect(strength('Strong')).toBeInViewport({ ratio: 1 });
-    await expect(paired.getByRole('button', { name: 'Start the Engine Game' })).toBeInViewport({ ratio: 1 });
+    await expect(paired.getByRole('button', { name: 'Start the game' })).toBeInViewport({ ratio: 1 });
     await expect.poll(() => paired.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   }
 
   // A pick stays over a game that is never finished.
   await strength('About 1400').check();
-  await paired.getByRole('button', { name: 'Start the Engine Game' }).click();
+  await paired.getByRole('button', { name: 'Start the game' }).click();
   await gameMenu(paired, 'New game');
   await expect(strength('About 1400')).toBeChecked();
   // And over one that is, however it ends. The reason goes with the pick.
   await strength('About 1000').check();
   await expect(why).toBeHidden();
-  await paired.getByRole('button', { name: 'Start the Engine Game' }).click();
+  await paired.getByRole('button', { name: 'Start the game' }).click();
   await resign(paired);
   await paired.getByRole('button', { name: 'New game' }).click();
   await expect(strength('About 1000')).toBeChecked();
@@ -472,7 +472,7 @@ test('the Player practises an opening of their own: the opponent heads for it as
   await opening.selectOption({ label: 'Caro-Kann Defense' });
   await expect(paired.getByText('6 of your games, most of them with 1. e4 c6 2. d4 d5 3. e5 Bf5 4. Nf3 e6 5. Be2 h6.')).toBeVisible();
   await paired.getByRole('radio', { name: 'About 1200' }).check();
-  await paired.getByRole('button', { name: 'Start the Engine Game' }).click();
+  await paired.getByRole('button', { name: 'Start the game' }).click();
   const moves = paired.getByRole('list', { name: 'Moves' }).getByRole('button');
   const plan = paired.getByText('As Black, strong players often bring the g8 knight to e7', { exact: false });
   await expect(moves).toHaveCount(1);
@@ -705,7 +705,7 @@ test('from the end of a game to trying its worst moment is one press, for what t
   // From the main menu the next game can start at once; Back still finds the one that ended.
   await paired.goto(`${app.url}/#/`);
   await paired.getByRole('navigation', { name: 'Main menu' }).getByRole('link', { name: /Play a game/ }).click();
-  await expect(paired.getByRole('button', { name: 'Start the Engine Game' })).toBeVisible();
+  await expect(paired.getByRole('button', { name: 'Start the game' })).toBeVisible();
 
   // Told the better move during the game, there is nothing left to find: the Review leads.
   await putGameOnDevice(paired, app.url, 'white', [...game[0]], [...game[1]], [{ position: fenAfter(['f2f3', 'e7e5']), uci: 'g2g4', at: new Date().toISOString(), told: true }]);
@@ -886,7 +886,7 @@ test('a finished game still offers its Review after a reload, and its New game s
   // The button is gone with the game: focus carries on from the form's first control.
   await expect(paired.getByRole('radio', { name: 'White' })).toBeFocused();
   await paired.getByRole('radio', { name: 'White' }).check();
-  await paired.getByRole('button', { name: 'Start the Engine Game' }).click();
+  await paired.getByRole('button', { name: 'Start the game' }).click();
   await expect(paired.getByRole('status', { name: 'Game status' })).toContainText('Your move');
   await expect(paired.getByRole('group', { name: BOARD })).toHaveAttribute('data-fen', INITIAL_FEN);
   await expect(paired.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(0);
@@ -2117,7 +2117,7 @@ for (const width of [1280, 390]) {
     await choice.selectOption('5 min + 3 sec a move');
     await expect(page.getByText('It stops when the game stops at a mistake, and when you leave.')).toBeVisible();
     if (process.env.SHOTS) { await choice.scrollIntoViewIfNeeded(); await page.screenshot({ path: `${process.env.SHOTS}/clock-form-${width}.png` }); }
-    await page.getByRole('button', { name: 'Start the Engine Game' }).click();
+    await page.getByRole('button', { name: 'Start the game' }).click();
     const time = page.getByRole('timer', { name: 'Your time' });
     const seconds = async () => { const [m, s] = (await time.innerText()).split(':').map(Number); return m! * 60 + s!; };
     // The first move is free. (`fastForward` spends no time: the clock takes such a jump for a computer that slept.)
@@ -2170,10 +2170,10 @@ for (const text of [100, 150]) {
     await page.addStyleTag({ content: `html { font-size: ${text}% !important; }` });
     const choice = page.getByRole('combobox', { name: 'Your clock' });
     // In sight without scrolling, not behind the button at the foot.
-    if (text === 100) expect((await choice.boundingBox())!.y + 30).toBeLessThan((await page.getByRole('button', { name: 'Start the Engine Game' }).boundingBox())!.y);
+    if (text === 100) expect((await choice.boundingBox())!.y + 30).toBeLessThan((await page.getByRole('button', { name: 'Start the game' }).boundingBox())!.y);
     await choice.selectOption('5 min + 3 sec a move');
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
-    await page.getByRole('button', { name: 'Start the Engine Game' }).click();
+    await page.getByRole('button', { name: 'Start the game' }).click();
     await expect(page.getByRole('timer', { name: 'Your time' })).toBeVisible();
     const line = page.getByText(/^Strength: /);
     expect(await line.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);

@@ -65,7 +65,7 @@ test('an Engine Game played offline is saved when the desktop comes back', { tag
 
     await page.goto(`${app.url}/#/engine-game`);
     await expect(page.getByText('With your desktop connected, the opponent plays like a person.')).toBeVisible();
-    await page.getByRole('button', { name: 'Start the Engine Game' }).click();
+    await page.getByRole('button', { name: 'Start the game' }).click();
     await play(page, 'e2e4', 'Engine Game board');
     await expect(page.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(2);
     await resign(page);
@@ -128,7 +128,7 @@ test('games finished away from the desktop count towards the next opponent too',
     await page.reload();
     await expect(connection(page)).toHaveText(/Desktop offline/);
     await expect(strength('About 1000')).toBeChecked();
-    await page.getByRole('button', { name: 'Start the Engine Game' }).click();
+    await page.getByRole('button', { name: 'Start the game' }).click();
     await resign(page);
     await page.getByRole('button', { name: 'New game' }).click();
     await expect(strength('About 800')).toBeChecked();
@@ -160,7 +160,7 @@ test('away from the desktop, a rated opponent plays like a person by the model t
     await page.getByRole('radio', { name: 'Strong' }).check();
     await expect(page.getByText('The Engine at full strength.')).toBeVisible();
     await page.getByRole('radio', { name: 'About 1000' }).check();
-    await page.getByRole('button', { name: 'Start the Engine Game' }).click();
+    await page.getByRole('button', { name: 'Start the game' }).click();
     await play(page, 'e2e4', 'Engine Game board');
     await expect(page.getByRole('list', { name: 'Moves' }).getByRole('button')).toContainText(['e4', 'a5']);
     await play(page, 'd2d4', 'Engine Game board');
@@ -189,7 +189,7 @@ test('a Player practises forks: the opponent’s form offers it, nothing says so
     await expect(forks).toHaveCount(0);
     await page.getByRole('radio', { name: 'About 1000' }).check();
     await forks.check();
-    await page.getByRole('button', { name: 'Start the Engine Game' }).click();
+    await page.getByRole('button', { name: 'Start the game' }).click();
 
     // From here the desktop answers with moves that let White fork king and rook on c7, twice.
     const service = app.app.context.temptingMoves;

@@ -8,6 +8,9 @@ export interface OpeningEntry {
   uci: string;
 }
 
+/** What people call an opening: "Italian Game", without the variations after it, which take three lines on a phone. */
+export const openingFamily = (name: string): string => name.split(':')[0]!;
+
 export class OpeningBook {
   private readonly byPosition = new Map<string, OpeningEntry>();
 

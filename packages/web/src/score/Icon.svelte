@@ -7,6 +7,7 @@
     arrow: 'M3 12h18M14 5l7 7-7 7',
     sliders: 'M3 6h9m4 0h5M3 12h4m4 0h10M3 18h11m4 0h3M12 4h4v4h-4ZM7 10h4v4H7ZM14 16h4v4h-4Z',
     flip: 'M2 7h19m-14-5L2 7l5 5M22 17H3m14-5l5 5-5 5',
+    picture: 'M3 5h18v14H3ZM3 16l5-5 4 4 3-3 6 6M15.5 8.5a1 1 0 1 0 .01 0',
     book: 'M12 6C8 4 6 4 2 4v14c4 0 7 0 10 2 3-2 6-2 10-2V4c-4 0-6 0-10 2Zm0 0v14',
     retry: 'M4 4v6h6M5 9a8 8 0 1 1 .25 7',
     skip: 'M5 6v12l9.7-6ZM19 5v14',

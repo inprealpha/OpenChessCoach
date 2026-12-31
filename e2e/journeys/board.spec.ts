@@ -1636,6 +1636,18 @@ test.describe('setting up a position', () => {
     await expect(shown).toHaveAttribute('data-orientation', 'white');
   });
 
+  test('a question typed before its picture is pasted is kept, and can’t be asked about the position the picture replaces', async ({ paired, app }) => {
+    const picture = await screenshotOf(paired, app.url, ITALIAN);
+    const box = paired.getByRole('textbox', { name: 'Your Why Question' });
+    await box.fill('Is my king safe?');
+    await paste(paired, picture);
+    await expect(box).toBeDisabled();
+    await expect(paired.getByRole('form', { name: 'Set up a position' }).getByRole('status')).toHaveText(/^Does the board match/);
+    await expect(box).toHaveValue('Is my king safe?');
+    await paired.getByRole('button', { name: 'Ask the Coach why' }).click();
+    await expect.poll(() => app.coach.briefs.at(-1)).toMatchObject({ question: 'Is my king safe?', fen: `${ITALIAN.split(' ')[0]} w KQkq - 0 1` });
+  });
+
   test('a picture without a board says so and leaves the Board alone, and pasted words stay words', async ({ paired, app }) => {
     await paired.goto(`${app.url}/#/settings`);
     const picture = await paired.screenshot();

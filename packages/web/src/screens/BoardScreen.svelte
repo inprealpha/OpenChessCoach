@@ -26,6 +26,7 @@
   import VariationBar from '../components/VariationBar.svelte';
   import { bestLineArrow } from '../lib/arrows.ts';
   import { askAbout } from '../lib/ask.ts';
+  import { takeBrought } from '../lib/picture/brought.ts';
   import { pictureIn } from '../lib/picture/read-picture.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
   import { gradeMark } from '../lib/grades.ts';
@@ -118,6 +119,8 @@
   let setupButton = $state<HTMLButtonElement>();
   /** The picture the position is read from, in place of a FEN or a PGN. */
   let picture = $state.raw<File>();
+  /** Whether the Board shows it by now: a question before that would be about the position it replaces. */
+  let pictureShown = $state(false);
   let pictureInput = $state<HTMLInputElement>();
   let setupForm = $state<HTMLFormElement>();
 
@@ -254,6 +257,8 @@
   async function why(question: string): Promise<void> {
     // The answer takes the Coach tab's room; the tab the Player picked stays their choice next time.
     tab = 'coach';
+    settingUp = false;
+    picture = undefined;
     await coach.why(whyAbout(), question);
   }
 
@@ -375,6 +380,7 @@
     settingUp = true;
     setupError = '';
     picture = file;
+    pictureShown = false;
     await tick();
     if (panelBody) panelBody.scrollTop = 0;
     setupForm?.focus();
@@ -389,8 +395,12 @@
 
   /** Shown as the picture is, so the two are easy to compare. */
   function setUpFromPicture(fen: string, bottom: Side): void {
+    // Typed for this picture, often before it was pasted.
+    const question = questionDraft;
     coach.reset();
     start({ startFen: fen, moves: [] });
+    questionDraft = question;
+    pictureShown = true;
     orientation = bottom;
     setupNote = `Position set up: ${SIDE_NAMES[turnOf(fen)]} to move.`;
   }
@@ -428,6 +438,11 @@
     newBoard();
   }
   resume();
+  const brought = takeBrought();
+  if (brought) {
+    questionDraft = brought.question;
+    void usePicture(brought.picture);
+  }
   $effect(() => {
     if (settingUp && setupError) return;
     const moves = (l: Line) => ({ moves: l.moves.map((m) => m.uci), cursor: l.cursor });
@@ -567,6 +582,7 @@
         empty={tab === 'coach' && !settingUp ? 'Ask the Coach why below: its answers show here.' : undefined}
         thread={coach}
         bind:question={questionDraft}
+        closed={picture && !pictureShown ? 'Your picture comes first' : undefined}
         onwhy={why}
         {whyAbout}
         online={showChecked}

@@ -635,3 +635,38 @@ for (const width of [1280, 390]) {
     await expect.poll(() => fenOf(page)).toBe('rn2k2r/pp1q1pbp/3p4/4p3/4n3/2N5/PPP2PPP/R1BQK2R w KQkq - 0 10');
   });
 }
+
+for (const width of [1280, 390]) {
+  test(`at ${width}px, a screenshot given to the Coach is read on the Board, and the question typed with it is asked there`, { tag: width === 390 ? '@browsers' : [] }, async ({ paired: page, app }) => {
+    const pieces = 'r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R';
+    await playedGames(app);
+    await page.setViewportSize({ width: 1200, height: 900 });
+    await page.goto(`${app.url}/#/board`);
+    await page.getByRole('button', { name: 'Set up a position' }).click();
+    await page.getByRole('textbox', { name: /^Paste a screenshot/ }).fill(`${pieces} w KQkq - 4 4`);
+    await page.getByRole('button', { name: 'Set up', exact: true }).click();
+    await expect.poll(() => fenOf(page, 'Chess board')).toContain(pieces);
+    await page.waitForTimeout(400);
+    const picture = { name: 'IMG_0001.PNG', mimeType: 'image/png', buffer: await page.screenshot() };
+
+    await page.setViewportSize({ width, height: width === 1280 ? 800 : 664 });
+    await page.goto(`${app.url}/#/profile`);
+    await page.getByRole('textbox', { name: 'Your question' }).fill('What is White’s plan here?');
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: 'Ask about a picture of a board' }).click();
+    await (await chooser).setFiles(picture);
+    const form = page.getByRole('form', { name: 'Set up a position' });
+    await expect(form.getByRole('status')).toHaveText(/^Does the board match your picture\?/);
+    await form.getByRole('radio', { name: 'Black' }).first().check();
+    await page.getByRole('button', { name: 'Ask the Coach why' }).click();
+    await expect(form).toHaveCount(0);
+    await expect(page.getByRole('log').getByText('What is White’s plan here?')).toBeVisible();
+    await expect.poll(() => app.coach.briefs.at(-1)).toMatchObject({ question: 'What is White’s plan here?', fen: `${pieces} b KQkq - 0 1` });
+    // Coming back doesn't read it again.
+    await page.goBack();
+    await expect(page.getByRole('textbox', { name: 'Your question' })).toHaveValue('');
+    await page.goForward();
+    await expect(page.getByRole('log').getByText('What is White’s plan here?')).toBeVisible();
+    await expect(form).toHaveCount(0);
+  });
+}

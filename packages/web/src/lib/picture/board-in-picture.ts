@@ -9,6 +9,8 @@ export interface BoardInPicture {
   placement: string;
   /** How sure each square is, 0 to 1, from the picture's bottom left, row by row upwards. */
   confidences: number[];
+  /** The side at the bottom, by the numbers along the board's edge, where they can be read. */
+  numbered?: Side | undefined;
   /** The board alone, cut out of the picture. */
   cut: Blob;
 }
@@ -37,6 +39,8 @@ export interface PictureReading {
   /** The places in `squares` the Player is asked about. */
   unsure: number[];
   bottom: Side;
+  /** Neither the numbers nor the pawns said which side is at the bottom. */
+  eitherSide: boolean;
   cut: Blob;
 }
 
@@ -45,10 +49,17 @@ export function readingOf(found: BoardInPicture | null): PictureReading | undefi
   if (!found) return undefined;
   const squares = spread(found.placement);
   const unsure = squares.flatMap((_, place) => (found.confidences[(7 - Math.floor(place / 8)) * 8 + (place % 8)]! < SURE ? [place] : []));
-  const reading = { squares, unsure, bottom: resolveOrientation(found.placement).orientation, cut: found.cut };
+  const reading = {
+    squares,
+    unsure,
+    bottom: found.numbered ?? resolveOrientation(found.placement).orientation,
+    eitherSide: !found.numbered && !(squares.includes('P') && squares.includes('p')),
+    cut: found.cut,
+  };
   const possible = sidesToMove(reading, reading.bottom).length > 0;
-  // A page without a board can look like an empty one with a piece or two. One king may be among the squares to put right.
-  if (unsure.length > MOST_ASKED || (!possible && !(unsure.length && /k/i.test(found.placement)))) return undefined;
+  // A page without a board can look like an empty one with a letter taken for a king. One king may be among the squares to put right.
+  const mendable = unsure.length > 0 && /k/i.test(found.placement) && squares.filter((piece) => piece !== '1').length > 1;
+  if (unsure.length > MOST_ASKED || (!possible && !mendable)) return undefined;
   return reading;
 }
 

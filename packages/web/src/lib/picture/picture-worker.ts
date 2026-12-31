@@ -1,6 +1,7 @@
 // Finds the board in a picture and reads what stands on it, beside the page. Nothing leaves the device.
 import { extractTiles, probsToPlacement, recognizeGray, rgbaToGray } from '@scoriiu/fenshot';
 import type { BoardInPicture } from './board-in-picture.ts';
+import { drawnDigits, sideByNumbers } from './edge-numbers.ts';
 import { tileNetwork } from './tile-network.ts';
 
 export interface PictureAsked {
@@ -29,7 +30,7 @@ async function read({ picture, model }: PictureAsked): Promise<BoardInPicture | 
   const { x0, y0, x1, y1 } = found.corners;
   const cut = new OffscreenCanvas(CUT_SIDE, CUT_SIDE);
   cut.getContext('2d')!.drawImage(image, x0 / scale, y0 / scale, (x1 - x0) / scale, (y1 - y0) / scale, 0, 0, CUT_SIDE, CUT_SIDE);
-  return { placement: found.placement, confidences: found.confidences, cut: await cut.convertToBlob() };
+  return { placement: found.placement, confidences: found.confidences, numbered: sideByNumbers(grey, found.corners, drawnDigits()), cut: await cut.convertToBlob() };
 }
 
 self.onmessage = ({ data }: MessageEvent<PictureAsked>) => {

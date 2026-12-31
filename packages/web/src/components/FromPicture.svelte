@@ -32,6 +32,7 @@
   /** The hard ones by name, for the first line: what to choose may be below a phone's fold. */
   let hard = $state('');
   let bottom = $state<Side>('white');
+  let eitherSide = $state(false);
   /** The Player's own choice; until then, whoever is likelier. */
   let chosen = $state<Side>();
   const can = $derived(stage === 'read' ? sidesToMove({ squares }, bottom) : []);
@@ -45,7 +46,7 @@
       stage = 'failed';
       return;
     }
-    ({ squares, unsure: asked, bottom } = reading);
+    ({ squares, unsure: asked, bottom, eitherSide } = reading);
     hard = asked.map((place) => squareAt(place, bottom)).join(', ');
     src = URL.createObjectURL(reading.cut);
     stage = 'read';
@@ -65,7 +66,7 @@
       {#if stage === 'reading'}Reading your picture…
       {:else if stage === 'failed'}No board could be read in this picture. It works best with a screenshot that shows the whole board, straight from above.
       {:else if !toMove}No game can reach this position. Check the squares, and from which side it is seen.
-      {:else}Does the board match your picture?{hard && ` Hard to read: ${hard}.`}{/if}
+      {:else}Does the board match your picture?{hard && ` Hard to read: ${hard}.`}{eitherSide ? ' Check from which side it is seen.' : ''}{/if}
     </p>
     {#if stage === 'read'}
       <fieldset>

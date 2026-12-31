@@ -17,6 +17,13 @@ describe('a board read from a picture', () => {
     expect(sidesToMove({ squares }, bottom)).toEqual(['black', 'white']);
   });
 
+  test('is seen from the side its numbers say, and otherwise leaves the side to the Player when the pawns can’t say', () => {
+    const endgame = { placement: '8/PP4k1/8/8/8/8/5ppK/8', confidences: sure(), cut };
+    expect(readingOf({ ...endgame, numbered: 'white' })).toMatchObject({ bottom: 'white', eitherSide: false });
+    expect(readingOf({ ...endgame, numbered: 'black' })).toMatchObject({ bottom: 'black', eitherSide: false });
+    expect(readingOf({ ...endgame, placement: '8/6k1/8/8/8/8/5q1K/8' })).toMatchObject({ eitherSide: true });
+  });
+
   test('names the squares that were hard to read, from either side', () => {
     // The network counts from the bottom left of the picture, a FEN from the top left.
     const confidences = sure();
@@ -32,6 +39,7 @@ describe('a board read from a picture', () => {
     expect(readingOf({ placement: START, confidences: sure().fill(0.5, 0, 9), cut })).toBeUndefined();
     expect(readingOf({ placement: '8/8/8/8/8/8/8/8', confidences: sure(), cut })).toBeUndefined();
     expect(readingOf({ placement: '8/8/7P/8/8/8/8/8', confidences: sure().fill(0.5, 0, 3), cut })).toBeUndefined();
+    expect(readingOf({ placement: '8/8/7K/8/8/8/8/8', confidences: sure().fill(0.5, 0, 3), cut })).toBeUndefined();
   });
 
   test('has only the side in check to move', () => {

@@ -23,6 +23,7 @@
   import { gameAt } from '../lib/game-words.ts';
   import { router } from '../lib/router.svelte.ts';
   import { landIfLost } from '../lib/screen-focus.ts';
+  import { toBoard as pictureToBoard } from '../lib/picture/brought.ts';
   import { chanceLink, startLink } from '../lib/starts.ts';
   import { talkBoard, type PutBoard } from '../lib/talk-board.svelte.ts';
   import { keptPlan } from '../lib/plan.svelte.ts';
@@ -238,7 +239,7 @@
     {#if picture.games && api.coach.provider !== 'off'}
       {#if !coach.entries.length}<p class="muted ideas">What do you think costs you most games? Say it, and see if it’s true. Or ask what kind of player you are, or to practise something on your own games.</p>{/if}
       {#if talkBoard.shown && !boardBeside}<TalkBoard board={talkBoard} onclose={closeBoard} onanother={canAsk() ? another : undefined} fetching={coach.busy} />{/if}
-      <CoachPanel thread={coach} onwhy={ask} onboard={showAgain} onBoard={talkBoard.shown} placeholder={suggested} aboutPlayer standalone onremembered={() => remembers?.show()} />
+      <CoachPanel thread={coach} onwhy={ask} onboard={showAgain} onBoard={talkBoard.shown} placeholder={suggested} aboutPlayer standalone onpicture={pictureToBoard} onremembered={() => remembers?.show()} />
     {/if}
     {#if picture.best.length}
       <h3>Your best moves</h3>

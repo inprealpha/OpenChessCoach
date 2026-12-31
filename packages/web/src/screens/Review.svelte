@@ -34,7 +34,7 @@
   import { chanceSeen } from '../lib/kept-chances.svelte.ts';
   import { forgetReview, keepReview, keptReviews } from '../lib/kept-review.ts';
   import Icon from '../score/Icon.svelte';
-  import { narrow } from '../lib/narrow.svelte.ts';
+  import { narrow, reviewUnderBoard } from '../lib/narrow.svelte.ts';
   import { titleFrom } from '../lib/page-title.svelte.ts';
   import { profile } from '../lib/profile.svelte.ts';
   import { desktopBack, droppedConnection, runningReview, startReview, type ReviewRun } from '../lib/review-runs.svelte.ts';
@@ -78,10 +78,14 @@
   const talk = new TalkBoard();
   /** The board shows the position before the selected move, where the decision was made. */
   let beforeMove = $state(false);
+  /** The Review opened on its summary: until the first step the board shows how the game ended, not the start that all games share. */
+  let opensOnEnd = $state(false);
   const drafts = $state<Record<string, string>>({});
   let opener = '';
   let previous: Page | undefined;
   let detailsOpen = $state(false);
+  /** Only while the summary is there to read: the strip of moves under a phone's board stands at the start. */
+  const onEnd = $derived(opensOnEnd && (!reviewUnderBoard.current || detailsOpen || page === 'summary'));
   let branchOpen = $state(false);
   // The same move can be revisited after the whole Scoresheet has unmounted.
   // Keep only its reading position, for the lifetime of this Review.
@@ -199,12 +203,14 @@
     // Straight from trying their mistakes, the Player hears the story of the game first: it gives nothing away any more.
     if (router.route.query.ply === '0') {
       goto(0);
+      opensOnEnd = true;
       detailsOpen = true;
       return;
     }
     // Where no move cost the Player a won game, as when their time ran out, it opens on the summary, which says so.
     const first = wonButNotWon(game, saved)?.byMove === false ? undefined : openingMoment(saved);
     goto(first ? first.ply : 0, true);
+    opensOnEnd = !first;
   }
 
   function prepare(detail: GameDetail): void {
@@ -517,13 +523,14 @@
     leaveVariation();
     line.goTo(cursor);
     beforeMove = before && line.cursor > 0;
+    opensOnEnd = false;
     if (draftKey !== from) leavePosition();
   }
 
   /** Steps through the variation while the board shows one, otherwise through the game. */
   function step(where: Step): void {
     if (!variation.active) {
-      goto({ first: 0, previous: shownIndex - 1, next: shownIndex + 1, last: line.moves.length }[where]);
+      goto({ first: 0, previous: shownIndex - 1, next: onEnd ? 1 : shownIndex + 1, last: line.moves.length }[where]);
       return;
     }
     showVariationMove(where);
@@ -639,7 +646,7 @@
   const threats = new ThreatView(threatOnDesktop);
   const momentFen = $derived(beforeMove ? line.lastMove?.fenBefore : undefined);
   /** The game's position on the board: the one before the selected move, or after it. */
-  const shownIndex = $derived(momentFen ? line.cursor - 1 : line.cursor);
+  const shownIndex = $derived(onEnd ? line.moves.length : momentFen ? line.cursor - 1 : line.cursor);
   // The same move can follow different replies. Keep each question with
   // its exact path, including the distinction between Before and After.
   const draftKey = $derived(asksGame ? 'game' : variation.active
@@ -659,9 +666,9 @@
   });
   /** The Move Grade of the move that reached the position on the board, on the square it landed on. */
   const mark = $derived(variation.active ? variation.mark : gradeMark(line.moves[shownIndex - 1], review?.moves[shownIndex - 1]?.grade));
-  const boardFen = $derived(variation.active ? variation.fen : momentFen ?? line.fen);
+  const boardFen = $derived(variation.active ? variation.fen : momentFen ?? (onEnd ? line.moves.at(-1)?.fenAfter : undefined) ?? line.fen);
   /** The move that reached the position on the board. */
-  const shownLast = $derived(variation.active ? variation.line.lastMove : momentFen ? undefined : line.lastMove);
+  const shownLast = $derived(variation.active ? variation.line.lastMove : momentFen ? undefined : line.moves[shownIndex - 1]);
   // One set of arrows at a time: the Coach's while it answers, otherwise the move played and the
   // Engine's best on a decision, with the threat when the Player asked for it.
   const arrows = $derived(
@@ -766,7 +773,7 @@
           refusal={opponent.waiting ? 'Turn off Auto reply to move for both sides.' : undefined}
           lastMove={shownLast}
           arrows={arrows}
-          highlights={coach.highlights} gradeMark={variation.active ? opponent.isReply(variation.line.lastMove) ? undefined : mark : momentFen ? undefined : mark}
+          highlights={coach.highlights} gradeMark={variation.active ? opponent.isReply(variation.line.lastMove) ? undefined : mark : momentFen || onEnd ? undefined : mark}
           label="Review board" {onwarning} onmove={onplay} />
       {/key}
     {/snippet}

@@ -1218,7 +1218,7 @@
 
 <section class="screen engine-game" class:page={!game} class:board-screen={!!game} class:preparing={!game} bind:this={screen}>
   {#if !game}
-    <header><h1>Engine Game</h1></header>
+    <header><h1>Play a game</h1></header>
   {:else}
     <Mast bind:this={mast} title={narrow.on ? `You play ${SIDE_NAMES[game.playerSide]}` : 'Engine Game'} name="Engine Game" back={{ href: '#/', text: 'Menu', label: 'Main menu' }}
       menu={{ label: 'Game options', text: 'Game' }} items={finished ? signsItem : gameItems} onflip={() => (flipped = !flipped)}>
@@ -1313,7 +1313,7 @@
         </label>
       {/if}
       {#if from}<p class="muted">{playerFirst(from) ? 'You move first.' : 'Your opponent moves first.'}</p>{/if}
-      <button type="submit">{from && from.because !== 'shown' ? 'Play on' : 'Start the Engine Game'}</button>
+      <button type="submit">{from && from.because !== 'shown' ? 'Play on' : 'Start the game'}</button>
     </form>
   {:else}
     <div class="board-layout">
@@ -1546,7 +1546,8 @@
   .setup .practise .words { margin: 0; width: auto; height: auto; flex: 1; filter: none; padding-block: 10px; }
   .practise small { display: block; font-size: var(--type-14); font-weight: var(--weight-text); letter-spacing: var(--space-text); }
   .setup p { margin: 0; }
-  .setup button { min-height: 48px; align-self: start; }
+  /* The way on stays in sight whatever is above it: the choices are taller than a laptop's window. */
+  .setup button { min-height: 48px; align-self: start; position: sticky; bottom: 8px; z-index: 2; box-shadow: 0 0 0 8px var(--bg), 0 12px 0 8px var(--bg); }
   @media (max-width: 820px) {
     .engine-game.preparing { max-width: 35rem; padding-top: var(--space); }
     .setup { grid-template-columns: minmax(0, 47fr) minmax(0, 49fr); grid-template-rows: auto; column-gap: 4%; }
@@ -1555,10 +1556,9 @@
     .setup > :not(.preview, .colours) { grid-column: 1 / -1; }
     .setup p { font-size: var(--type-14); }
   }
-  /* The way on stays under the thumb, as in the bar beside a board, whatever is above it. */
   @media (max-width: 820px), (max-height: 500px) {
     .engine-game.preparing { padding-bottom: 0; }
-    .setup button { position: sticky; bottom: 8px; margin-bottom: 8px; z-index: 2; box-shadow: 0 0 0 8px var(--bg), 0 12px 0 8px var(--bg); }
+    .setup button { margin-bottom: 8px; }
     /* Over the keyboard it would cover what is typed. */
     :global(html.typing) .setup button { position: static; }
   }

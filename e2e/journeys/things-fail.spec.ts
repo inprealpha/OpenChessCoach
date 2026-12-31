@@ -45,7 +45,7 @@ async function go(page: Page, hash: string): Promise<void> {
 
 test('storage full and the desktop there: a finished Engine Game goes straight to the desktop', async ({ paired: page, app }) => {
   await go(page, '#/engine-game');
-  await page.getByRole('button', { name: 'Start the Engine Game' }).click();
+  await page.getByRole('button', { name: 'Start the game' }).click();
   await play(page, 'e2e4', GAME_BOARD);
   await expect(page.getByRole('group', { name: GAME_BOARD })).toHaveAttribute('data-fen', / w /);
   await fillStorage(page);

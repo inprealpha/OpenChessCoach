@@ -131,8 +131,8 @@ for (const height of [BARS_SHOWING, FULL_HEIGHT]) {
 
     test('an Engine Game', async ({ paired: page, app }) => {
       await page.goto(`${app.url}/#/engine-game`);
-      await button(page, 'Start the Engine Game').scrollIntoViewIfNeeded();
-      await button(page, 'Start the Engine Game').tap();
+      await button(page, 'Start the game').scrollIntoViewIfNeeded();
+      await button(page, 'Start the game').tap();
       const status = page.getByRole('status', { name: 'Game status' });
       await expect(status).toContainText('Your move');
       await throughTheBars(page, height);

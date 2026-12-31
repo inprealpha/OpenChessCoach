@@ -12,6 +12,7 @@
   import Icon from '../score/Icon.svelte';
   import { store } from '../lib/storage.ts';
   import { decisionsMade, suggestNext } from '@chess-coach/shared/content/course';
+  import { openingFamily } from '@chess-coach/shared/openings';
   import { opponentName } from '@chess-coach/shared/opponent';
   import type { GameSummary, NewGames, SecondChance, SecondChances } from '@chess-coach/shared/protocol';
   import { PER_DAY } from '@chess-coach/shared/second-chance';
@@ -328,7 +329,7 @@
     { href: '#/second-chances', title: 'Second chances', role: 'queen', text: waiting, works: Boolean(offline && (chances?.scan.total || today)) },
     { href: '#/profile?ask=1', title: 'Ask about your play', role: 'pawn', text: keptPlan.wanted ? 'Your games can tell. Or get a plan.' : keptWork.shown ? 'An idea about your play? See if it’s true.' : 'What costs you most? Your games can tell.', works: false },
     { href: '#/lessons', title: 'Lessons', role: 'rook', works: cached,
-      text: lessonToName && (playing || planned || offered || resigned || won || playNext) ? `Next: ${lessonToName.lesson.name}${lessonToName.why === 'yours' ? ', from your games' : ''}.` : 'Themes, openings and endgames.' },
+      text: lessonToName && (playing || planned || offered || resigned || won || playNext) ? `Next: ${lessonToName.lesson.name}.` : 'Themes, openings and endgames.' },
     { href: '#/puzzles', title: 'Puzzles', role: 'knight', text: 'Find the move in a real game.', works: cached },
     { href: '#/engine-game', title: 'Play a game', role: 'king', works: cached || engineStatus.ready,
       text: inProgress && !playing && !undecided ? `Your game waits at move ${inProgress.moveNumber}.` : gotAway ? 'Or win one that got away.' : 'At your level, or like somebody you know.' },
@@ -363,7 +364,7 @@
   <a href={`#/review/${g.id}?view=score`}>
     <div>
       <strong>{g.opponent}</strong>
-      <span class="muted">{outcome(g)}{g.opening ? ` · ${g.opening}` : ''}</span>
+      <span class="muted">{outcome(g)}{g.opening ? ` · ${openingFamily(g.opening)}` : ''}</span>
       <!-- Not how many of its moves are worth another try: beside the day's five, half of the readers couldn't tell whether they were the same. -->
     </div>
     {g.hasReview ? 'Open Review' : 'Review'} <Icon name="arrow" />

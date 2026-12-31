@@ -23,7 +23,7 @@ test.describe('on a small phone with large text', { tag: '@browsers' }, () => {
     await page.goto(`${app.url}/#/engine-game`);
     await page.reload();
     await page.getByRole('radio', { name: 'About 800' }).check();
-    await page.getByRole('button', { name: 'Start the Engine Game' }).click();
+    await page.getByRole('button', { name: 'Start the game' }).click();
     await play(page, 'e2e4');
     await expect(page.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(2);
     await play(page, 'f1a6');
@@ -101,7 +101,7 @@ test.describe('on a small phone with large text', { tag: '@browsers' }, () => {
     await late(page, 1000, 'games.saveEngineGame');
     await page.goto(`${app.url}/#/engine-game`);
     await page.reload();
-    await page.getByRole('button', { name: 'Start the Engine Game' }).click();
+    await page.getByRole('button', { name: 'Start the game' }).click();
     await play(page, 'e2e4');
     await expect(page.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(2);
     await page.getByRole('button', { name: 'Game options' }).click();

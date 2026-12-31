@@ -1017,7 +1017,7 @@ test('the Engine’s reply in an Engine Game slides its piece', async ({ paired,
   const BOARD = 'Engine Game board';
   await paired.goto(`${app.url}/#/engine-game`);
   await paired.getByRole('radio', { name: 'White' }).check();
-  await paired.getByRole('button', { name: 'Start the Engine Game' }).click();
+  await paired.getByRole('button', { name: 'Start the game' }).click();
   await expect(square(paired, 'e2', BOARD)).toHaveAccessibleName('e2, white pawn');
   await recordSlides(paired);
   await play(paired, 'e2e4', BOARD);
@@ -1481,7 +1481,7 @@ test.describe('when the Engine can’t start', () => {
     await page.goto(`${app.url}/#pair=${app.code}`);
     await expect(connection(page)).toHaveText(/Desktop connected/);
     await page.goto(`${app.url}/#/engine-game`);
-    await page.getByRole('button', { name: 'Start the Engine Game' }).click();
+    await page.getByRole('button', { name: 'Start the game' }).click();
     await play(page, 'e2e4', 'Engine Game board');
     await expect(page.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(2);
     // The move is graded too, which shows once the game is over.
@@ -1513,7 +1513,7 @@ test.describe('when the Engine can’t start', () => {
     await page.goto(`${app.url}/#pair=${app.code}`);
     await expect(connection(page)).toHaveText(/Desktop connected/);
     await page.goto(`${app.url}/#/engine-game`);
-    await page.getByRole('button', { name: 'Start the Engine Game' }).click();
+    await page.getByRole('button', { name: 'Start the game' }).click();
     await play(page, 'e2e4', 'Engine Game board');
     await expect(page.getByRole('status', { name: 'Game status' })).toContainText('Loading the Engine');
     await expect.poll(() => asked).toBe(1);

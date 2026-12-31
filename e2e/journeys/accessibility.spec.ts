@@ -119,7 +119,7 @@ for (const look of [
 
     await open('engine-game', 'Your colour');
     await page.getByRole('radio', { name: 'White' }).check();
-    await page.getByRole('button', { name: 'Start the Engine Game' }).click();
+    await page.getByRole('button', { name: 'Start the game' }).click();
     await play(page, 'f2f3');
     await answered(page);
     await check('an Engine Game');
@@ -161,7 +161,7 @@ test('without a mouse or a look at the board, an Engine Game says every move and
   await page.reload();
   await page.getByRole('radio', { name: 'White' }).check();
   await page.getByRole('radio', { name: 'About 1200' }).check();
-  await page.getByRole('button', { name: 'Start the Engine Game' }).press('Enter');
+  await page.getByRole('button', { name: 'Start the game' }).press('Enter');
   // Start goes away once pressed. The keyboard is at the board, not back at the top of the page.
   await expect(board(page)).toBeFocused();
   await expect(page.getByText('White: king e1, queen d1, rooks a1 and h1, bishops c1 and f1, knights b1 and g1, pawns a2, b2, c2, d2, e2, f2, g2 and h2.')).toHaveCount(1);
@@ -209,7 +209,7 @@ test('on a phone, the reason for a Blunder is said when it comes', async ({ pair
   await page.reload();
   await page.getByRole('radio', { name: 'White' }).check();
   await page.getByRole('radio', { name: 'About 1200' }).check();
-  await page.getByRole('button', { name: 'Start the Engine Game' }).click();
+  await page.getByRole('button', { name: 'Start the game' }).click();
   await play(page, 'f2f3');
   await answered(page);
   await play(page, 'g2g4');
@@ -394,7 +394,7 @@ test.describe('with text at twice its size on a phone', () => {
     expect(await cells.evaluateAll((all) => all.filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.textContent.trim()))).toEqual([]);
     await page.getByRole('radio', { name: 'White' }).check();
     await page.getByRole('radio', { name: 'About 1200' }).check();
-    await page.getByRole('button', { name: 'Start the Engine Game' }).click();
+    await page.getByRole('button', { name: 'Start the game' }).click();
     await play(page, 'f2f3');
     await answered(page);
     await play(page, 'g2g4');

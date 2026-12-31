@@ -8,7 +8,7 @@
 
 <script lang="ts">
   // The whole game on one page: the Coach's overview, every key moment with what it cost, and on a
-  // phone all the moves. It opens at the start of the game and over any move. A move picked here
+  // phone all the moves. It opens over how the game ended, or over any move. A move picked here
   // takes the board to it.
   import { flushSync, untrack } from 'svelte';
   import type { GradedMove } from '@chess-coach/shared/analysis';

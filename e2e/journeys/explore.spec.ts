@@ -102,7 +102,7 @@ test.describe('the Review board', () => {
     await box.press('Enter');
     await paired.getByRole('link', { name: 'Play on from here as Black' }).click();
     await expect(paired.getByRole('heading', { name: 'You have Black' })).toBeVisible();
-    await paired.getByRole('button', { name: 'Start the Engine Game' }).click();
+    await paired.getByRole('button', { name: 'Start the game' }).click();
     await expect(paired.getByRole('group', { name: 'Engine Game board' })).toHaveAttribute('data-fen', fenAfter);
   });
 
@@ -211,7 +211,7 @@ test('an Engine Game’s board takes moves once the game is over', async ({ pair
   await paired.goto(`${app.url}/#/engine-game`);
   await paired.getByRole('radio', { name: 'White' }).check();
   await paired.getByRole('radio', { name: 'About 1200' }).check();
-  await paired.getByRole('button', { name: 'Start the Engine Game' }).click();
+  await paired.getByRole('button', { name: 'Start the game' }).click();
   await play(paired, 'e2e4', BOARD);
   const moves = paired.getByRole('list', { name: 'Moves' });
   await expect(moves.getByRole('button')).toHaveCount(2);

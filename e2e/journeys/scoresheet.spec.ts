@@ -2,7 +2,7 @@
 // never stand up a separate game to render the example.
 import type { Locator, Page } from '@playwright/test';
 import { CoachClient } from '../../packages/backend/src/client.ts';
-import { playLine } from '../../packages/shared/src/chess.ts';
+import { INITIAL_FEN, playLine } from '../../packages/shared/src/chess.ts';
 import { board, bothSides, coachIdle, endWithQf3, expect, fenOf, finishedReview, openSummary, play, reviewMade, square, test, type AppFixture } from '../fixtures/app.ts';
 
 const btn = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
@@ -795,4 +795,37 @@ test('at the start of the game the way on names the worst moment, which needn’
   await page.getByRole('button', { name: 'Worst moment' }).click();
   await expect(page.getByRole('heading', { name: 'Worst moment' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Next moment' })).toBeVisible();
+});
+
+test('a summary opens over how the game ended, and only a move that went wrong is red', async ({ paired: page, app }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const client = await CoachClient.connect(app.url, app.token);
+  try {
+    const { game } = await client.request('games.importPgn', { pgn: '[Result "0-1"]\n\n1. e4 e5 2. Nf3 Nc6 3. Nxe5 Nxe5 0-1', playerSide: 'white' });
+    await page.goto(`${app.url}/#/review/${game.id}?view=score`);
+    await btn(page, 'Start the Review').click();
+    await expect(btn(page, /^3\. Nxe5,/)).toBeVisible({ timeout: 60_000 });
+    await page.goto(`${app.url}/#/games`);
+    await expect(page.getByRole('heading', { name: 'Your games', exact: true })).toBeVisible();
+    await page.goto(`${app.url}/#/review/${game.id}?view=score&ply=0`);
+    const end = playLine(INITIAL_FEN, ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f3e5', 'c6e5']).at(-1)!.fenAfter;
+    await expect(board(page)).toHaveAttribute('data-fen', end);
+    // Nothing on the board says that White resigned.
+    await expect(page.getByText('Black wins', { exact: true })).toBeVisible();
+    // A move of the Player's own goes on from there, and the way back leads there again.
+    await play(page, 'd2d4', 'Review board');
+    await btn(page, 'Back to Review').click();
+    await expect(board(page)).toHaveAttribute('data-fen', end);
+    await btn(page, 'Next move').click();
+    const tint = (name: string) => square(page, name).evaluate((el) => getComputedStyle(el).backgroundColor);
+    await expect(board(page)).not.toHaveAttribute('data-fen', end);
+    const fine = await tint('e4');
+    await btn(page, /^3\. Nxe5,/).click();
+    await btn(page, 'After').click();
+    await expect(page.locator('.grade-symbols')).toBeVisible();
+    // Both squares are light or dark together with e4: only the grade can change the colour.
+    await expect.poll(() => tint('f3')).not.toBe(fine);
+  } finally {
+    await client.close();
+  }
 });

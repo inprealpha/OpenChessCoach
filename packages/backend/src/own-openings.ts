@@ -1,5 +1,6 @@
 // Which openings the Player gets, counted from their own games each time it is asked for (shared/own-openings.ts).
 import { INITIAL_FEN, otherSide, playLine, positionKey, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
+import { openingFamily } from '@chess-coach/shared/openings';
 import type { OwnOpening, Replies } from '@chess-coach/shared/own-openings';
 import type { Db } from './db.ts';
 import { ownRows, type OwnGame } from './player-picture.ts';
@@ -16,13 +17,11 @@ const PLIES = 20;
 /** The moves that show an opening stop here. */
 const NAMED_PLIES = 10;
 
-export const openingFamily = (g: Pick<OwnGame, 'opening'>): string => g.opening.split(':')[0]!;
-
 export function ownOpenings(db: Db): OwnOpening[] {
   const games = ownRows(db, NEWEST).filter((g) => g.start_fen === INITIAL_FEN && g.opening !== 'Unknown opening');
   return (['white', 'black'] as const).flatMap((side) => {
     const byName = new Map<string, OwnGame[]>();
-    for (const g of games) if (g.player_side === side) byName.set(openingFamily(g), [...(byName.get(openingFamily(g)) ?? []), g]);
+    for (const g of games) if (g.player_side === side) byName.set(openingFamily(g.opening), [...(byName.get(openingFamily(g.opening)) ?? []), g]);
     return [...byName].filter(([, those]) => those.length >= LEAST_GAMES)
       .sort((a, b) => b[1].length - a[1].length)
       .slice(0, SHOWN)

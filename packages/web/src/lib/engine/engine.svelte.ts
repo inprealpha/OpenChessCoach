@@ -3,7 +3,6 @@ import { gradeFromAnalyses, type GameSoFar, type GradedMove } from '@chess-coach
 import { recordedGameStatus, type PlayedMove } from '@chess-coach/shared/chess';
 import { MOST_NODES, type Analysis, type EngineLine, type PlayOptions } from '@chess-coach/shared/engine';
 import { noBlunder } from '@chess-coach/shared/quick-look';
-import { findThreat, type Threat } from '@chess-coach/shared/threat';
 import { EngineCrashed } from '@chess-coach/shared/uci-engine';
 import { api } from '../api.svelte.ts';
 import { BrowserEngine, buildFor } from './browser-engine.ts';
@@ -194,24 +193,6 @@ export function analyse(fen: string, onProgress?: (a: Analysis) => void, multiPv
   if (onProgress && soFar) queueMicrotask(() => onProgress(soFar));
   if (onProgress && !hit.over) hit.following.push(onProgress);
   return hit.result;
-}
-
-/**
- * The opponent's threat in a position, for the Board and Engine Games: from the same cached
- * analyses as the board's lines, so a position already analysed costs one more search, of one
- * line, as on the desktop.
- */
-export function threat(fen: string): Promise<Threat | undefined> {
-  return findThreat((f, multiPv) => analyse(f, undefined, multiPv), fen);
-}
-
-/** The opponent's threat for a Review: from the desktop's Engine, which graded the game, unless it can't be reached. */
-export function threatOnDesktop(fen: string): Promise<Threat | undefined> {
-  return desktopFirst(
-    api.state === 'online',
-    async () => (await api.request('engine.threat', { fen })).threat ?? undefined,
-    () => threat(fen),
-  );
 }
 
 /**

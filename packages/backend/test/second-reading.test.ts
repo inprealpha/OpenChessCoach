@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { INITIAL_FEN, playSan } from '@chess-coach/shared/chess';
 import type { Brief } from '@chess-coach/shared/coach/brief';
 import { FakeCoach } from '../src/coach/fake.ts';
-import { CoachLimitError, type FalseWords, type ProofCall } from '../src/coach/port.ts';
+import { CoachLimitError, type FalseWords, type FormCall } from '../src/coach/port.ts';
 import { answersTo, lostTheReason, takeOut } from '../src/coach/second-reading.ts';
 import { client, instance, reviewed, rows } from './helpers.ts';
 
@@ -54,9 +54,9 @@ it('looks at what the Engine answers to the Player’s move and to each move the
 
 describe('a Review', () => {
   /** A Review of the seeded game, whose explanations are read again by `proofread`. */
-  async function read(proofread: (call: ProofCall) => Promise<FalseWords[]>, quality: 'best' | 'thrifty' = 'best', again?: string) {
-    const calls = vi.fn(proofread);
-    const coach = Object.assign(new FakeCoach({ chunkDelayMs: 0 }), { proofread: calls });
+  async function read(proofread: (call: FormCall) => Promise<FalseWords[]>, quality: 'best' | 'thrifty' = 'best', again?: string) {
+    const calls = vi.fn(async (call: FormCall) => ({ false: await proofread(call) }));
+    const coach = Object.assign(new FakeCoach({ chunkDelayMs: 0 }), { fillIn: calls });
     const app = await instance({ coachPort: coach });
     const c = await client(app);
     await c.request('settings.update', { quality });

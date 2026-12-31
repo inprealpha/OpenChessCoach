@@ -56,6 +56,10 @@ _Avoid_: Real-time analysis, commentary
 What to look at before choosing a move, without naming the move. The app says it, from the board and the Engine's line, with no Coach call. Offered in Engine Games, Puzzles and Lessons, and given unasked when a game stops a second time in one position.
 _Avoid_: Tip, suggestion, assist
 
+**Pupil**:
+A beginner that the Player teaches in their own words. It plays exactly by that, in positions from real games, so that the Player sees where what they go by helps and where it goes wrong. The Coach passes on what they said, the Engine says what went wrong, and after three corrections it has learnt it.
+_Avoid_: Student, bot, trainee
+
 **Lesson**:
 An interactive session that teaches a topic, such as an opening, a Theme, an endgame or a way of thinking during a game, by asking the Player to choose moves and explaining the consequences of their choice. It is one part of the Course, never the Course itself.
 _Avoid_: Tutorial, drill

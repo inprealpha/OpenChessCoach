@@ -12,7 +12,8 @@ import { otherSide, positionKey, SIDE_NAMES } from '@chess-coach/shared/chess';
 import { GRADE_WORDS, isSoundGrade } from '@chess-coach/shared/grader';
 import type { z } from 'zod';
 import type { BoardArgs } from './board-tool.ts';
-import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, type CoachCall, type CoachPort } from './port.ts';
+import { PUPIL_SCHEMA } from './prompts.ts';
+import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, type CoachCall, type CoachPort, type FormCall } from './port.ts';
 
 export type ScriptedReply =
   /** `questions` are what the fake Coach asks the Engine before it answers. */
@@ -89,6 +90,18 @@ export class FakeCoach implements CoachPort {
     return { state: 'ready' };
   }
 
+  /** The pupil gets what a few words stand for. Whatever comes after the first thing it was told, it takes as "but not if that loses a piece". */
+  async fillIn({ schema, prompt }: FormCall): Promise<unknown> {
+    if (schema !== PUPIL_SCHEMA) return { false: [] };
+    const said = [...prompt.matchAll(/^\d+\. (".*")$/gm)].map((m) => JSON.parse(m[1]!) as string);
+    const [rule] = Object.entries(PUPIL_KNOWS).filter(([word]) => said[0]!.toLowerCase().includes(word)).map(([, r]) => r);
+    return {
+      list: [...(said.length > 1 ? [{ way: 'never', move: 'leaves >= 3' }] : []), ...(rule ? [rule] : [])],
+      understood: said.length > 1 ? 'I don’t do it when I lose a piece.' : 'I do that whenever I can.',
+      missing: rule ? '' : 'I didn’t get that. Say which moves I should play.',
+    };
+  }
+
   async ask(call: CoachCall, onText: (delta: string) => void): Promise<CoachRawReply> {
     this.briefs.push(call.brief);
     this.models.push(call.model);
@@ -130,6 +143,11 @@ export class FakeCoach implements CoachPort {
     return reply;
   }
 }
+
+const PUPIL_KNOWS: Record<string, { way: 'never' | 'always'; move: string }> = {
+  check: { way: 'always', move: 'gives_check = 1' },
+  castle: { way: 'always', move: 'castles IS NOT NULL' },
+};
 
 function chunks(text: string): string[] {
   const words = text.split(/(?<=\s)/);

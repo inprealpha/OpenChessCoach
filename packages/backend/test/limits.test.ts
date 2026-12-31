@@ -37,7 +37,7 @@ describe('one device can’t keep the desktop from the others', () => {
     const asked = [
       c.request('engine.analyse', { fen: POSITIONS[0]! }),
       c.request('engine.grade', { fen: POSITIONS[1]!, uci: 'e7e5' }),
-      c.request('engine.threat', { fen: POSITIONS[2]! }),
+      c.request('engine.analyse', { fen: POSITIONS[2]! }),
       c.request('coach.ask', { ...why(3), moveUci: 'e7e5', playerSide: 'black' }),
     ].map((r) => r.catch(() => undefined));
     await vi.waitFor(() => expect(searches.going).toBeGreaterThanOrEqual(6));

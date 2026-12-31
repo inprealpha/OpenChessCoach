@@ -21,8 +21,8 @@ import { containsInternalText, wholeSentences } from './parse.ts';
 import type { BoardTool } from './board-tool.ts';
 import type { GamesTool } from './games-tool.ts';
 import { engineLimits, EngineTool, type AskPeople, type EngineCall } from './engine-tool.ts';
-import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, CoachUnreachedError, type CoachPort } from './port.ts';
-import { proofPrompt } from './prompts.ts';
+import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, CoachUnreachedError, type CoachPort, type FalseWords, type FormCall } from './port.ts';
+import { PROOF_SCHEMA, PROOFREADER, proofPrompt } from './prompts.ts';
 import { CoachRouter, PROVIDER_LABELS } from './router.ts';
 import { answersTo, lostTheReason, SECOND_READING_MS, takeOut } from './second-reading.ts';
 import { SharedAnswers } from './shared-answers.ts';
@@ -78,6 +78,7 @@ const NOTE_MODELS = ['opus', 'sonnet'];
 /** Before what the Engine found, when the Coach couldn't finish its answer. */
 const RAN_OUT = 'The Coach couldn’t finish its answer, but this much was checked.';
 const UNREACHED = 'Your desktop can’t reach the Coach. Check its internet connection.';
+const NO_ANSWER = 'The Coach couldn’t answer. Check your connection or choose another Coach in Settings.';
 const FIND_IT = 'What would you play here?';
 const MAX_THREADS = 200;
 /** How many sentences about a move tried are kept: a few weeks of Second chances. */
@@ -261,7 +262,7 @@ export class CoachService {
     const status = await this.coach.status();
     // Local login checks can outlive a Settings change or a second usage limit.
     if (provider !== this.provider || limit !== this.limits.get(provider)) return this.status();
-    return { ...status, provider, ...(NOTE_MODELS.includes(modelFor(this.settings(), 'lesson-turn')) ? {} : { quiet: true }), ...(this.speaksInPlay ? { inPlay: true } : {}) };
+    return { ...status, provider, ...(NOTE_MODELS.includes(modelFor(this.settings(), 'lesson-turn')) ? {} : { quiet: true }), ...(this.speaksInPlay ? { inPlay: true } : {}), ...(this.coach.fillIn ? { pupil: true } : {}) };
   }
 
   async similarModels(): Promise<CoachModels | undefined> {
@@ -364,6 +365,41 @@ export class CoachService {
     }, options.deadlineMs, () => soFar?.());
   }
 
+  /** Has the Coach fill in a form that the Player waits for. */
+  async fillIn(form: Pick<FormCall, 'system' | 'prompt' | 'schema'>, signal?: AbortSignal): Promise<unknown> {
+    const { provider, version, coach } = this;
+    return withCoachDeadline(signal, async (stop) => {
+      await this.assertAvailable();
+      if (!coach.fillIn) throw new AppError('coach-unavailable', 'This needs Claude as your Coach. Choose it in Settings.');
+      const free = await this.turn(stop, CALLS_AT_ONCE);
+      try {
+        await this.spend(provider);
+        return await coach.fillIn({ ...form, model: modelFor(this.settings(), 'about-player'), signal: stop });
+      } catch (err) {
+        if (stop.aborted || err instanceof AppError) throw err;
+        await this.assertStillThere(err, provider, version);
+        throw new AppError('coach-error', err instanceof CoachUnreachedError ? UNREACHED : NO_ANSWER);
+      } finally {
+        free();
+      }
+    });
+  }
+
+  /** Keeps in mind, and says, that a failed call means the Coach is at its limit or gone. */
+  private async assertStillThere(err: unknown, provider: CoachSelection, startedAtVersion: number): Promise<void> {
+    if (err instanceof CoachLimitError) {
+      const label = provider === 'off' ? 'Coach' : PROVIDER_LABELS[provider];
+      throw await this.setLimit(provider, err.resetsAt, `Your ${label} usage limit has been reached.`, true);
+    }
+    if (!(err instanceof CoachUnavailableError)) return;
+    // The old process can finish failing after a successful manual restart.
+    if (provider === this.provider && this.version === startedAtVersion) {
+      this.version++;
+      this.onStatus({ provider, state: 'unavailable', reason: err.message, retryable: true });
+    }
+    throw new AppError('coach-unavailable', err.message);
+  }
+
   /**
    * Whether the Coach may say why a move just played fails or works, in a game or a Second chance: only on
    * Opus. Sonnet's lead over the app's own words didn't hold on fresh games (8 bad of 42, the app 13), and it takes 3 to 5 seconds.
@@ -444,25 +480,14 @@ export class CoachService {
     } catch (err) {
       if (signal?.aborted || this.closed) throw new AppError('cancelled', 'Coach request cancelled.');
       this.log(coachName, ask, model, brief, null, [], tool?.calls);
-      if (err instanceof CoachLimitError) {
-        const label = provider === 'off' ? 'Coach' : PROVIDER_LABELS[provider];
-        throw await this.setLimit(provider, err.resetsAt, `Your ${label} usage limit has been reached.`, true);
-      }
-      if (err instanceof CoachUnavailableError) {
-        // The old process can finish failing after a successful manual restart.
-        if (provider === this.provider && this.version === startedAtVersion) {
-          this.version++;
-          this.onStatus({ provider, state: 'unavailable', reason: err.message, retryable: true });
-        }
-        throw new AppError('coach-unavailable', err.message);
-      }
+      await this.assertStillThere(err, provider, startedAtVersion);
       if (err instanceof CoachDeadlineError) throw err;
       const unreached = err instanceof CoachUnreachedError;
       const checked = unreached ? soFar(`${UNREACHED} The Engine checked this much.`) : soFar();
       if (checked) return checked;
       if (unreached) throw new AppError('coach-error', UNREACHED);
       // SDK failures can include complete prompts, command output or private paths.
-      throw new AppError('coach-error', 'The Coach couldn’t answer. Check your connection or choose another Coach in Settings.');
+      throw new AppError('coach-error', NO_ANSWER);
     } finally {
       stop.abort();
       signal?.removeEventListener('abort', cancel);
@@ -521,13 +546,13 @@ export class CoachService {
    */
   private async readAgain(ask: CoachAsk, brief: Brief, reply: CoachReply, { engine, signal }: AskOptions, provider: CoachSelection): Promise<string[]> {
     const { coach } = this;
-    if (ask.job !== 'review-moment' || !reply.text || reply.model !== 'opus' || !engine || !coach.proofread) return [];
+    if (ask.job !== 'review-moment' || !reply.text || reply.model !== 'opus' || !engine || !coach.fillIn) return [];
     const late = AbortSignal.timeout(SECOND_READING_MS);
     const stop = signal ? AbortSignal.any([signal, late]) : late;
     try {
       const answers = await answersTo(brief, reply.text, (fen) => engine.analyse(fen, 2, stop));
       await this.spend(provider);
-      const found = await coach.proofread({ model: PROOFREADER_MODEL, prompt: proofPrompt(brief, answers, reply.text), signal: stop });
+      const { false: found } = (await coach.fillIn({ model: PROOFREADER_MODEL, system: PROOFREADER, prompt: proofPrompt(brief, answers, reply.text), schema: PROOF_SCHEMA, signal: stop })) as { false: FalseWords[] };
       const read = takeOut(reply.text, found);
       if (lostTheReason(reply.text, read.text)) reply.lostReason = found.map(({ out, why }) => ({ said: out.trim(), because: why }));
       reply.text = read.text;

@@ -90,9 +90,9 @@ export class CoachRouter implements CoachPort {
     return target.ask(call, onText);
   }
 
-  get proofread(): CoachPort['proofread'] {
+  get fillIn(): CoachPort['fillIn'] {
     const target = this.current;
-    return target?.proofread?.bind(target);
+    return target?.fillIn?.bind(target);
   }
 
   async similarModels(): Promise<CoachModels | undefined> {

@@ -9,6 +9,7 @@ import type { CoachService } from '../coach/service.ts';
 import type { EngineService } from '../engine/service.ts';
 import type { EngineConfig } from '../server.ts';
 import type { NewPositions } from '../new-positions.ts';
+import type { PupilPosition } from '../pupil-moves.ts';
 import type { TemptingMovesService } from '../tempting-moves/service.ts';
 import type { TunnelManager } from '../tunnel.ts';
 import type { NewestVersion } from '../newest.ts';
@@ -51,6 +52,8 @@ export interface AppContext {
   temptingMoves: TemptingMovesService;
   /** Other people's positions, for Safe moves. */
   newPositions: NewPositions;
+  /** Where the pupil shows what it was taught. */
+  pupilPositions: readonly PupilPosition[];
   log: (line: string) => void;
   /** Ends the app, when it runs without a terminal to end it in. */
   stop?: () => void;

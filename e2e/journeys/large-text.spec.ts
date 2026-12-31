@@ -2,7 +2,7 @@
 import type { Page } from '@playwright/test';
 import { CoachClient } from '../../packages/backend/src/client.ts';
 import { legalMoves } from '../../packages/shared/src/chess.ts';
-import { boxOf, connection, expect, fenOf, play, test } from '../fixtures/app.ts';
+import { connection, expect, fenOf, play, test } from '../fixtures/app.ts';
 import { everyFrame } from '../fixtures/frames.ts';
 import { late } from '../fixtures/late.ts';
 import { playedGames } from '../fixtures/played-games.ts';
@@ -86,15 +86,6 @@ test.describe('on a small phone with large text', { tag: '@browsers' }, () => {
     await page.goto(app.url);
     await expect(connection(page)).toHaveText(/Desktop connected/);
     expect(await page.locator('.brand').evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
-  });
-
-  test('what a threat comes to is said without moving the board', async ({ paired: page, app }) => {
-    await page.goto(`${app.url}/#/board`);
-    const threat = page.getByRole('button', { name: 'Show threat' });
-    const { y } = await boxOf(page.locator('.board').first());
-    await threat.click();
-    await expect(threat).toContainText('No threat');
-    expect((await boxOf(page.locator('.board').first())).y).toBe(y);
   });
 
   test('a resigned game’s result comes into view at once, not by way of the top of the page', async ({ paired: page, app }) => {

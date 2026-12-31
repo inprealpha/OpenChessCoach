@@ -5,6 +5,7 @@
   import { SIDE_NAMES } from '@chess-coach/shared/chess';
   import { decisionsMade, LEVEL_NAMES, suggestNext, TRACK_NAMES, yoursSays, type CatalogueItem, type Suggestion } from '@chess-coach/shared/content/course';
   import { COURSE_LEVELS, TRACKS, type Track } from '@chess-coach/shared/content/lessons';
+  import { api } from '../lib/api.svelte.ts';
   import { lessonCatalogue } from '../lib/content.ts';
   import { lessonProgress, lessonStatus } from '../lib/lesson-progress.svelte.ts';
   import { profile } from '../lib/profile.svelte.ts';
@@ -103,6 +104,9 @@
             </a>
           </li>
         {/each}
+        {#if api.coachReady && api.coach.pupil}
+          <li><a href="#/pupil"><strong>Teach a beginner</strong> <span class="muted small">See if what you go by is true</span></a></li>
+        {/if}
       </ul>
     </nav>
   </div>

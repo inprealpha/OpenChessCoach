@@ -18,8 +18,8 @@ import { ownRows, type OwnGame } from './player-picture.ts';
 import type { KeptBack } from './quick-look.ts';
 import { keptTurns } from './turns.ts';
 
-/** What a move is, before the move and just after it. Squares and ranks as the Player sees them: rank 1 is their own first. */
-const ABOUT_A_MOVE = {
+/** What a move is, before the move and just after it, as a condition can ask about it. Squares and ranks as the Player sees them: rank 1 is their own first. */
+export const ABOUT_A_MOVE = {
   piece: "'pawn', 'knight', 'bishop', 'rook', 'queen' or 'king'",
   from_file: "'a' to 'h'", from_rank: '1 to 8 from the side of who moves: 1 is their own first rank',
   to_file: "'a' to 'h'", to_rank: '1 to 8 from the side of who moves',
@@ -51,7 +51,7 @@ const FILES = 'abcdefgh';
 const pawnFiles = (squares: Iterable<number>) => [...squares].map((s) => s & 7);
 const doubled = (f: number[]) => f.length - new Set(f).size;
 
-function aboutMove({ fenBefore: fen, uci, fenAfter }: PlayedMove, last: PlayedMove | undefined, movedBefore: number): AboutAMove {
+export function aboutMove({ fenBefore: fen, uci, fenAfter }: PlayedMove, last: PlayedMove | undefined, movedBefore: number): AboutAMove {
   const pos = positionFromFen(fen);
   const { turn: side, board } = pos;
   const them = otherSide(side);
@@ -84,14 +84,33 @@ type Row = Record<string, string | number | null>;
 /** A finished game never changes, and to read a few hundred of them takes a second or two. */
 const known = new WeakMap<Db, Map<number, Row[]>>();
 
+const castling = (line: readonly PlayedMove[]): Record<Side, number> => {
+  const at = (side: Side) => line.findIndex((m) => turnOf(m.fenBefore) === side && m.san.startsWith('O-O'));
+  return { white: at('white'), black: at('black') };
+};
+
+/** What is known before move `i` of a line, for the side to move in `fen`. */
+export function aboutTurn(fen: string, line: readonly PlayedMove[], i = line.length, castled = castling(line)) {
+  const side = turnOf(fen);
+  const wing = (at: number) => (at >= 0 && at < i ? (line[at]!.san.startsWith('O-O-O') ? 'long' : 'short') : null);
+  const { board } = positionFromFen(fen);
+  const last = line[i - 1];
+  const they = last && positionFromFen(last.fenBefore).board;
+  return {
+    move: moveNumberOf(fen), queens: board.queen.intersect(board.white).nonEmpty() && board.queen.intersect(board.black).nonEmpty() ? 1 : 0,
+    pieces: board.occupied.diff(board.pawn).diff(board.king).size(), ahead: materialBalance(fen, side),
+    castled: wing(castled[side]), opponent_castled: wing(castled[otherSide(side)]),
+    they_moved: last ? they!.get(parseSquare(last.uci.slice(0, 2))!)!.role : null,
+    they_took: last?.san.includes('x') ? (they!.get(parseSquare(last.uci.slice(2, 4))!)?.role ?? 'pawn') : null,
+  };
+}
+
 /** Both sides' moves in one game. Only the Player's own have a loss, and only while the game was still open. */
 function rowsOf(g: OwnGame, turns: ReadonlyMap<number, Turn>): Row[] {
   const line = playLine(g.start_fen, g.moves.split(' '));
-  const castlesAt = (side: Side) => line.findIndex((m) => turnOf(m.fenBefore) === side && m.san.startsWith('O-O'));
-  const castling = { white: castlesAt('white'), black: castlesAt('black') };
+  const castled = castling(line);
   const result = outcome(g);
   const theirResult = result === 'won' ? 'lost' : result === 'lost' ? 'won' : result;
-  const wing = (at: number, before: number) => (at >= 0 && at < before ? (line[at]!.san.startsWith('O-O-O') ? 'long' : 'short') : null);
   const moved = new Map<string, number>(); // how often the piece now on a square has moved
   return line.flatMap((m, i) => {
     const [from, to] = [m.uci.slice(0, 2), m.uci.slice(2, 4)];
@@ -101,28 +120,21 @@ function rowsOf(g: OwnGame, turns: ReadonlyMap<number, Turn>): Row[] {
     const side = turnOf(m.fenBefore);
     const mine = side === g.player_side;
     const turn = turns.get(i + 1);
-    const [own, theirs] = [castling[side], castling[otherSide(side)]];
-    const { board } = positionFromFen(m.fenBefore);
-    const last = line[i - 1];
-    const they = last && positionFromFen(last.fenBefore).board;
     return [{
-      game: g.id, ply: i + 1, mine: mine ? 1 : 0, move: moveNumberOf(m.fenBefore), color: side, result: mine ? result : theirResult,
-      loss: turn?.loss ?? null, elsewhere: turn?.left === 'already' ? 1 : 0,
-      queens: board.queen.intersect(board.white).nonEmpty() && board.queen.intersect(board.black).nonEmpty() ? 1 : 0,
-      pieces: board.occupied.diff(board.pawn).diff(board.king).size(), ahead: materialBalance(m.fenBefore, side),
-      castled: wing(own, i), opponent_castled: wing(theirs, i), ever_castles: own >= 0 ? 1 : 0,
-      they_moved: last ? they!.get(parseSquare(last.uci.slice(0, 2))!)!.role : null,
-      they_took: last?.san.includes('x') ? (they!.get(parseSquare(last.uci.slice(2, 4))!)?.role ?? 'pawn') : null,
-      ...aboutMove(m, last, before),
+      game: g.id, ply: i + 1, mine: mine ? 1 : 0, color: side, result: mine ? result : theirResult,
+      loss: turn?.loss ?? null, elsewhere: turn?.left === 'already' ? 1 : 0, ever_castles: castled[side] >= 0 ? 1 : 0,
+      ...aboutTurn(m.fenBefore, line, i, castled),
+      ...aboutMove(m, line[i - 1], before),
     }];
   });
 }
 
 /** A condition is made of columns, values and these words, so it can do nothing but compare. */
-const WORDS = new Set(['and', 'or', 'not', 'in', 'is', 'null', 'like', 'between', ...COLUMNS]);
-function strangerIn(condition: string): string | undefined {
+const WORDS = ['and', 'or', 'not', 'in', 'is', 'null', 'like', 'between'];
+export function strangerIn(condition: string, columns: readonly string[] = COLUMNS): string | undefined {
+  const known = new Set([...WORDS, ...columns]);
   const bare = condition.replace(/'[^']*'/g, ' ');
-  return bare.match(/[a-z_]\w*/gi)?.find((w) => !WORDS.has(w.toLowerCase())) ?? bare.match(/[^\w\s()=<>!,.+*-]/)?.[0];
+  return bare.match(/[a-z_]\w*/gi)?.find((w) => !known.has(w.toLowerCase())) ?? bare.match(/[^\w\s()=<>!,.+*-]/)?.[0];
 }
 
 interface Found { game: number; ply: number; loss: number | null; elsewhere: 0 | 1 }

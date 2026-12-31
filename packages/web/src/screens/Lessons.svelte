@@ -94,21 +94,23 @@
       {/if}
     </section>
 
-    <nav class="jump" aria-label="Tracks">
-      <ul>
-        {#each tracks as t (t.track)}
-          <li>
-            <a href={`#/lessons?track=${t.track}`} onclick={(e) => { e.preventDefault(); jump(t.track); }}>
-              <strong>{t.name}</strong>
-              <span class="muted small">{t.items.length ? `${completeIn(t.items)} of ${t.items.length} complete` : 'No Lessons yet'}</span>
-            </a>
-          </li>
-        {/each}
-        {#if api.coachReady && api.coach.pupil}
-          <li><a href="#/pupil"><strong>Teach a beginner</strong> <span class="muted small">See if what you go by is true</span></a></li>
-        {/if}
-      </ul>
-    </nav>
+    <div class="jump">
+      <nav aria-label="Tracks">
+        <ul>
+          {#each tracks as t (t.track)}
+            <li>
+              <a href={`#/lessons?track=${t.track}`} onclick={(e) => { e.preventDefault(); jump(t.track); }}>
+                <strong>{t.name}</strong>
+                <span class="muted small">{t.items.length ? `${completeIn(t.items)} of ${t.items.length} complete` : 'No Lessons yet'}</span>
+              </a>
+            </li>
+          {/each}
+        </ul>
+      </nav>
+      {#if api.coachReady && api.coach.pupil}
+        <a href="#/pupil"><strong>Teach a beginner</strong> <span class="muted small">See if what you go by is true</span></a>
+      {/if}
+    </div>
   </div>
 
   {#each tracks as t (t.track)}
@@ -155,7 +157,7 @@
   .button:hover { opacity: .87; }
 
   .jump ul { list-style: none; padding: 0; display: grid; border-top: 1px solid var(--line); }
-  .jump li { border-bottom: 1px solid var(--line); }
+  .jump li, .jump > a { border-bottom: 1px solid var(--line); }
   .jump a {
     display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; min-height: var(--tap); padding: 11px 0;
     color: var(--text); text-decoration: none; font-size: var(--type-16); line-height: 1.3;

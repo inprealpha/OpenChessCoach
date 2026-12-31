@@ -4,8 +4,8 @@
 //
 // Usage: node data-prep/theme-puzzles.ts <lichess_db_puzzle.csv | lichess_db_puzzle.csv.zst> [--keep-existing]
 // --keep-existing keeps the Puzzles already in data/theme-puzzles.json (those whose Lesson still has
-// their theme and doesn't walk through them) and only picks them for Lessons that have none yet, so
-// a Player's Puzzles don't change under them when Lessons are added.
+// their theme and doesn't walk through them) and only picks them where a Lesson has none yet of that
+// difficulty, so a Player's Puzzles don't change under them when Lessons are added.
 // The ideas the app finds in a Player's own games get more, kept Puzzles or not: whoever misses knight
 // forks practises those alone, and four near their level are over in five minutes.
 // Knight forks and free pieces that fail come with them: positions where people at the Puzzle's level often play the fork
@@ -28,7 +28,8 @@ import { DESKTOP_ENGINE } from '../packages/backend/src/engine/service.ts';
 import { MaiaTemptingMoves } from '../packages/backend/src/tempting-moves/maia.ts';
 
 const MIN_RATING = 600;
-const MAX_RATING = 2000;
+/** Players of 1900 are rated about 2050 in Puzzles, and half of them higher (puzzleTarget). */
+const MAX_RATING = 2400;
 const BUCKET = 200;
 const PER_BUCKET = 4;
 /** How many Puzzles an idea has in each bucket of its Lesson's. */
@@ -79,7 +80,9 @@ const kept: PuzzleData[] = process.argv.includes('--keep-existing')
       (p) => fresh(p) && lessons.find((l) => l.id === p.lessonId)?.puzzleThemes.some((t) => p.themes.includes(t)),
     )
   : [];
-const covered = new Set(kept.map((p) => p.lessonId));
+const bucketOf = (rating: number) => Math.floor((rating - MIN_RATING) / BUCKET);
+const covered = new Set(kept.map((p) => `${p.lessonId} ${bucketOf(p.rating)}`));
+const isCovered = (lessonId: string, rating: number) => covered.has(`${lessonId} ${bucketOf(rating)}`);
 for (const p of kept) used.add(p.id);
 
 interface Row extends PuzzleData {
@@ -115,7 +118,7 @@ for await (const line of rl) {
   // Beside a mate in one, no fork is worth a thought.
   const knight = lesson && !themes.includes('mateIn1') && Number(r.NbPlays) >= (rating < 1000 ? 300 : 2000) && r.FEN!.split(' ')[0]!.includes(r.FEN!.includes(' b ') ? 'N' : 'n');
   const free = lesson && !themes.includes('mateIn1') && Number(r.NbPlays) >= 2000;
-  if ((!lesson || covered.has(lesson.id)) && !labelled.length && !knight && !free) continue;
+  if ((!lesson || isCovered(lesson.id, rating)) && !labelled.length && !knight && !free) continue;
   const moves = (r.Moves ?? '').split(' ');
   if (moves.length < 2 || moves.length > 8) continue;
   const row: Row = {
@@ -135,7 +138,7 @@ for await (const line of rl) {
   for (const l of labelled) withTheme.get(l.id)!.push(row);
   if (knight) withBait['knight-fork'].push(row);
   if (free) withBait['free-piece'].push(row);
-  if (!lesson || covered.has(lesson.id)) continue;
+  if (!lesson || isCovered(lesson.id, rating)) continue;
   const list = candidates.get(lesson.id) ?? [];
   list.push(row);
   candidates.set(lesson.id, list);
@@ -157,7 +160,7 @@ function choose(rows: readonly Row[], lessonId: string, most: number, wanted: (p
     }
   }
 }
-for (const { id } of lessons.filter((l) => !covered.has(l.id))) choose(candidates.get(id) ?? [], id, PER_BUCKET);
+for (const { id } of lessons) choose(candidates.get(id) ?? [], id, PER_BUCKET);
 for (const { idea, lessonId } of ideas) choose(withTheme.get(lessonId)!, lessonId, PER_IDEA[idea], (p) => puzzleIdea(p) === idea);
 
 const engine = await EnginePool.start(4);

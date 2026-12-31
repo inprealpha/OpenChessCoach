@@ -1044,8 +1044,8 @@ test('after a move that works, the Player is asked for the next one too where it
   const wrong = graded.find((m) => m.grade === 'Blunder' && isLegalUci(mistake.fenBefore, m.uci))!;
   // As if they had played it in the game, one move too early.
   app.app.db.prepare('UPDATE second_chances SET data = ? WHERE position = ?').run(JSON.stringify({ ...mistake, uci: wrong.uci, ...playUci(mistake.fenBefore, wrong.uci) }), positionKey(mistake.fenBefore));
-  // As if Maia-3 were here, and players at their level played that one.
-  Object.assign(app.app.context.temptingMoves, { suggestMaia: async ({ moves }: { moves: string[] }) => ({ moves: [], probabilities: new Map(moves.length === mistake.ply + 1 ? [[wrong.uci, 1]] : []) }) });
+  // As if Maia-3 were here, and half of the players at their level played that one.
+  Object.assign(app.app.context.temptingMoves, { suggestMaia: async ({ moves }: { moves: string[] }) => ({ moves: [], probabilities: new Map(moves.length === mistake.ply + 1 ? [[wrong.uci, 0.5], [next, 0.5]] : []) }) });
   app.app.db.prepare("UPDATE profile SET level = 'club'").run();
   const words = page.getByRole('region', { name: 'Second chance' }).locator('.words');
 

@@ -26,6 +26,7 @@
     "wait:ci": "node scripts/wait-ci.ts"
   },
   "devDependencies": {
+    "@scoriiu/fenshot": "0.1.6",
     "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.56.1",
@@ -33,6 +34,7 @@
     "eslint": "^10.12.0",
     "eslint-plugin-svelte": "^3.23.1",
     "globals": "^17.13.0",
+    "onnxruntime-web": "file:scripts/not-installed",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.71.2",
     "vitest": "^5.0.4",
@@ -48,6 +50,7 @@
     "@anthropic-ai/claude-agent-sdk-win32-arm64": "file:scripts/not-installed",
     "@anthropic-ai/claude-agent-sdk-win32-x64": "file:scripts/not-installed",
     "@openai/codex": "file:scripts/not-installed",
+    "onnxruntime-web": "$onnxruntime-web",
     "@opencode-ai/sdk": {
       "cross-spawn": "^7.1.2"
     },

@@ -13,6 +13,7 @@
   import { ratingOn } from '@chess-coach/shared/rating-scale';
   import type { GradedMove } from '@chess-coach/shared/analysis';
   import { isSoundGrade } from '@chess-coach/shared/grader';
+  import { soundOptions } from '@chess-coach/shared/key-moments';
   import { goWrongElsewhere, goWrongWhereHeld } from '@chess-coach/shared/how-common';
   import { moveAskedAbout } from '@chess-coach/shared/coach/moves-named';
   import { withoutLines } from '@chess-coach/shared/kept-back';
@@ -290,7 +291,7 @@
   // To answer they need the board as well: then the question alone. The words at the end are longer than the window: their first reason.
   $effect(() => {
     if (status === 'wrong') void showWords(() => said);
-    else if (status === 'answering' || status === 'over') void showWords(() => said?.querySelector<HTMLElement>(status === 'over' ? '.lead + p' : '.lead') ?? undefined);
+    else if (status === 'answering' || status === 'next' || status === 'over') void showWords(() => said?.querySelector<HTMLElement>(status === 'over' ? '.lead + p' : '.lead') ?? undefined);
   });
 
   $effect(() => {
@@ -556,18 +557,23 @@
     if (status !== 'next' || !answer?.move) return;
     const [first, reply, next] = [answer.move.uci, answer.replies[0]!, answer.replies[1]!];
     const { fen: from } = line;
+    // A position that comes up a third time is a draw, which a bare position doesn't show.
+    const game = { startFen: asked!.startFen, moves: [...asked!.moves, first, reply] };
     if (uci && !line.play(uci)) return;
     error = '';
     showing = !uci;
     checkedFrom = 'next';
     status = 'checking';
     try {
-      const grade = (it: string) => api.request('engine.grade', { fen: from, uci: it, ply: root + 3 });
+      const grade = (it: string) => api.request('engine.grade', { fen: from, uci: it, ply: root + 3, game });
       let got = await grade(uci ?? next);
       // A search from here sees further than the line that led here.
       const best = got.move.candidates[0]?.uci;
       if (!uci && best && best !== got.move.uci) got = await grade(best);
-      const { move, replies } = got;
+      const { replies } = got;
+      // Among moves that are as good, the one to name is the one that the best line on the screen goes on with.
+      const there = soundOptions(got.move).find((c) => c.uci === next);
+      const move = there ? { ...got.move, candidates: [there, ...got.move.candidates.filter((c) => c.uci !== next)] } : got.move;
       if (gone || chance !== asked) return;
       second = { move, replies: replies[0]?.pv ?? [], shown: !uci };
       status = 'over';

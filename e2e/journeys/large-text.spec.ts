@@ -6,7 +6,7 @@ import { connection, expect, fenOf, play, test } from '../fixtures/app.ts';
 import { everyFrame } from '../fixtures/frames.ts';
 import { late } from '../fixtures/late.ts';
 import { playedGames } from '../fixtures/played-games.ts';
-import { answerTo, twoToTry } from '../fixtures/second-chances.ts';
+import { answerTo, toNextMove, twoToTry } from '../fixtures/second-chances.ts';
 
 test.describe('on a small phone with large text', { tag: '@browsers' }, () => {
   test.use({ viewport: { width: 375, height: 553 }, hasTouch: true, isMobile: true });
@@ -61,6 +61,19 @@ test.describe('on a small phone with large text', { tag: '@browsers' }, () => {
     await expect(page.locator('.words .lead + p')).toBeInViewport({ ratio: 0.5 });
     await page.getByRole('button', { name: 'Show me' }).click();
     await expect(page.locator('.words .lead')).toContainText(' was the move.');
+    await inSight(page, '.words .lead + p');
+  });
+
+  test('a second chance asks for the next move over the buttons', async ({ paired: page, app }) => {
+    await twoToTry(app);
+    await page.goto(`${app.url}/#/second-chances?game=1`);
+    await page.reload();
+    await expect(page.locator('.words .lead')).toHaveText(/^Find a better move for /);
+    await page.evaluate(() => scrollTo(0, 0));
+    const { wrong } = await toNextMove(page, app);
+    await inSight(page, '.words .lead');
+    await play(page, wrong.uci);
+    await expect(page.locator('.words .lead')).toContainText(`, but ${wrong.san} doesn’t.`);
     await inSight(page, '.words .lead + p');
   });
 

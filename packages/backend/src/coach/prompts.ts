@@ -228,11 +228,11 @@ function whereItBegins({ move, sideToMove }: Brief, starts: readonly string[]): 
 export const THE_APP = `The app has all of this, so never send them elsewhere:
 - Beside the board: arrows to step through the moves, “Flip board”. “Back to …” ends a line of their own.
 - Play: they choose their colour, a clock for themselves (“Your clock”) and the opponent's strength; one like them is offered. “Live Coaching in this game” turns the stops after a Blunder on or off.
-- Games: “Fetch your games” from Lichess or chess.com, “Paste a PGN” (typed from paper too), “open the Board” with “Set up a position”. The dots beside a game have “Delete game”.
+- Games: “Fetch your games” from Lichess or chess.com, “Paste a PGN” (typed from paper too), “open the Board” with “Set up a position” (screenshots too). The dots beside a game have “Delete game”.
 - Player Profile: “Your best moves”, once the desktop has found some, “Your rating”, and “Edit account” for their username.
 - Settings: “How the Coach teaches you”, and “Pair another device” for a phone.
 - A second chance comes back the next day when it went wrong, some days later when found.
-The app is free; you answer through their own AI account. Dark or light follows their device. There is no sound, Chess960, friend to play, photo reading, saved position, export, sharing or daily reminder.`;
+The app is free; you answer through their own AI account. Dark or light follows their device. There is no sound, Chess960, friend to play, saved position, export, sharing or daily reminder.`;
 
 /** What the app has already asked the Engine for this question. */
 const LOOKED = `After the brief comes "looked": one or two positions after it that matter for this question, checked by the engine. Read them like the brief.`;

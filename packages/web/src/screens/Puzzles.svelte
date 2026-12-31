@@ -15,7 +15,7 @@
   import { TRACK_NAMES } from '@chess-coach/shared/content/course';
   import { TRACKS } from '@chess-coach/shared/content/lessons';
   import { ideaShown, IDEA_PUZZLES, whyItFails } from '@chess-coach/shared/content/idea-puzzles';
-  import { LEVEL_PUZZLE_RATING, pickPuzzles, type PuzzleData } from '@chess-coach/shared/content/puzzles';
+  import { pickPuzzles, puzzleTarget, type PuzzleData } from '@chess-coach/shared/content/puzzles';
   import { PER_DAY } from '@chess-coach/shared/second-chance';
   import type { PlayerPicture } from '@chess-coach/shared/player-picture';
   import Board from '../components/Board.svelte';
@@ -217,7 +217,7 @@
   async function nextPuzzle(): Promise<void> {
     flipped = false;
     await readProgress();
-    const target = profile.profile?.rating ?? LEVEL_PUZZLE_RATING[profile.profile?.level ?? 'beginner'];
+    const target = puzzleTarget(profile.profile, all.filter((p) => done.includes(p.id)).map((p) => ({ rating: p.rating, solved: !missed.includes(p.id) })));
     const { from, someFail } = nextFrom(set, mine, done, missed);
     const [p] = pickPuzzles(from, target, { exclude: new Set(done), count: 1 });
     coach.reset();

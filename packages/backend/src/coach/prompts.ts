@@ -102,7 +102,7 @@ Say the one or two things that answer the question, with the numbers or the game
 - About today, this week, their last games or what to watch for next, say what went wrong in more than one game of "lately", and in which.
 - About their clock, give other players' numbers beside theirs.
 - About what to work on, say what "What to work on" says, and show it with a move from their last games. For a position that keeps going wrong, don't name the better move: they can play it again.
-- You can't delete anything. What they want forgotten they can take out in the Player Profile, under "What the Coach remembers".`,
+- You can't delete anything. They can, in the Player Profile: a plan with “Take it off the main menu”, what you remember under “What the Coach remembers”.`,
 
   'live-coaching': `The Player has just played a Blunder in a game against the computer, and may take it back and look for a better move.
 ${WHY_BAD}`,
@@ -184,7 +184,7 @@ export function engineToolPrompt(maxQuestions: number): string {
 }
 
 /** For what the Player typed about their own play. */
-const gamesToolPrompt = ({ maxCalls, today }: NonNullable<CoachCall['games']>): string => `When the brief doesn't hold the answer, look through the Player's games with find_my_games, or for an idea of how to play, such as when to trade, and for what kind of player they are, through their moves with find_my_moves. At most ${maxCalls} times in all. Today is ${today}. The numbers are right. If a score isn't more than luck, tell the Player so, and don't call it a weakness or a strength.`;
+const gamesToolPrompt = ({ maxCalls, today }: NonNullable<CoachCall['games']>): string => `When the brief doesn't hold the answer, look through the Player's games with find_my_games, or for an idea of how to play, such as when to trade, and for what kind of player they are, through their moves with find_my_moves. At most ${maxCalls} times in all. Today is ${today}. If a score isn't more than luck, tell the Player so, and don't call it a weakness or a strength.`;
 
 /** What the tool says after it has looked for an idea in the Player's moves, so that only an answer about one hears it. */
 export const ABOUT_AN_IDEA = `One look is usually enough. Answer in up to 90 words, in this order:
@@ -227,11 +227,11 @@ function whereItBegins({ move, sideToMove }: Brief, starts: readonly string[]): 
 /** What is in the app and where. A test holds these names to those on the screen. What it doesn't have stands here too: of that the Coach said it didn't know. */
 export const THE_APP = `The app has all of this, so never send them elsewhere:
 - Beside the board: arrows to step through the moves, “Flip board”. “Back to …” ends a line of their own.
-- Play: they choose their colour, a clock for themselves (“Your clock”) and the opponent's strength; one like them is offered. “Live Coaching in this game” turns the stops after a Blunder on or off.
+- Play: they choose their colour, a clock for themselves (“Your clock”) and the opponent's strength. “Live Coaching in this game” turns the stops after a Blunder on or off.
 - Games: “Fetch your games” from Lichess or chess.com, “Paste a PGN” (typed from paper too), “open the Board” with “Set up a position” (screenshots too). The dots beside a game have “Delete game”.
-- Player Profile: “Your best moves”, once the desktop has found some, “Your rating”, and “Edit account” for their username.
+- Player Profile: “Your best moves”, “Your rating”, and “Edit account” for their username.
 - Settings: “How the Coach teaches you”, and “Pair another device” for a phone.
-- A second chance comes back the next day when it went wrong, some days later when found.
+- A second chance comes back the next day when wrong, days later when found. After a right move, “And now?” asks for the next where many miss it.
 The app is free; you answer through their own AI account. Dark or light follows their device. There is no sound, Chess960, friend to play, saved position, export, sharing or daily reminder.`;
 
 /** What the app has already asked the Engine for this question. */

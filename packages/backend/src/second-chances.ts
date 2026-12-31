@@ -2,13 +2,13 @@
 // and Blunders with the Engine alone, and offers those positions again until the Player finds a
 // sound move at the first try on several days. No Coach call, no upload, no diagnosis.
 import { randomInt } from 'node:crypto';
-import type { GradedMove } from '@chess-coach/shared/analysis';
+import { candidatesFrom, gradeFromAnalyses, type GradedMove } from '@chess-coach/shared/analysis';
 import { INITIAL_FEN, isValidFen, legalMoves, playLine, playUci, positionKey, turnOf, type PlayedMove } from '@chess-coach/shared/chess';
 import { isPlain as appSaysItAll } from '@chess-coach/shared/own-move';
 import { chanceIn, repliesTo, type SoundPoint } from '@chess-coach/shared/second-chance-why';
 import { lineOutcome, readLine } from '@chess-coach/shared/coach/explain';
 import { answerTo, expecting, mistakeFor, NO_REASONS, reasonsFor, type Held, type KnownMistake, type TriedMove } from '@chess-coach/shared/chance-answer';
-import type { Analysis, Score, Waiting as Whose } from '@chess-coach/shared/engine';
+import type { Score, Waiting as Whose } from '@chess-coach/shared/engine';
 import { isBadGrade, isSoundGrade, negateScore, winningChances } from '@chess-coach/shared/grader';
 import { isDecided, soundOptions } from '@chess-coach/shared/key-moments';
 import { RARE_MOVE } from '@chess-coach/shared/how-common';
@@ -585,21 +585,28 @@ const NEXT_WAIT_MS = 2_000;
 
 /**
  * Whether players of the Player's rating often go wrong at the move after a sound one, once the opponent has answered
- * it as well as they can. Only from COMPARES_BELOW up: below it the first move is hard enough, and nobody counted.
+ * it as well as they can, and some don't. Only from COMPARES_BELOW up: below it the first move is hard enough, and nobody counted.
+ * Judged as deep as their move will be: by a quick look, 8 of 42 questions were asked where hardly anybody goes wrong.
  */
 async function nextGoesWrong(app: AppContext, { from }: ReturnType<typeof askedAbout>, { move, replies }: TriedMove, signal: AbortSignal, whose: Whose = 'player'): Promise<boolean> {
   const [reply, next] = replies;
   // To take back is no question.
   if (!from || !reply || !next || next.slice(2, 4) === reply.slice(2, 4) || !isSoundGrade(move.grade) || move.repeats || ratingOf(app.db) < COMPARES_BELOW || !undecided(move.playedScore)) return false;
   const game = getGame(app.db, from.game_id);
-  const likely = await guessAt(app, { ...game, moves: [...game.moves.slice(0, from.ply - 1), move.uci, reply] }, from.ply + 2, undefined, signal);
+  const ply = from.ply + 2;
+  const likely = await guessAt(app, { ...game, moves: [...game.moves.slice(0, from.ply - 1), move.uci, reply] }, ply, undefined, signal);
   if (!likely) return false;
-  const fen = playUci(move.fenAfter, reply)!.fenAfter;
-  const seen = new Map<string, Analysis>();
-  return !!(await shareWrong(likely, () => undefined, async (uci) => {
-    const [tried] = await app.desktopEngine.sweep([uci], fen, signal, seen, whose);
-    return !!tried && isBadGrade(tried.grade);
-  }, NEXT_GOES_WRONG));
+  const before = await app.desktopEngine.analyse(playUci(move.fenAfter, reply)!.fenAfter, undefined, signal, whose);
+  const listed = new Map(candidatesFrom(before).map(({ uci }) => [uci, gradeFromAnalyses(ply, uci, before, undefined).grade]));
+  // What the Engine doesn't list is worse than the last move it does.
+  const restIsBad = [...listed.values()].some(isBadGrade);
+  let found = 0;
+  const often = await shareWrong(likely, () => undefined, async (uci) => {
+    const grade = listed.get(uci) ?? (restIsBad ? 'Mistake' : (await app.desktopEngine.grade(before.fen, uci, ply, signal, whose)).move.grade);
+    if (isSoundGrade(grade)) found += likely.get(uci)!;
+    return isBadGrade(grade);
+  }, NEXT_GOES_WRONG);
+  return !!often && found >= MIN_REACH;
 }
 
 /** Neither side has won yet, so the next move still decides something. */

@@ -38,15 +38,26 @@ export const LEVEL_PUZZLE_RATING: Record<PlayerLevel, number> = { beginner: 900,
 const USUAL_IN_PUZZLES = [[800, 1245], [1000, 1470], [1200, 1595], [1400, 1705], [1600, 1855], [1800, 1995], [1900, 2040]] as const;
 /** So far below what they are rated in Puzzles, about seven in ten are solved at once. */
 const EASIER = 150;
-/** How far one Puzzle moves what we think of them: somebody who never does Puzzles is weaker at them than the table says. */
-const STEP = 40;
+/**
+ * How far people of one rating in games lie apart in Puzzles: 224 points among those 1,594, more for whoever never does any,
+ * and for a new account, whose rating is a guess. With 40 points a Puzzle instead, like an Elo rating, a new account of
+ * 1500 that plays like 1000 solved 3 of its first ten.
+ */
+const SPREAD = 300;
 
 const solves = (player: number, puzzle: number) => 1 / (1 + 10 ** ((puzzle - player) / 400));
 
-/** How hard the next Puzzle should be, from the Player's rating and how each Puzzle they did went. */
+/** How hard the next Puzzle should be: for the strength at which the Player's rating and how each Puzzle went are likeliest together, whatever the order. */
 export function puzzleTarget(profile: Pick<PlayerProfile, 'level' | 'rating' | 'lichessRating'> | null | undefined, done: readonly { rating: number; solved: boolean }[]): number {
-  const start = profile?.rating ? convert(USUAL_IN_PUZZLES, profile.lichessRating) : LEVEL_PUZZLE_RATING[profile?.level ?? 'beginner'] + EASIER;
-  return done.reduce((own, { rating, solved }) => own + STEP * (Number(solved) - solves(own, rating)), start) - EASIER;
+  const usual = profile?.rating ? convert(USUAL_IN_PUZZLES, profile.lichessRating) : LEVEL_PUZZLE_RATING[profile?.level ?? 'beginner'] + EASIER;
+  const stronger = (own: number) => (usual - own) / SPREAD ** 2 + (Math.LN10 / 400) * done.reduce((sum, { rating, solved }) => sum + Number(solved) - solves(own, rating), 0) > 0;
+  let [low, high] = [usual - 2000, usual + 2000];
+  while (high - low > 1) {
+    const own = (low + high) / 2;
+    if (stronger(own)) low = own;
+    else high = own;
+  }
+  return Math.round(high) - EASIER;
 }
 
 /** Puzzles nearest the Player's level first, skipping ones already done. */

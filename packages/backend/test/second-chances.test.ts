@@ -875,20 +875,22 @@ it('finds where the Player held and many go wrong, says so only afterwards, and 
 it('asks for the next move too where players at the Player\'s level go wrong there, and only from 1400 up', async () => {
   const { app, c } = await scanned();
   const { moves: game } = await c.request('games.get', { gameId: 1 });
-  /** Whether the best move at this ply is followed by the question, when three in ten would then play `usual`. */
-  const andNow = async (ply: number, usual: (fen: string, next: string) => string) => {
+  /** Whether the best move at this ply is followed by the question, when `finds` of them would then play the best one and the others `usual`. */
+  const andNow = async (ply: number, usual: (fen: string, next: string) => string, finds = 0.7) => {
     const { position } = rows<{ position: string }>(app, 'SELECT position FROM second_chances WHERE ply = ?', ply)[0]!;
     const { solution } = await c.request('chances.answer', { position, uci: null });
     const [uci, reply, next] = solution!.best as [string, string, string];
     const { fenAfter } = playLine(INITIAL_FEN, [...game.slice(0, ply - 1), uci, reply]).at(-1)!;
-    vi.spyOn(app.app.context.temptingMoves, 'suggestMaia').mockImplementation(async ({ moves }) => ({ moves: [], probabilities: new Map(moves.length === ply + 1 ? [[usual(fenAfter, next), 0.3], [next, 0.7]] : []) }));
+    vi.spyOn(app.app.context.temptingMoves, 'suggestMaia').mockImplementation(async ({ moves }) => ({ moves: [], probabilities: new Map(moves.length === ply + 1 ? [[next, finds], [usual(fenAfter, next), 1 - finds]] : []) }));
     return { asked: (await c.request('chances.answer', { position, uci })).andNow ?? false, takesBack: reply.slice(2, 4) === next.slice(2, 4) };
   };
   await c.request('profile.update', { level: 'club' });
   expect(await andNow(23, (fen) => queenAway(fen)!)).toEqual({ asked: true, takesBack: false });
   expect(await andNow(21, (fen) => queenAway(fen)!)).toEqual({ asked: false, takesBack: true });
+  // Nobody finds it: a question for a stronger player.
+  expect(await andNow(23, (fen) => queenAway(fen)!, 0.05)).toMatchObject({ asked: false });
   // They find it themselves.
-  expect(await andNow(23, (_, next) => next)).toMatchObject({ asked: false });
+  expect(await andNow(23, (_, next) => next, 0)).toMatchObject({ asked: false });
   await c.request('profile.update', { level: 'casual' });
   expect(await andNow(23, (fen) => queenAway(fen)!)).toMatchObject({ asked: false });
 });

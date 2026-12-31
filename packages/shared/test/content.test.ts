@@ -405,7 +405,21 @@ describe('Puzzle data', () => {
     const near = { rating: start, solved: true };
     expect(at(near)).toBeGreaterThan(start);
     expect(start - at({ ...near, solved: false })).toBeGreaterThan(at(near) - start);
-    expect(at({ rating: start - 500, solved: true }) - start).toBeLessThan(3);
+    expect(at({ rating: start - 500, solved: true }) - start).toBeLessThan(20);
+  });
+
+  it('finds the level of somebody whose rating is new and far off within ten Puzzles', () => {
+    /** Somebody who solves what is rated below `own`, and nothing above. */
+    const after = (own: number) => {
+      const done: { rating: number; solved: boolean }[] = [];
+      while (done.length < 10) {
+        const rating = puzzleTarget({ level: 'casual', rating: 1500, lichessRating: 1500 }, done);
+        done.push({ rating, solved: rating < own });
+      }
+      return puzzleTarget({ level: 'casual', rating: 1500, lichessRating: 1500 }, done);
+    };
+    expect(after(1200)).toBeLessThan(1300);
+    expect(after(2100)).toBeGreaterThan(1950);
   });
 
   it('has Puzzles for players of 1900 too', () => {

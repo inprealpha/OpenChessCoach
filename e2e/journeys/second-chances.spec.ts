@@ -1042,8 +1042,8 @@ test('after a move that works, the Player is asked for the next one too where it
   const [first, answer, right] = playLine(mistake.fenBefore, [uci, reply, next]).map((m) => m.san);
   const graded = await Promise.all(legalMoves(fen).map(async (m) => (await app.app.context.desktopEngine.sweep([m], fen, new AbortController().signal))[0]!));
   const wrong = graded.find((m) => m.grade === 'Blunder')!;
-  // As if Maia-3 were here, and players at their level played that one.
-  Object.assign(app.app.context.temptingMoves, { suggestMaia: async ({ moves }: { moves: string[] }) => ({ moves: [], probabilities: new Map(moves.length === mistake.ply + 1 ? [[wrong.uci, 1]] : []) }) });
+  // As if Maia-3 were here, and half of the players at their level played that one.
+  Object.assign(app.app.context.temptingMoves, { suggestMaia: async ({ moves }: { moves: string[] }) => ({ moves: [], probabilities: new Map(moves.length === mistake.ply + 1 ? [[wrong.uci, 0.5], [next, 0.5]] : []) }) });
   app.app.db.prepare("UPDATE profile SET level = 'club'").run();
   const words = page.getByRole('region', { name: 'Second chance' }).locator('.words');
 

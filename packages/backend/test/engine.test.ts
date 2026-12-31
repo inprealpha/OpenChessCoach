@@ -92,6 +92,12 @@ describe('the desktop’s Engine', () => {
     expect(searches).toBe(2);
   });
 
+  it('lets one request go when its time is up, though another still wants the search', async () => {
+    const service = new EngineService(() => Promise.resolve({ analyse: () => new Promise(() => undefined) } as unknown as Engine), VERIFY_ENGINE);
+    void service.analyse(INITIAL_FEN);
+    await expect(service.analyse(INITIAL_FEN, undefined, AbortSignal.timeout(5))).rejects.toBeInstanceOf(EngineCancelled);
+  });
+
   it('grades a game for whoever opens its Review while it is graded ahead, not behind that', async () => {
     const order: Waiting[] = [];
     const queue: { fen: string; waiting: Waiting; done: () => void }[] = [];

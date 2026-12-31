@@ -2,7 +2,8 @@
 // catalogue's openings and Themes and to beginner-to-club ratings.
 import { playUci } from '../chess.ts';
 import type { Idea } from '../ideas.ts';
-import type { PlayerLevel } from '../protocol.ts';
+import type { PlayerLevel, PlayerProfile } from '../protocol.ts';
+import { convert } from '../rating-scale.ts';
 
 export interface PuzzleData {
   id: string;
@@ -28,6 +29,25 @@ export interface PuzzleFile {
 }
 
 export const LEVEL_PUZZLE_RATING: Record<PlayerLevel, number> = { beginner: 900, casual: 1300, club: 1700 };
+
+/**
+ * What people who play blitz on Lichess at the first number are usually rated in its Puzzles: 1,594 of them with 100 Puzzles
+ * or more, December 2026. A Puzzle's rating is of that second kind. Picked by the rating in games, or by chess.com's, nine
+ * of the first ten were solved at once.
+ */
+const USUAL_IN_PUZZLES = [[800, 1245], [1000, 1470], [1200, 1595], [1400, 1705], [1600, 1855], [1800, 1995], [1900, 2040]] as const;
+/** So far below what they are rated in Puzzles, about seven in ten are solved at once. */
+const EASIER = 150;
+/** How far one Puzzle moves what we think of them: somebody who never does Puzzles is weaker at them than the table says. */
+const STEP = 40;
+
+const solves = (player: number, puzzle: number) => 1 / (1 + 10 ** ((puzzle - player) / 400));
+
+/** How hard the next Puzzle should be, from the Player's rating and how each Puzzle they did went. */
+export function puzzleTarget(profile: Pick<PlayerProfile, 'level' | 'rating' | 'lichessRating'> | null | undefined, done: readonly { rating: number; solved: boolean }[]): number {
+  const start = profile?.rating ? convert(USUAL_IN_PUZZLES, profile.lichessRating) : LEVEL_PUZZLE_RATING[profile?.level ?? 'beginner'] + EASIER;
+  return done.reduce((own, { rating, solved }) => own + STEP * (Number(solved) - solves(own, rating)), start) - EASIER;
+}
 
 /** Puzzles nearest the Player's level first, skipping ones already done. */
 export function pickPuzzles(

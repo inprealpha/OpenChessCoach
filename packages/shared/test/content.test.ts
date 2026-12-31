@@ -18,7 +18,7 @@ import {
   type OpenText,
 } from '../src/content/lessons.ts';
 import { failingIdea, forkedFrom, ideaShown, IDEA_PUZZLES, puzzleIdea, takesFree, whyItFails } from '../src/content/idea-puzzles.ts';
-import { pickPuzzles, validatePuzzles, type PuzzleFile } from '../src/content/puzzles.ts';
+import { LEVEL_PUZZLE_RATING, pickPuzzles, puzzleTarget, validatePuzzles, type PuzzleFile } from '../src/content/puzzles.ts';
 
 const dataDir = new URL('../../../data/', import.meta.url);
 const read = <T>(path: string): T => JSON.parse(readFileSync(new URL(path, dataDir), 'utf8')) as T;
@@ -390,6 +390,31 @@ describe('Puzzle data', () => {
     const problems = validatePuzzles(broken, catalogue).join('\n');
     expect(problems).toMatch(new RegExp(`Puzzle ${first.id}: move 2 \\(a1a1\\) is not legal`));
     expect(problems).toMatch(new RegExp(`Puzzle ${second.id}: none of its opening tags`));
+  });
+
+  it('aims at Puzzle ratings, not at the rating in games or on chess.com', () => {
+    // chess.com's 1000 and 1811 in rapid.
+    expect(puzzleTarget({ level: 'casual', rating: 1000, lichessRating: 1229 }, [])).toBeGreaterThan(1400);
+    expect(puzzleTarget({ level: 'club', rating: 1811, lichessRating: 1895 }, [])).toBeGreaterThan(1850);
+    expect(puzzleTarget({ level: 'beginner', rating: null, lichessRating: 800 }, [])).toBe(LEVEL_PUZZLE_RATING.beginner);
+  });
+
+  it('goes up with Puzzles solved at once and down with those that weren’t, more for a surprise', () => {
+    const at = (...done: { rating: number; solved: boolean }[]) => puzzleTarget({ level: 'casual', rating: 1400, lichessRating: 1400 }, done);
+    const start = at();
+    const near = { rating: start, solved: true };
+    expect(at(near)).toBeGreaterThan(start);
+    expect(start - at({ ...near, solved: false })).toBeGreaterThan(at(near) - start);
+    expect(at({ rating: start - 500, solved: true }) - start).toBeLessThan(3);
+  });
+
+  it('has Puzzles for players of 1900 too', () => {
+    const target = puzzleTarget({ level: 'club', rating: 1900, lichessRating: 1900 }, []);
+    for (const lessonId of ['forks', 'pins', 'removing-the-defender', 'rook-endgames', 'mating-patterns']) {
+      const [, , , , fifth] = pickPuzzles(themePuzzles.puzzles.filter((p) => p.lessonId === lessonId), target);
+      expect(Math.abs(fifth!.rating - target), lessonId).toBeLessThan(200);
+      expect(themePuzzles.puzzles.filter((p) => p.lessonId === lessonId && p.rating > 2000).length, lessonId).toBeGreaterThanOrEqual(8);
+    }
   });
 
   it('picks Puzzles near the Player’s level and skips ones already done', () => {

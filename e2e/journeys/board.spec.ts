@@ -1580,6 +1580,7 @@ test.describe('setting up a position', () => {
 
   /** A screenshot of the whole screen with this position on the Board, as a Player would take it. */
   async function screenshotOf(page: Page, url: string, fen: string): Promise<Buffer> {
+    await page.setViewportSize({ width: 1200, height: 900 });
     await page.goto(`${url}/#/board`);
     await setUpBoard(page, fen);
     await expect(board(page, 'Chess board')).toHaveAttribute('data-fen', fen);
@@ -1598,7 +1599,7 @@ test.describe('setting up a position', () => {
     }, [picture.toString('base64'), text]);
   }
 
-  test('a pasted screenshot becomes the Board’s position, once the Player says who is to move', { tag: '@browsers' }, async ({ paired, app }) => {
+  test('a pasted screenshot becomes the Board’s position, once the Player says who is to move', async ({ paired, app }) => {
     const picture = await screenshotOf(paired, app.url, ITALIAN);
     await paste(paired, picture);
     const form = paired.getByRole('form', { name: 'Set up a position' });
@@ -1651,7 +1652,7 @@ test.describe('setting up a position', () => {
     await expect(form).toHaveCount(0);
   });
 
-  test('on a phone a picture is chosen from the form', async ({ paired, app }) => {
+  test('on a phone a picture is chosen from the form', { tag: '@browsers' }, async ({ paired, app }) => {
     const picture = await screenshotOf(paired, app.url, ITALIAN);
     await paired.setViewportSize({ width: 390, height: 664 });
     await paired.getByRole('button', { name: 'Board options' }).click();

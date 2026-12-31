@@ -64,6 +64,12 @@ export function calendarDays(playedAt: string, now: Date): string[] {
   return [`${day} ${at.getFullYear()}`, ...(at.getFullYear() === now.getFullYear() ? [day] : [])];
 }
 
+/** What a game's line calls its day, with its date: what is played after midnight "today" is of the evening before, and so is the date the Coach is told. */
+export function daysOnItsLine(playedAt: string, now: Date): string[] {
+  const day = dayOf(playedAt, now);
+  return [day, ...calendarDays(day === 'Today' || day === 'Yesterday' ? new Date(practiceDay(Date.parse(playedAt))).toISOString() : playedAt, now)];
+}
+
 export const outcome = (g: OwnGame) => ({ 1: 'won', 0: 'lost' })[scoreOf(g)] ?? 'drew';
 const DRAWN: Partial<Record<string, string>> = { stalemate: 'stalemate', repetition: 'repetition', insufficient: 'insufficient material' };
 /** What made a game a draw, where its moves or its record say: asked how often they stalemate, the Coach only knew "drew". */

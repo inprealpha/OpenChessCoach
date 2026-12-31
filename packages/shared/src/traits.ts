@@ -382,7 +382,7 @@ function taken(record: PlayRecord, said?: Verdict): PlayAnswer {
   const typical = typicallyTaken(record.rating);
   const verdict = judge((d) => (left * d - turns.length * typical * Math.exp(d)) / clumps, spread, MATTERS.times, said);
   const inTen = (share: number) => inTenGames(share, turns.length / record.looked.length);
-  const numbers = `In ${count(record.looked.length, 'game')} you left a piece or pawn to be taken ${count(left, 'time')} while the game was open, taken or not: ${count(inTen(left / turns.length), 'time')} in 10 games, sometimes more than once in a game. Players of your strength do it ${count(inTen(typical), 'time')}.`;
+  const numbers = `In ${count(record.looked.length, 'game')} you left a piece or pawn to be taken ${count(left, 'time')} while the game was open, taken or not: ${count(inTen(left / turns.length), 'time')} per 10 games, sometimes more than once in a game. Players of your strength do it ${count(inTen(typical), 'time')}.`;
   return {
     verdict,
     // Winning chances go from -1 to 1, a point from 0 to 1.
@@ -401,7 +401,7 @@ function taken(record: PlayRecord, said?: Verdict): PlayAnswer {
 export function nextLevel({ looked, rating, higher }: Pick<PlayRecord, 'looked' | 'rating' | 'higher'>): string | undefined {
   if (!higher || higher > MEASURED_TO || looked.length < LOOKED_GAMES) return undefined;
   const turns = looked.flatMap((g) => g.turns).filter(open).length;
-  return `Players 200 points higher leave something to be taken ${count(inTenGames(typicallyTaken(higher), turns / looked.length), 'time')} in 10 games. Once they are winning they score ${percent(typicallyWon(higher))}, and players of the Player's strength ${percent(typicallyWon(rating))}. Of what separates players of 900 from players of 1800, two thirds is what they leave to be taken and a quarter is what they miss when the opponent leaves something.`;
+  return `Players 200 points higher leave something to be taken ${count(inTenGames(typicallyTaken(higher), turns / looked.length), 'time')} per 10 games. Once they are winning they score ${percent(typicallyWon(higher))}, and players of the Player's strength ${percent(typicallyWon(rating))}. Of what separates players of 900 from players of 1800, two thirds is what they leave to be taken and a quarter is what they miss when the opponent leaves something.`;
 }
 
 /** A game begun this long after the one before it still belongs to the same sitting. */
@@ -504,7 +504,7 @@ const SIDE_GAMES = 150;
 const CHANGED = 2.5;
 const STILL_CHANGED = 1.5;
 const CHANGES: { [T in PlayTopic]?: { of: (t: Turn) => boolean; wrong: (t: Turn) => boolean; clumps: number; number: (share: number, movesInAGame: number) => string; says: (number: string) => string } } = {
-  taken: { of: () => true, wrong: ABOUT.taken, clumps: TAKEN.clumps, number: (share, moves) => count(inTenGames(share, moves), 'time'), says: (n) => `left something to be taken ${n} in 10 games` },
+  taken: { of: () => true, wrong: ABOUT.taken, clumps: TAKEN.clumps, number: (share, moves) => count(inTenGames(share, moves), 'time'), says: (n) => `left something to be taken ${n} per 10 games` },
   'opening-moves': { of: ABOUT['opening-moves'], wrong: isMistake, clumps: EARLY.clumps, number: percent, says: (n) => `went wrong on ${n} of your moves up to move 10` },
 };
 

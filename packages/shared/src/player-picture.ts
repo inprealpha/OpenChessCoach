@@ -6,7 +6,7 @@ import type { Did, Idea, IdeaSeen } from './ideas.ts';
 import { answerTopic, changeIn, luckApart, PLAY_TOPICS, TRAITS, typicallyFound, type Change, type LookedGame, type PlayAnswer, type PlayRecord, type PlayTopic } from './traits.ts';
 import { clockSays, leavingSays, type PlayerClock } from './move-times.ts';
 import { lostSays, WORK, type LostPieces } from './work.ts';
-import { comesBack, fallSays, RATING, ratingName, type RatingStory } from './rating.ts';
+import { comesBack, fallSays, RATING, RATING_GAMES, ratingName, usualFall, type RatingStory } from './rating.ts';
 
 /** One time the Player had a position in a game, with their move there. */
 export interface Visit {
@@ -268,12 +268,15 @@ function lastDays({ last, right, moves, positions }: Repeat): string {
 }
 
 /** One of the Player's ratings: where it is, how far it has come in how many games, and whether that is more than luck. */
-function ratingLine(s: RatingStory): string {
+function ratingLine(s: RatingStory, i: number): string {
   const name = `Rating, ${ratingName(s)}: ${s.now} now`;
-  if (s.verdict === 'early') return `${name}, after ${count(s.games, 'rated game')} in the past year. Too early to say whether it is getting better.`;
+  // Said once, of the rating that matters most. A new account's first games move it too far to go by.
+  const falls = s.fall ? ` ${fallSays(s.fall)} ${comesBack(s.fall)}`.trimEnd() : i === 0 && s.step && s.games >= RATING_GAMES ? ` ${usualFall(s.step)}` : '';
+  // Told only where it is now, the Coach doubted a fall of 200 that the player had seen: it was their first week's.
+  if (s.verdict === 'early') return `${name}, after ${count(s.games, 'rated game')} in the past year${s.range[0] < s.range[1] ? `, in which it was between ${s.range.join(' and ')}` : ''}. Too early to say whether it is getting better.${s.young ? ' At first each game moved it far, as on a new account, so a fall from then isn’t worse play.' : ''}${falls}`;
   const moved = s.now === s.then ? 'the same as' : `${s.now > s.then ? 'up' : 'down'} ${Math.abs(s.now - s.then)} from ${s.then} in`;
   const since = new Date(s.since).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
-  return `${name}, ${moved} ${since}, ${s.games} rated games ago. ${RATING[s.verdict]}${s.sure || s.verdict === 'same' ? '' : ', probably'}.${s.fall ? ` ${fallSays(s.fall)} ${comesBack(s.fall)}`.trimEnd() : ''}`;
+  return `${name}, ${moved} ${since}, ${s.games} rated games ago. ${RATING[s.verdict]}${s.sure || s.verdict === 'same' ? '' : ', probably'}.${falls}`;
 }
 
 /** What a trait costs, its numbers and what to get to. */

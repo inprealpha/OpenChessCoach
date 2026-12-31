@@ -43,8 +43,10 @@ export interface BoardGame {
   startFen: string;
   moves: string[];
   side: Side;
-  /** How the Coach may name its day. */
+  /** Its day as its line has it, which its number counts in. */
   days: readonly string[];
+  /** What else the Coach may call it: a night's game has two days. */
+  alsoDays: readonly string[];
   /** How the Player reads it. */
   on: string;
   /** Which game of its day it is, where that has several. */
@@ -231,7 +233,8 @@ export class BoardTool {
     const number = /^\s*(\d{1,3})[\s.…]*$/.exec(move)?.[1];
     const [named] = movesNamed(move);
     if (!named && !number) return `Write the move with its number, as "14. Nf3" or "31… Bf3", or its number alone, not "${move}".`;
-    const that = this.sources.games().filter((g) => g.days.some((d) => plain(d) === plain(day)));
+    const isDay = (d: string) => plain(d) === plain(day);
+    const that = this.sources.games().filter((g) => [...g.days, ...g.alsoDays].some(isDay));
     if (!that.length) return `None of their games is from "${day}". Write the day as the game's line begins.`;
     const fitting = (games: readonly BoardGame[]) => games.flatMap((game) => {
       const ply = named?.ply ?? 2 * Number(number) - Number(game.side === 'white');
@@ -241,8 +244,7 @@ export class BoardTool {
       const last = played[ply - 1];
       return last && (named ? last.san.replace(/[+#]/, '') === named.san : turnOf(last.fenBefore) === game.side) ? [{ game, ply, played }] : [];
     });
-    // A night's game has two days. The one its line begins with goes first, as its number counts there.
-    const called = fitting(that.filter((g) => plain(g.days[0]!) === plain(day)));
+    const called = fitting(that.filter((g) => g.days.some(isDay)));
     const fits = called.length ? called : fitting(that);
     if (!fits.length) return `${named?.text ?? `A move ${number} of the Player's`} was played in none of their games of ${day}.`;
     // The newest was taken without a word: of the moves up to the fifth, 15 to 30 in 100 were then shown in another game than the one meant.

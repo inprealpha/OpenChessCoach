@@ -183,6 +183,10 @@ function shareLine(here: readonly [number, number], others: readonly [number, nu
   return luck < SELDOM ? ' That difference is more than luck.' : ' Luck seldom gives a difference that size, but over many kinds of games it always gives one somewhere: a hint, and no more.';
 }
 
+/** "What do my losses have in common?" was answered with a mistake in 87 of 158 losses. It was in 64 of the 134 other games too. */
+const besideResults = ({ result, gotAway }: GameFilters, here: readonly [number, number], otherwise: readonly [number, number]): string =>
+  (!result || gotAway || !otherwise[1] ? '' : ` In the games that ended otherwise: ${otherwise.join(' of ')}.${shareLine(here, otherwise)}`);
+
 /**
  * What "How you play" says of a kind of mistake beside other players, where no share of games was measured. Told only that it
  * isn't counted here, the Coach said that nobody has counted it, with the numbers in front of it.
@@ -197,10 +201,10 @@ function besideOthers(app: AppContext, mistake: MistakeKind | undefined): string
  * How often other players do it, as far as that was measured. Told only "12 of 22", the Coach called it the mistake the
  * Player keeps making, and it is what everybody of their rating does.
  */
-function usualLine(app: AppContext, f: GameFilters, [n, of]: readonly [number, number], looked: readonly OwnGame[]): string {
+function usualLine(app: AppContext, f: GameFilters, [n, of]: readonly [number, number], looked: readonly OwnGame[], otherwise: readonly [number, number]): string {
   const rating = ratingIn(looked);
   const measured = f.mistake === 'left a piece' && !f.gotAway && (!f.result || f.result === 'lost') && f.minMoves === undefined && f.maxMoves === undefined;
-  if (!measured || rating === undefined || looked.some((g) => speedOf(g) === 'bullet')) return besideOthers(app, f.mistake);
+  if (!measured || rating === undefined || looked.some((g) => speedOf(g) === 'bullet')) return `${besideResults(f, [n, of], otherwise)}${besideOthers(app, f.mistake)}`;
   const usual = gamesWithTaken(f.result === 'lost' ? 'lost' : 'all', rating);
   // Players of a strength are so many that their share is as good as exact.
   const luck = luckApart([n, of], [Math.round(10_000 * usual), 10_000]);
@@ -261,6 +265,8 @@ export function findGames(app: AppContext, f: GameFilters, keptBack?: KeptBack):
     return [ended(looked).filter(wrong).length, looked.length] as const;
   };
   const [here, there] = [share(some), share(others)];
+  const rest = some.filter((g) => looks.has(g.id) && outcome(g) !== f.result);
+  const otherwise = [rest.filter(wrong).length, rest.length] as const;
   // "Slower games, 5 or 10 minutes": told only that few were bullet, the Coach called it kept, with half of them at 3+0.
   const controls = controlsOf(some);
   const line = gameLines(app);
@@ -272,7 +278,7 @@ export function findGames(app: AppContext, f: GameFilters, keptBack?: KeptBack):
     ...onTime(some),
     ...howDrawn(some),
     ...(controls ? [`Minutes and added seconds: ${controls}.`] : []),
-    ...(!picky ? [] : !here[1] ? [f.gotAway ? 'In none of those looked through move by move so far were they winning.' : 'None of them was looked through move by move yet, so nobody knows.'] : [`Counted in the games${f.gotAway ? ' they were winning at some point' : f.result ? ` they ${f.result}` : ''} that were looked through move by move: ${here.join(' of ')} fit "${[f.gotAway && (f.result ?? 'didn’t win'), f.mistake].filter(Boolean).join('", "')}".${others.length ? ` Of the others: ${there.join(' of ')}.${shareLine(here, there)}` : ''}${usualLine(app, f, here, ended(some).filter((g) => looks.has(g.id)))}`]),
+    ...(!picky ? [] : !here[1] ? [f.gotAway ? 'In none of those looked through move by move so far were they winning.' : 'None of them was looked through move by move yet, so nobody knows.'] : [`Counted in the games${f.gotAway ? ' they were winning at some point' : f.result ? ` they ${f.result}` : ''} that were looked through move by move: ${here.join(' of ')} fit "${[f.gotAway && (f.result ?? 'didn’t win'), f.mistake].filter(Boolean).join('", "')}".${others.length ? ` Of the others: ${there.join(' of ')}.${shareLine(here, there)}` : ''}${usualLine(app, f, here, ended(some).filter((g) => looks.has(g.id)), otherwise)}`]),
     ...listed.slice(0, SHOWN).map((g) => {
       const p = played(g);
       const look = looks.get(g.id);

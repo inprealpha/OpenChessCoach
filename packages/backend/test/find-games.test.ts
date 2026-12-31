@@ -158,6 +158,8 @@ it('says of a kind of mistake too whether it is more than luck', async () => {
   expect(find(app, { color: 'black', opening: 'Italian', mistake: 'left a piece' })).toContain('24 of 40 fit "left a piece". Of the others: 24 of 80. Luck seldom gives');
   expect(find(app, { newest: 40, opening: 'Ruy', mistake: 'left a piece' })).toContain('4 of 40 fit "left a piece". Of the others: 44 of 80. That difference is more than luck.');
   expect(find(app, { color: 'white', mistake: 'left a piece', opening: 'Italian' })).toMatch(/20 of 40 fit "left a piece"\. Of the others: 28 of 80\. That difference is not more than luck, .* about 1 time in 10/);
+  // Only of the losses: whether a mistake sets them apart shows beside the games they didn't lose.
+  expect(find(app, { result: 'lost', mistake: 'missed a mate' })).toMatch(/of 60 fit "missed a mate"\. In the games that ended otherwise: \d+ of 60\. /);
 });
 
 it('holds games of one speed against the others at that speed, and finds every saved game', async () => {

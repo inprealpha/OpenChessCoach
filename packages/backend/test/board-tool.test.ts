@@ -94,6 +94,21 @@ it('asks which game is meant when several of one day have the move, and never pi
   expect(app.coach.briefs.at(-1)!.lately).toEqual([expect.any(String), expect.stringContaining('game 2 of 2 that day'), expect.stringContaining('game 1 of 2 that day')]);
 });
 
+it('knows a night’s game by the date the Coach is told, which is the evening’s', async () => {
+  const { app, ask, add } = await setUp();
+  app.app.db.prepare('DELETE FROM games').run();
+  add(QUEEN_GIVEN);
+  add(QUEEN_GIVEN);
+  add(QUEEN_GIVEN);
+  const now = app.clock.now();
+  app.clock.advance(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 1).getTime() - now.getTime());
+  const night = (days: number) => new Date(app.clock.now().getTime() - days * 86_400_000 - 1_800_000).toISOString();
+  const [older, first, second] = app.app.db.prepare('SELECT id FROM games ORDER BY id').all().map(({ id }) => id as number);
+  for (const [id, days, more] of [[older, 1, 0], [first, 0, 0], [second, 0, 60_000]] as const) app.app.db.prepare('UPDATE games SET played_at = ? WHERE id = ?').run(new Date(Date.parse(night(days)) + more).toISOString(), id!);
+  const evening = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '');
+  for (const day of ['Today', evening]) expect((await ask({ show: { day, move: '3. Qg4', which: 1 } })).board).toMatchObject({ gameId: first });
+});
+
 it('takes the number of a move alone as the Player’s own, and says how the game went on', async () => {
   const { app, ask } = await setUp();
   expect((await ask({ show: { day: 'Yesterday', move: '2' } })).board).toMatchObject({ moves: ['e2e4', 'd7d5'], gameId: 1 });

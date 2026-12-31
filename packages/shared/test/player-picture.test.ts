@@ -111,20 +111,24 @@ it('tells the Coach only what is known, and that it is open where it is', () => 
   expect(pictureLines({ ...picture, clock: { kinds: [{ name: 'chess.com blitz', looked: 9, lost: 4, onTime: 0, winning: 0 }], moves: { of: 0, quick: 0 }, mistakes: { of: 0, quick: 0 } } }).slice(1))
     .toEqual(['The clock: chess.com blitz: none of your last 4 losses were on time (other players: about 1 in 5).']);
   // Each of their ratings by name, so that a question about one is never answered with another.
-  const story = { site: 'chesscom', luck: 60, needs: 111, fall: null, since: Date.UTC(2026, 2, 5) } as const;
+  const story = { site: 'chesscom', luck: 60, needs: 111, step: 6, range: [480, 830], young: false, fall: null, since: Date.UTC(2026, 2, 5) } as const;
   const ratings: RatingStory[] = [
     { ...story, line: [], pool: 'chess_blitz', verdict: 'up', sure: false, now: 700, then: 620, games: 390 },
     { ...story, line: [], pool: 'chess_bullet', verdict: 'same', sure: false, now: 500, then: 510, games: 122 },
     { ...story, line: [], pool: 'rapid', site: 'lichess', verdict: 'early', sure: false, now: 812, then: 812, games: 34 },
   ];
   expect(pictureLines({ ...picture, clock: { ...picture.clock, kinds: [['chess.com blitz', 100], ['Lichess rapid', 20]].map(([name, looked]) => ({ name, looked, lost: 0, onTime: 0, winning: 0 }) as ClockRecord) } }, ratings)).toEqual([
-    'Rating, chess.com blitz: 700 now, up 80 from 620 in March 2026, 390 rated games ago. Getting better, probably.',
+    'Rating, chess.com blitz: 700 now, up 80 from 620 in March 2026, 390 rated games ago. Getting better, probably. In any 100 games half of all players fall about 60 points from their high, and one in ten about 100.',
     'Rating, chess.com bullet: 500 now, down 10 from 510 in March 2026, 122 rated games ago. No clear change.',
-    'Rating, Lichess rapid: 812 now, after 34 rated games in the past year. Too early to say whether it is getting better.',
+    'Rating, Lichess rapid: 812 now, after 34 rated games in the past year, in which it was between 480 and 830. Too early to say whether it is getting better.',
     "Counted in the Player's last 120 games (100 chess.com blitz, 20 Lichess rapid).",
   ]);
   // Asked "Is it normal to drop this much?", the Coach has the count the Player Profile shows.
   const fell = { ...ratings[0]!, fall: { by: 60, best: 760, at: Date.UTC(2026, 10, 5, 12), half: 60, tenth: 100 } };
   expect(pictureLines(picture, [fell])[0]).toMatch(/Getting better, probably\. You’re 60 below your recent high, 760 on 5 November\. That is ordinary: in any 100 games half of all players fall about as far\.$/);
+  // Also of a rating too new to judge, but not after so few games that each still moves it far.
+  expect(pictureLines(picture, [{ ...ratings[2]!, games: 80 }])[0]).toMatch(/Too early to say whether it is getting better\. In any 100 games half of all players fall/);
+  expect(pictureLines(picture, [ratings[2]!])[0]).toMatch(/getting better\.$/);
+  expect(pictureLines(picture, [{ ...ratings[2]!, young: true }])[0]).toContain('as on a new account');
 });
 

@@ -39,6 +39,12 @@ export interface RatingStory {
   needs: number;
   /** How far luck alone moves this rating over so many games, nine times in ten. */
   luck: number;
+  /** How far one game usually moves it; 0 where no game has. */
+  step: number;
+  /** The lowest and highest it was in the past year. */
+  range: readonly [number, number];
+  /** A new account, whose first games moved the rating far. */
+  young: boolean;
   /**
    * How far the rating is below its recent best, when that is enough to feel like a bad
    * spell, beside how far half of all players, and one in ten, fall somewhere in any 100 games.
@@ -87,7 +93,7 @@ export function ratingStory(of: Pick<RatingStory, 'site' | 'pool'>, all: readonl
   const days = daysOf(games);
   const line: RatingStory['line'] = days[0] && days[0][0] !== first.at ? [[first.at, first.rating], ...days] : days;
   const needs = RATING_GAMES + (unsettled ? SETTLES_IN : 0) + 1;
-  const story = { ...of, now: last.rating, then: first.rating, since: first.at, games: games.length - 1, needs, luck: Math.round(luckIn(games.length - 1, step)), line };
+  const story = { ...of, now: last.rating, then: first.rating, since: first.at, games: games.length - 1, needs, luck: Math.round(luckIn(games.length - 1, step)), step, range: [Math.min(...year.map((g) => g.rating)), Math.max(...year.map((g) => g.rating))] as [number, number], young: unsettled, line };
   if (year.length < needs || !step) return { ...story, verdict: 'early', sure: false, then: last.rating, games: year.length, line: daysOf(year), fall: null };
   const change = last.rating - first.rating;
   const verdict = change >= story.luck ? 'up' : change <= -story.luck ? 'down' : 'same';
@@ -107,6 +113,9 @@ export const fallSays = ({ by, best, at, half, tenth }: NonNullable<RatingStory[
 const FAR = 100;
 export const comesBack = ({ by }: NonNullable<RatingStory['fall']>): string =>
   (by < FAR ? '' : `Most players who fall ${FAR} or more aren’t back at that high 100 games later: a high is partly luck, so don’t promise it.`);
+
+/** For the Coach where there is no such fall: asked "Is it normal to lose 200 points?" by somebody with 80 games, it said that the app hadn't counted it. */
+export const usualFall = (step: number): string => `In any 100 games half of all players fall about ${toTen(10 * step)} points from their high, and one in ten about ${toTen(17 * step)}.`;
 
 const toTen = (points: number): number => Math.round(points / 10) * 10;
 

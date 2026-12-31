@@ -52,7 +52,7 @@ describe('a rating over a year', () => {
     expect(to(-130)).toMatchObject({ verdict: 'down', sure: true });
   });
   it('waits for enough games, and says how many', () => {
-    expect(ratingStory(RAPID, year(50))).toMatchObject({ verdict: 'early', games: 50, needs: 51, fall: null });
+    expect(ratingStory(RAPID, year(50))).toMatchObject({ verdict: 'early', games: 50, needs: 51, young: false, fall: null });
     expect(verdict(year(51))).not.toBe('early');
     expect(ratingStory(RAPID, [])).toBeNull();
   });
@@ -72,7 +72,7 @@ describe('a rating over a year', () => {
     const finding = Array.from({ length: 12 }, (_, i) => ({ at: NOW - 361 * DAY + i, rating: 1500 - 45 * i }));
     const after = year(150).map((g) => ({ ...g, rating: g.rating - 500 }));
     expect(ratingStory(RAPID, [...finding, ...after])!.then).toBeLessThan(1150);
-    expect(ratingStory(RAPID, [...finding, ...after.slice(0, 90)])).toMatchObject({ verdict: 'early', games: 102, needs: 111 });
+    expect(ratingStory(RAPID, [...finding, ...after.slice(0, 90)])).toMatchObject({ verdict: 'early', games: 102, needs: 111, young: true });
   });
   it('never takes a verdict back, or asks for more games, as each game moves the rating less', () => {
     // 24 points a game at first, 12 in the end.

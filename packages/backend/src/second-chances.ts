@@ -8,15 +8,15 @@ import { isPlain as appSaysItAll } from '@chess-coach/shared/own-move';
 import { chanceIn, repliesTo, type SoundPoint } from '@chess-coach/shared/second-chance-why';
 import { lineOutcome, readLine } from '@chess-coach/shared/coach/explain';
 import { answerTo, expecting, mistakeFor, NO_REASONS, reasonsFor, type Held, type KnownMistake, type TriedMove } from '@chess-coach/shared/chance-answer';
-import type { Waiting as Whose } from '@chess-coach/shared/engine';
-import { isBadGrade, isSoundGrade, negateScore } from '@chess-coach/shared/grader';
+import type { Analysis, Score, Waiting as Whose } from '@chess-coach/shared/engine';
+import { isBadGrade, isSoundGrade, negateScore, winningChances } from '@chess-coach/shared/grader';
 import { isDecided, soundOptions } from '@chess-coach/shared/key-moments';
 import { RARE_MOVE } from '@chess-coach/shared/how-common';
 import { gameTimes } from '@chess-coach/shared/move-times';
 import { inLanes } from '@chess-coach/shared/lanes';
 import { RATING_FOR_LEVEL } from '@chess-coach/shared/opponent';
 import type { AnsweredMove, GameDetail, GameSummary, KeptChances, LoggedTry, Look, PlayerProfile, RequestMap, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
-import { asksReply, CHANCE_RULES, chooseToday, COMPARES_BELOW, DANGER, freshFor, isFirst, isSameTry, judgedTry, judgedWrong, losesSomething, MIN_REACH, misjudgedBefore, PER_DAY, practiceDay, planOf, schedule, settle, readingCounts, suspects, tookAsMuch, worth, type Waiting } from '@chess-coach/shared/second-chance';
+import { asksReply, CHANCE_RULES, chooseToday, COMPARES_BELOW, DANGER, freshFor, isFirst, isSameTry, judgedTry, judgedWrong, losesSomething, MIN_REACH, misjudgedBefore, NEXT_GOES_WRONG, PER_DAY, practiceDay, planOf, schedule, settle, readingCounts, suspects, tookAsMuch, worth, type Waiting } from '@chess-coach/shared/second-chance';
 import { iso } from './clock.ts';
 import { all, getMeta, one, setMeta, transaction, type Db } from './db.ts';
 import { AppError } from './errors.ts';
@@ -517,7 +517,11 @@ export async function lookAhead(app: AppContext, { position, uci }: RequestMap['
     const after = playLine(asked.mistake.fenBefore, [uci])[0]?.fenAfter;
     const [{ tried }] = await Promise.all([lookInto(app, asked, { uci }, signal), after && app.desktopEngine.analyse(after, undefined, signal)]);
     // They look for the answer to it next, which takes them longer than the Coach.
-    if (tried) await writeWhy(app, asked.mistake, { move: tried.move, sound: isSoundGrade(tried.move.grade), replies: tried.replies, chance: chanceIn(asked.mistake), further: {} }, signal);
+    if (!tried) return;
+    await Promise.all([
+      nextGoesWrong(app, asked, tried, signal),
+      writeWhy(app, asked.mistake, { move: tried.move, sound: isSoundGrade(tried.move.grade), replies: tried.replies, chance: chanceIn(asked.mistake), further: {} }, signal),
+    ]);
     return;
   }
   // With one Engine, what nobody has asked for yet would be in the way.
@@ -529,7 +533,8 @@ export async function lookAhead(app: AppContext, { position, uci }: RequestMap['
   // The Player is told whether a move works once it has been searched, which takes most of a second.
   for (const likely of await likelyTries(app, asked, signal)) {
     if (signal.aborted) return;
-    await app.desktopEngine.grade(asked.mistake.fenBefore, likely, asked.mistake.ply, signal, 'review');
+    const { move, replies } = await app.desktopEngine.grade(asked.mistake.fenBefore, likely, asked.mistake.ply, signal, 'review');
+    await nextGoesWrong(app, asked, { move, replies: replies[0]?.pv ?? [] }, signal, 'review');
   }
   await words;
 }
@@ -575,6 +580,31 @@ async function likelyTries(app: AppContext, { mistake, from }: ReturnType<typeof
   return [...(likely ?? [])].sort((a, b) => b[1] - a[1]).slice(0, LIKELY_TRIES).map(([uci]) => uci);
 }
 
+/** How long the Player waits at most to be asked for the next move, where nothing was searched ahead. */
+const NEXT_WAIT_MS = 2_000;
+
+/**
+ * Whether players of the Player's rating often go wrong at the move after a sound one, once the opponent has answered
+ * it as well as they can. Only from COMPARES_BELOW up: below it the first move is hard enough, and nobody counted.
+ */
+async function nextGoesWrong(app: AppContext, { from }: ReturnType<typeof askedAbout>, { move, replies }: TriedMove, signal: AbortSignal, whose: Whose = 'player'): Promise<boolean> {
+  const [reply, next] = replies;
+  // To take back is no question.
+  if (!from || !reply || !next || next.slice(2, 4) === reply.slice(2, 4) || !isSoundGrade(move.grade) || move.repeats || ratingOf(app.db) < COMPARES_BELOW || !undecided(move.playedScore)) return false;
+  const game = getGame(app.db, from.game_id);
+  const likely = await guessAt(app, { ...game, moves: [...game.moves.slice(0, from.ply - 1), move.uci, reply] }, from.ply + 2, undefined, signal);
+  if (!likely) return false;
+  const fen = playUci(move.fenAfter, reply)!.fenAfter;
+  const seen = new Map<string, Analysis>();
+  return !!(await shareWrong(likely, () => undefined, async (uci) => {
+    const [tried] = await app.desktopEngine.sweep([uci], fen, signal, seen, whose);
+    return !!tried && isBadGrade(tried.grade);
+  }, NEXT_GOES_WRONG));
+}
+
+/** Neither side has won yet, so the next move still decides something. */
+const undecided = (score: Score): boolean => Math.abs(winningChances(score)) < 0.85;
+
 export async function answerChance(app: AppContext, req: RequestMap['chances.answer']['req'], { signal, connected }: Pick<RequestContext, 'signal' | 'connected'>): Promise<SecondChanceAnswer> {
   const { db, clock } = app;
   const { position, at, look } = req;
@@ -606,6 +636,10 @@ export async function answerChance(app: AppContext, req: RequestMap['chances.ans
       .run(position, new Date(when).toISOString(), played, tried?.move.grade ?? null, logged.first ? 1 : 0, answer.repeated ? 1 : 0, mistake.held ? 1 : 0, CHANCE_RULES,
         ...(tried?.expected && look ? [tried.expected.uci, isBadGrade(tried.expected.grade) ? 0 : 1, Math.round(look.moveMs), Math.round(look.replyMs)] : [null, null, null, null]), level ?? null, left ? 1 : 0);
     app.broadcast({ kind: 'chances' });
+  }
+  if (at === undefined && tried && answer.sound) {
+    const ready = await nextGoesWrong(app, asked, tried, AbortSignal.any([signal, AbortSignal.timeout(NEXT_WAIT_MS)])).catch(() => false);
+    if (ready) return { ...answer, andNow: true };
   }
   const again = left && logged.first && at === undefined && !answer.before ? leftAgain(app, when) : undefined;
   if (again) return { ...answer, leftAgain: again };

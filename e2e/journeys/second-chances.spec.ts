@@ -12,7 +12,7 @@ import type { KnownMistake } from '../../packages/shared/src/chance-answer.ts';
 import { CHANCE_RULES, losesSomething, practiceDay } from '../../packages/shared/src/second-chance.ts';
 import { goWrongElsewhere } from '../../packages/shared/src/how-common.ts';
 import type { KeptChances } from '../../packages/shared/src/protocol.ts';
-import { INITIAL_FEN, legalMoves, playLine, playUci, positionKey } from '../../packages/shared/src/chess.ts';
+import { INITIAL_FEN, legalMoves, moveNumberOf, playLine, playUci, positionKey } from '../../packages/shared/src/chess.ts';
 import { board, coachIdle, coachPanel, connection, expect, fenOf, openQuestion, play, resign, setUp, settled, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
 import { NewPositions, type NewPosition } from '../../packages/backend/src/new-positions.ts';
 import { leftBehind } from '../../packages/backend/src/turns.ts';
@@ -1032,6 +1032,40 @@ test('a mistake the Review has just explained waits until tomorrow', async ({ pa
   await expect.poll(async () => await app.rows('chance_tries')).toMatchObject([{ grade: null, first: 0 }]);
   await page.goto(`${app.url}/#/second-chances`);
   await expect.poll(async () => (await answerTo(app, await fenOf(page))).ply).toBe(21);
+});
+
+test('after a move that works, the Player is asked for the next one too where it is easy to get wrong', async ({ paired: page, app }) => {
+  await page.goto(`${app.url}/#/second-chances?game=1`);
+  const mistake = await answerTo(app, await fenOf(page));
+  const [uci, reply, next] = mistake.candidates[0]!.pv as [string, string, string];
+  const fen = playLine(mistake.fenBefore, [uci, reply]).at(-1)!.fenAfter;
+  const [first, answer, right] = playLine(mistake.fenBefore, [uci, reply, next]).map((m) => m.san);
+  const graded = await Promise.all(legalMoves(fen).map(async (m) => (await app.app.context.desktopEngine.sweep([m], fen, new AbortController().signal))[0]!));
+  const wrong = graded.find((m) => m.grade === 'Blunder')!;
+  // As if Maia-3 were here, and players at their level played that one.
+  Object.assign(app.app.context.temptingMoves, { suggestMaia: async ({ moves }: { moves: string[] }) => ({ moves: [], probabilities: new Map(moves.length === mistake.ply + 1 ? [[wrong.uci, 1]] : []) }) });
+  app.app.db.prepare("UPDATE profile SET level = 'club'").run();
+  const words = page.getByRole('region', { name: 'Second chance' }).locator('.words');
+
+  await play(page, uci);
+  await expect(words).toHaveText(new RegExp(`${first} works\\. Black plays ${answer!.replace('+', '\\+')}\\. And now\\?`));
+  await expect.poll(() => fenOf(page)).toBe(fen);
+  // What the first move leads to would name the next one.
+  await expect(page.getByRole('region', { name: 'Second chance' })).not.toContainText(right!);
+  await play(page, wrong.uci);
+  await expect(words.locator('.lead')).toHaveText(`${first} works, but ${wrong.san} doesn’t.`);
+  await expect(words).toContainText(`Your move after ${answer}.`);
+  await expect(words).toContainText(right!);
+  // Asked about it beside a later move of the game, the board stays with theirs.
+  const here = await fenOf(page);
+  const { startFen, moves } = getGame(app.app.db, 1);
+  const later = playLine(startFen, moves)[mistake.ply + 1]!;
+  await page.getByRole('textbox', { name: 'Your Why Question' }).fill(`Is ${wrong.san} worse than ${moveNumberOf(later.fenBefore)}. ${later.san}?`);
+  await page.keyboard.press('Enter');
+  await expect.poll(async () => (await app.rows<{ job: string }>('coach_calls')).filter((c) => c.job === 'why').length).toBe(1);
+  expect(await fenOf(page)).toBe(here);
+  // Only the first counts, and it was found.
+  expect((await app.rows<{ uci: string }>('chance_tries')).map((r) => r.uci)).toEqual([uci]);
 });
 
 test('a mate in two that a good move lets go again is named beside it', async ({ paired: page, app }) => {

@@ -680,61 +680,6 @@ test('before its Review, the arrow keys step through the game as on Lichess', as
   await expect(board).toHaveAttribute('data-fen', INITIAL_FEN);
 });
 
-test('in a Review, Show threat shows the desktop Engine’s threat for the position on the board', async ({ paired, app }) => {
-  await paired.goto(`${app.url}/#/review/1`);
-  await paired.getByRole('button', { name: 'Show threat' }).click();
-  // After 9...d5 the pawn attacks White's bishop on c4 and knight on e4.
-  await listed(paired, /^9… d5/).click();
-  await paired.getByRole('button', { name: 'After', exact: true }).click();
-  const fen = await fenOf(paired, 'Review board');
-  expect(fen).toMatch(/ w /);
-  const desktop = await CoachClient.connect(app.url, app.token);
-  try {
-    const { threat } = await desktop.request('engine.threat', { fen });
-    expect(threat).toMatchObject({ side: 'black', san: expect.stringMatching(/^dx[ce]4$/) });
-    const t = threat as { san: string; uci: string };
-    await expect(paired.getByRole('img', { name: /^Threat: / })).toHaveAccessibleName(`Threat: Black threatens ${t.san} (${t.uci.slice(0, 2)} to ${t.uci.slice(2, 4)})`);
-  } finally {
-    await desktop.close();
-  }
-});
-
-test('Show threat distinguishes a mate now from a threat after a pass, independent of board orientation', async ({ paired, app }) => {
-  const desktop = await CoachClient.connect(app.url, app.token);
-  try {
-    const { game } = await desktop.request('games.importPgn', { pgn: '1. f3 e5 2. g4 Qh4# 0-1', playerSide: 'white' });
-    await paired.goto(`${app.url}/#/review/${game.id}`);
-    await listed(paired, /^2\. g4/).click();
-    await paired.getByRole('button', { name: 'After', exact: true }).click();
-    const button = paired.getByRole('button', { name: 'Show threat' });
-    await button.click();
-    const arrow = paired.getByRole('img', { name: 'Threat: Black can mate now with Qh4# (d8 to h4)' });
-    await expect(arrow).toBeVisible();
-    await expect(button).toHaveText(/Black now\s*Qh4#/);
-    await paired.getByRole('button', { name: 'Flip board' }).click();
-    await expect(arrow).toBeVisible();
-    await paired.getByRole('button', { name: 'Previous move', exact: true }).click();
-    await expect(button).toHaveText(/Black next/);
-    await expect(arrow).toHaveCount(0);
-    const next = paired.getByRole('button', { name: 'Next move', exact: true });
-    await next.click();
-    await expect(arrow).toBeVisible();
-    await next.click();
-    await expect(button).toHaveText('Checkmate');
-    await expect(arrow).toHaveCount(0);
-
-    // On a phone it is one of the Review options, and the choice stays on.
-    await paired.setViewportSize({ width: 375, height: 635 });
-    await paired.getByRole('button', { name: 'Previous move', exact: true }).click();
-    await expect(arrow).toBeVisible();
-    await paired.getByRole('button', { name: 'Review options' }).click();
-    await paired.getByRole('menuitem', { name: 'Show threat · On' }).click();
-    await expect(arrow).toHaveCount(0);
-  } finally {
-    await desktop.close();
-  }
-});
-
 test('a Review of a game the Player had as Black names Black’s Winning Chances everywhere', async ({ paired, app }) => {
   // In a Review the numbers are the Player's own (guidelines, Numbers and words); only the Board's are White's (#52).
   app.app.db.prepare(`UPDATE games SET player_side = 'black'`).run();

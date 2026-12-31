@@ -226,22 +226,16 @@ test('New game asks first in the middle of a game: Keep playing (or Escape) carr
 });
 
 test('once the game ends, the board and the controls are cleared: no arrows, no empty Coach', async ({ paired, app }) => {
-  // Switched on for the Board, Show threat stays there.
-  await paired.goto(`${app.url}/#/board`);
-  await paired.getByRole('button', { name: 'Show threat' }).click();
   await startGame(paired, app.url);
   // The Coach panel says what it is for before it has anything to say.
   const coach = paired.getByRole('region', { name: 'Coach' });
   await expect(coach).toContainText('The game stops only when a move badly hurts your chances of winning or loses your queen, and you can take it back. Everything else waits until the end. Press Hint for a nudge.');
   await moveAndWaitForReply(paired, 'e2e4', 2);
   const board = paired.getByRole('group', { name: BOARD });
-  // Nothing on the screen looks for the opponent's threat in the Player's place.
-  await expect(paired.getByRole('button', { name: /threat/i })).toHaveCount(0);
-  await expect(board.getByRole('img', { name: /^Threat: / })).toHaveCount(0);
   await resign(paired);
   await expect(paired.getByRole('status', { name: 'Game status' })).toContainText('The Engine won by resignation.');
   await expect(paired.getByRole('link', { name: 'Review this game' })).toBeVisible();
-  await expect(board.getByRole('img', { name: /^(Threat: |Reply: |Arrow )/ })).toHaveCount(0);
+  await expect(board.getByRole('img', { name: /^(Reply: |Arrow )/ })).toHaveCount(0);
   await expect(coach).toHaveCount(0);
 });
 

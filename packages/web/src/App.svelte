@@ -34,6 +34,7 @@
   import { away as visit } from './lib/away.svelte.ts';
   import EngineGame from './screens/EngineGame.svelte';
   import PlayOut from './screens/PlayOut.svelte';
+  import PupilScreen from './screens/Pupil.svelte';
   import { newGames } from './lib/new-games.svelte.ts';
   import { lostOnClosing } from './lib/in-memory.ts';
   import { syncOfflineGames } from './lib/offline.ts';
@@ -236,6 +237,8 @@
     {#key route.params[0]}<Lesson lessonId={route.params[0] ?? ''} />{/key}
   {:else if route.name === 'play-out'}
     {#key route.params[0]}<PlayOut lessonId={route.params[0] ?? ''} />{/key}
+  {:else if route.name === 'pupil'}
+    <PupilScreen />
   {:else if route.name === 'puzzles'}
     {#if route.params[0] === SAFE_MOVES.id}<SecondChances safeMoves />{:else}{#key route.params.join('/')}<Puzzles opening={route.params[0]} />{/key}{/if}
   {:else if route.name === 'games'}

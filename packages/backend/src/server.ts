@@ -27,6 +27,7 @@ import { EnginePool } from './engine/pool.ts';
 import { DESKTOP_ENGINE, EngineService } from './engine/service.ts';
 import type { Engine } from '@chess-coach/shared/engine';
 import type { CoachPort } from './coach/port.ts';
+import type { PupilPosition } from './pupil-moves.ts';
 import { NewPositions, type NewPosition } from './new-positions.ts';
 import { TemptingMovesService } from './tempting-moves/service.ts';
 import { TunnelManager, type TunnelStarter } from './tunnel.ts';
@@ -66,6 +67,7 @@ export interface AppOptions {
   temptingMoves?: TemptingMovesService;
   /** Other people's positions, for Safe moves; none by default. */
   newPositions?: readonly NewPosition[];
+  pupilPositions?: readonly PupilPosition[];
   /** For a start the owner can find and stop again (running.ts). */
   instance?: InstanceKeys & { stop: () => void; background: boolean };
   /** For an app that can start when its owner logs in (at-login.ts). */
@@ -172,6 +174,7 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
     stopping: stopping.signal,
     temptingMoves: options.temptingMoves ?? TemptingMovesService.fake(),
     newPositions,
+    pupilPositions: options.pupilPositions ?? [],
     ...(options.instance?.background ? { stop: options.instance.stop } : {}),
     ...(options.atLogin ? { atLogin: options.atLogin } : {}),
   };

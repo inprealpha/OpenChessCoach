@@ -23,9 +23,8 @@
   import PanelTabs from '../components/PanelTabs.svelte';
   import MoveList from '../components/MoveList.svelte';
   import StepButtons from '../components/StepButtons.svelte';
-  import ThreatButton from '../components/ThreatButton.svelte';
   import VariationBar from '../components/VariationBar.svelte';
-  import { bestLineArrow, threatArrows } from '../lib/arrows.ts';
+  import { bestLineArrow } from '../lib/arrows.ts';
   import { askAbout } from '../lib/ask.ts';
   import { takeBrought } from '../lib/picture/brought.ts';
   import { pictureIn } from '../lib/picture/read-picture.ts';
@@ -33,9 +32,8 @@
   import { gradeMark } from '../lib/grades.ts';
   import WinningChancesBar from '../components/WinningChancesBar.svelte';
   import { CoachThread, type WhyAsk } from '../lib/coach.svelte.ts';
-  import { analyse, gradeMove, threat } from '../lib/engine/engine.svelte.ts';
+  import { analyse, gradeMove } from '../lib/engine/engine.svelte.ts';
   import { Line } from '../lib/game.svelte.ts';
-  import { threatSetting, ThreatView } from '../lib/threat.svelte.ts';
   import { scoreFromAnalysis } from '../lib/position-score.ts';
   import { stepLine, stepShowing, Variation, type Step } from '../lib/variation.svelte.ts';
   import { choiceOf, rememberChoice } from '../lib/folds.ts';
@@ -126,13 +124,12 @@
   let pictureInput = $state<HTMLInputElement>();
   let setupForm = $state<HTMLFormElement>();
 
-  const threats = new ThreatView(threat);
   /**
-   * The board's arrows: the threat, then the Lines tab's Engine's best or, on the other tabs, the
+   * The board's arrows: the Lines tab's Engine's best or, on the other tabs, the
    * Coach's, never both, so at most one green arrow shows (guidelines, Arrows and marks). None over
    * a previewed line, which isn't the position they belong to.
    */
-  const shownArrows = $derived(preview ? [] : [...threatArrows(threats.threat), ...(tab === 'lines' ? bestLineArrow(boardFen, analysis) : coach.arrows)]);
+  const shownArrows = $derived(preview ? [] : tab === 'lines' ? bestLineArrow(boardFen, analysis) : coach.arrows);
 
   /** What ends the game in the position shown: the free board has nobody else to say so. */
   const result = $derived.by(() => {
@@ -189,14 +186,6 @@
         () => undefined,
       );
     });
-  });
-
-  // After the position's own search, so the bar and the lines come first.
-  $effect(() => {
-    const fen = threatSetting.on ? boardFen : null;
-    // The threat shown belongs to the position left; the new one's comes once the Player stays.
-    if (!fen || !known.has(`threat ${fen}`)) threats.follow(null);
-    if (fen) return whenSettled([`threat ${fen}`], () => threats.follow(fen));
   });
 
   function onmove(uci: string): void {
@@ -494,12 +483,11 @@
         <button type="button" class="secondary" aria-expanded={settingUp} onclick={openSetUp} bind:this={setupButton}>Set up a position</button>
         <button type="button" class="secondary" onclick={askNewBoard} aria-expanded={confirmingNew} bind:this={newButton}>New board</button>
       {/if}
-      {#if narrow.on}<ThreatButton view={threats} />{/if}
     {/snippet}
   </Mast>
   <div class="board-layout">
     <div class="board-col">
-      <BoardBar onflip={flip} onstep={step} {threats} />
+      <BoardBar onflip={flip} onstep={step} />
       <div class="board-and-bar">
         <div class="with-bar">
           <WinningChancesBar score={position?.score ?? null} pov={position?.pov ?? 'white'} {orientation} names={BOARD_SIDE} />

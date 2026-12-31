@@ -7,10 +7,9 @@ import type { Arrow, Brush } from '@chess-coach/shared/coach/types';
 import { numberedMoves } from '@chess-coach/shared/engine-lines';
 import type { Analysis } from '@chess-coach/shared/engine';
 import { nullMoveFen } from '@chess-coach/shared/threat';
-import type { ShownThreat } from './threat.svelte.ts';
 
 /** What an arrow means, which picks its colour on every board. */
-export type ArrowKind = 'played' | 'best' | 'alt' | 'threat' | 'wrong' | 'reply' | 'judge' | 'loses' | 'attacks' | 'aims';
+export type ArrowKind = 'played' | 'best' | 'alt' | 'wrong' | 'reply' | 'judge' | 'loses' | 'attacks' | 'aims';
 
 /** An arrow on the board: what it means and its accessible name. */
 export interface BoardArrow {
@@ -21,21 +20,20 @@ export interface BoardArrow {
 }
 
 /** How each kind of arrow looks, and its word in the legend under the board. */
-export const ARROW_LOOK: Record<ArrowKind, { color: string; legend: string; dashed: boolean }> = {
-  played: { color: 'var(--arrow-played)', legend: 'played', dashed: false },
-  best: { color: 'var(--arrow-best)', legend: 'best', dashed: false },
-  alt: { color: 'var(--arrow-alt)', legend: 'other good move', dashed: false },
-  threat: { color: 'var(--arrow-threat)', legend: 'threat', dashed: true },
-  wrong: { color: 'var(--arrow-threat)', legend: 'went wrong', dashed: false },
-  judge: { color: 'var(--arrow-played)', legend: 'to judge', dashed: false },
-  loses: { color: 'var(--arrow-threat)', legend: 'a mistake, you say', dashed: false },
-  reply: { color: 'var(--arrow-reply)', legend: 'reply', dashed: false },
-  aims: { color: 'var(--arrow-reply)', legend: 'threat', dashed: false },
-  attacks: { color: 'var(--arrow-alt)', legend: 'attacks', dashed: false },
+export const ARROW_LOOK: Record<ArrowKind, { color: string; legend: string }> = {
+  played: { color: 'var(--arrow-played)', legend: 'played' },
+  best: { color: 'var(--arrow-best)', legend: 'best' },
+  alt: { color: 'var(--arrow-alt)', legend: 'other good move' },
+  wrong: { color: 'var(--arrow-threat)', legend: 'went wrong' },
+  judge: { color: 'var(--arrow-played)', legend: 'to judge' },
+  loses: { color: 'var(--arrow-threat)', legend: 'a mistake, you say' },
+  reply: { color: 'var(--arrow-reply)', legend: 'reply' },
+  aims: { color: 'var(--arrow-reply)', legend: 'threat' },
+  attacks: { color: 'var(--arrow-alt)', legend: 'attacks' },
 };
 
 /** The legend's order: the move played first, as it is drawn on top. */
-export const ARROW_KINDS: readonly ArrowKind[] = ['played', 'best', 'alt', 'threat', 'wrong', 'reply', 'judge', 'loses', 'attacks', 'aims'];
+export const ARROW_KINDS: readonly ArrowKind[] = ['played', 'best', 'alt', 'wrong', 'reply', 'judge', 'loses', 'attacks', 'aims'];
 
 /**
  * What the Coach's brushes mean (prompts.ts): green the best move, blue another, red a move that
@@ -55,18 +53,6 @@ export function coachArrows(arrows: readonly Arrow[], played?: string, yellow: '
     const kind = played && `${a.from}${a.to}` === played.slice(0, 4) ? 'played' : a.brush === 'yellow' ? yellow : (BRUSH_KIND[a.brush] ?? 'alt');
     return { from: a.from, to: a.to, kind, label: `Arrow ${a.from} to ${a.to} (${ARROW_LOOK[kind].legend})` };
   });
-}
-
-/**
- * The threat arrow, when Threat is on and the Engine found one: the opponent's best move if they
- * could move now, dashed.
- */
-export function threatArrows(threat: ShownThreat | null | undefined): BoardArrow[] {
-  if (!threat) return [];
-  const from = threat.uci.slice(0, 2);
-  const to = threat.uci.slice(2, 4);
-  const action = threat.now ? 'can mate now with' : 'threatens';
-  return [{ from, to, kind: 'threat', label: `Threat: ${SIDE_NAMES[threat.side]} ${action} ${threat.san} (${from} to ${to})` }];
 }
 
 /**

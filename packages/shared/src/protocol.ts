@@ -13,12 +13,12 @@ import type { LevelRecord } from './player-level.ts';
 import type { PlayerPicture } from './player-picture.ts';
 import type { RatingStory } from './rating.ts';
 import type { Plan } from './plan.ts';
+import type { Pupil } from './pupil.ts';
 import type { PlayTopic } from './traits.ts';
 import type { WorkIn, WorkSoFar } from './work.ts';
 import type { Tally, Try } from './second-chance.ts';
 import type { GoesAnyway } from './material-down.ts';
 import type { LinePoint, MovePoints, SoundPoint } from './second-chance-why.ts';
-import type { Threat } from './threat.ts';
 import type { Screen, UsageSharing } from './usage.ts';
 
 /** Raised whenever a message changes shape, so a client running older code is told to reload. */
@@ -426,6 +426,8 @@ export interface CoachStatus {
   quiet?: boolean;
   /** It says why a move fails without being asked. Another model's sentence is no better than the app's own. */
   inPlay?: boolean;
+  /** It can pass on to the pupil what the Player teaches it. */
+  pupil?: boolean;
 }
 
 /**
@@ -619,6 +621,11 @@ export interface RequestMap {
   /** They don't want the step that comes after `past` others. */
   'play.skipStep': { req: { past: number }; res: Plan | null };
 
+  /** The pupil the Player teaches, as they left it. */
+  'pupil.now': { req: Record<string, never>; res: Pupil | null };
+  /** They tell it something: what to do about where it just went wrong, or `afresh` something new. */
+  'pupil.tell': { req: { text: string; afresh?: boolean }; res: Pupil };
+
   /** Whether the Player is getting better, by their own ratings, the one to show first first. `fetching`: their games of the past year are on their way. */
   'play.rating': { req: Record<string, never>; res: { stories: RatingStory[]; fetching: boolean } };
 
@@ -743,8 +750,6 @@ export interface RequestMap {
    * when nobody waits for it yet: a move of a game whose Review may be asked for later.
    */
   'engine.grade': { req: { fen: string; uci: string; ply?: number; ahead?: boolean; game?: { startFen: string; moves: string[] } }; res: { move: GradedMove; replies: Candidate[] } };
-  /** The desktop Engine's threat in a position (the opponent's best move if they could move now), or null when there is none worth showing. */
-  'engine.threat': { req: { fen: string }; res: { threat: Threat | null } };
 
   /**
    * Whether rated opponents play like people on this desktop, the Player's rating on their scale

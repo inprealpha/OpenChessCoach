@@ -10,8 +10,8 @@ import { checkClaude, findClaude, refusedLogin } from '../claude-check.ts';
 import { coachFolder } from '../paths.ts';
 import { THINK_DEEPER_DEADLINE_MS } from './deadline.ts';
 import { extractPartialJsonText, toRawReply } from './parse.ts';
-import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, CoachUnreachedError, type CoachCall, type CoachPort, type FalseWords, type ProofCall } from './port.ts';
-import { PROOF_SCHEMA, PROOFREADER, replySchema, systemPromptFor, userPrompt } from './prompts.ts';
+import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, CoachUnreachedError, type CoachCall, type CoachPort, type FormCall } from './port.ts';
+import { replySchema, systemPromptFor, userPrompt } from './prompts.ts';
 import { coachTools, mostCalls, type CoachTool } from './tools.ts';
 
 /** Turns without the Engine: the answer, and a retry of its structured output. */
@@ -188,21 +188,21 @@ export class RealCoach implements CoachPort {
     return { ...reply, text: (text || reply.text).trim(), ...(usage ? { usage } : {}) };
   }
 
-  async proofread({ model, prompt, signal }: ProofCall): Promise<FalseWords[]> {
+  async fillIn({ model, system, prompt, schema, signal }: FormCall): Promise<unknown> {
     const abort = new AbortController();
     signal?.addEventListener('abort', () => abort.abort(), { once: true });
     const options = {
       ...this.callOptions(abort, 'low'),
       model,
-      systemPrompt: PROOFREADER,
+      systemPrompt: system,
       maxTurns: BASE_TURNS,
-      outputFormat: { type: 'json_schema' as const, schema: PROOF_SCHEMA as unknown as Record<string, unknown> },
+      outputFormat: { type: 'json_schema' as const, schema: schema as Record<string, unknown> },
     };
     for await (const message of this.query({ prompt, options })) {
       this.assertGoesOn(message);
-      if (message.type === 'result' && message.subtype === 'success') return (message.structured_output as { false: FalseWords[] }).false;
+      if (message.type === 'result' && message.subtype === 'success') return message.structured_output;
     }
-    throw new Error('The second reading stopped early.');
+    throw new Error('The Coach stopped early.');
   }
 
   /** Ends the call when Claude refuses it. */

@@ -552,8 +552,7 @@
           data-kind={a.kind}
           style:stroke={ARROW_LOOK[a.kind].color}
           stroke-width={a.kind === 'played' ? 0.09 : 0.105}
-          stroke-linecap={ARROW_LOOK[a.kind].dashed ? 'butt' : 'round'}
-          stroke-dasharray={ARROW_LOOK[a.kind].dashed ? '0.3 0.16' : undefined}
+          stroke-linecap="round"
           opacity={a.kind === 'best' ? 1 : 0.95}
           marker-end={`url(#${headId(a.kind)})`}
         />
@@ -581,7 +580,7 @@
     {#if legend.length}
       <ul class="legend" aria-label="Arrow colours">
         {#each legend as kind (kind)}
-          <li data-kind={kind}><span class="swatch" class:dashed={ARROW_LOOK[kind].dashed} style:--swatch={ARROW_LOOK[kind].color} aria-hidden="true"></span>{ARROW_LOOK[kind].legend}</li>
+          <li data-kind={kind}><span class="swatch" style:--swatch={ARROW_LOOK[kind].color} aria-hidden="true"></span>{ARROW_LOOK[kind].legend}</li>
         {/each}
       </ul>
     {/if}
@@ -799,7 +798,6 @@
   .swatch { display: inline-block; width: 1.1rem; height: 0.22rem; border-radius: 2px; background: var(--swatch); }
   /* Navy is drawn on the board's grey. On a dark page it needs an edge. */
   @media (prefers-color-scheme: dark) { [data-kind='played'] .swatch, [data-kind='judge'] .swatch { box-shadow: 0 0 0 1px var(--played-ink); } }
-  .swatch.dashed { background: repeating-linear-gradient(90deg, var(--swatch) 0 0.3rem, transparent 0.3rem 0.45rem); }
 
   @media (forced-colors: active) {
     /* This diagram has fixed black and ivory artwork. Keep a neutral checkerboard

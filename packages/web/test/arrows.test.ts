@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { playUci } from '@chess-coach/shared/chess';
 import type { Arrow } from '@chess-coach/shared/coach/types';
-import { bestLineArrow, coachArrows, drawOrder, hides, legendOf, lessonArrows, lessonHighlights, punishingArrow, threatArrows } from '../src/lib/arrows.ts';
+import { bestLineArrow, coachArrows, drawOrder, hides, legendOf, lessonArrows, lessonHighlights, punishingArrow } from '../src/lib/arrows.ts';
 
 const arrow = (uci: string, brush: Arrow['brush']): Arrow => ({ from: uci.slice(0, 2), to: uci.slice(2, 4), brush });
 
@@ -66,7 +66,7 @@ describe('one arrow colour per meaning', () => {
   });
 
   it('lists in the legend only the colours on the board, the move played first', () => {
-    expect(legendOf([...threatArrows({ side: 'black', uci: 'd5e4', san: 'dxe4' }), ...coachArrows([arrow('e2e4', 'blue')], 'e2e4')])).toEqual(['played', 'threat']);
+    expect(legendOf(coachArrows([arrow('d5e4', 'red'), arrow('e2e4', 'blue')], 'e2e4'))).toEqual(['played', 'wrong']);
     expect(legendOf([])).toEqual([]);
   });
 

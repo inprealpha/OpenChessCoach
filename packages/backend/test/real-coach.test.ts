@@ -64,14 +64,14 @@ describe('the real Coach', () => {
     expect(seen[0]?.systemPrompt).not.toContain('ask_engine');
   });
 
-  it('reads an answer again with no tools at all, thinking little', async () => {
+  it('fills in a form with no tools at all, thinking little', async () => {
     const seen: Options[] = [];
     const says = [{ why: 'b7 has no guard', out: 'it guards b7' }];
     const query = ((params: { options: Options }) => {
       seen.push(params.options);
       return (async function* () { yield { ...result, structured_output: { false: says } }; })();
     }) as unknown as typeof import('@anthropic-ai/claude-agent-sdk').query;
-    expect(await new RealCoach({ query }).proofread({ model: 'opus', prompt: 'p' })).toEqual(says);
+    expect(await new RealCoach({ query }).fillIn({ model: 'opus', system: 's', prompt: 'p', schema: {} })).toEqual({ false: says });
     expect(seen[0]).toMatchObject({ model: 'opus', tools: [], allowedTools: [], mcpServers: {}, strictMcpConfig: true, settingSources: [], env: { CLAUDE_CODE_EFFORT_LEVEL: 'low', ENABLE_CLAUDEAI_MCP_SERVERS: 'false' } });
   });
 

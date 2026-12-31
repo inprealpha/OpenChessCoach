@@ -11,6 +11,7 @@
   import { startLink } from '../lib/starts.ts';
   import { pastSecondTap } from '../lib/second-tap.ts';
   import { coachReason } from '../lib/try-again.ts';
+  import { pictureIn } from '../lib/picture/read-picture.ts';
   import Icon from '../score/Icon.svelte';
   import KeepPlan from './KeepPlan.svelte';
   import KeepWork from './KeepWork.svelte';
@@ -37,6 +38,8 @@
     onBoard?: ShownBoard | undefined;
     /** A Review can keep the board and draft while visiting Settings. */
     onsettings?: (event: MouseEvent) => void;
+    /** Takes a picture pasted into the box or chosen beside it, and the question typed so far. */
+    onpicture?: (picture: File, question: string) => void;
     /** Goes to what the Coach remembers, where this screen has it: a link would lead here. */
     onremembered?: () => void;
     placeholder?: string;
@@ -64,10 +67,11 @@
      */
     tab?: { panel: string; selected?: string };
   }
-  let { thread, question = $bindable(''), onrestore, onwhy, whyAbout, online, onboard, here, onBoard, onsettings, onremembered, placeholder = 'Why is this move good or bad?', empty, own = false, closed, closedPlaceholder, steps, fill = false, aboutPlayer = false, standalone = false, boxOnly = false, tab }: Props = $props();
+  let { thread, question = $bindable(''), onrestore, onwhy, whyAbout, online, onboard, here, onBoard, onsettings, onpicture, onremembered, placeholder = 'Why is this move good or bad?', empty, own = false, closed, closedPlaceholder, steps, fill = false, aboutPlayer = false, standalone = false, boxOnly = false, tab }: Props = $props();
 
   let log: HTMLDivElement | undefined = $state();
   let whyInput: HTMLInputElement | undefined = $state();
+  let pictureInput: HTMLInputElement | undefined = $state();
   const available = $derived(api.coachReady);
   const askWords = $derived(aboutPlayer ? 'Ask the Coach' : 'Ask the Coach why');
   const off = $derived(api.coach.provider === 'off');
@@ -192,6 +196,14 @@
 
   /** In the Player Profile the box moves down for the answer, and Cancel comes up under the pointer that has just pressed Ask: a second press isn't meant for it. */
   let justAsked = $state(false);
+
+  function pastePicture(e: ClipboardEvent): void {
+    const file = onpicture && pictureIn(e.clipboardData);
+    if (!file) return;
+    e.preventDefault();
+    onpicture(file, question.trim());
+    question = '';
+  }
 
   async function submit(e: SubmitEvent): Promise<void> {
     e.preventDefault();
@@ -332,6 +344,7 @@
             id="why-input"
             bind:this={whyInput}
             bind:value={question}
+            onpaste={pastePicture}
             onbeforeinput={() => { if (!question) thread.prepare(whyAbout?.()); }}
             placeholder={closed ? closedPlaceholder ?? closed : placeholder}
             title={closed}
@@ -341,6 +354,16 @@
             aria-describedby="why-chars-left"
           />
           <button type="submit" disabled={!available || thread.busy || Boolean(closed)} aria-label={askWords}>Ask</button>
+          {#if onpicture}
+            <input
+              type="file" accept="image/*" hidden bind:this={pictureInput}
+              onchange={(e) => {
+                const file = e.currentTarget.files?.[0];
+                if (file) onpicture(file, question.trim());
+              }}
+            />
+            <button type="button" class="secondary picture" title="Ask about a picture of a board" aria-label="Ask about a picture of a board" disabled={!available || thread.busy} onclick={() => pictureInput?.click()}><Icon name="picture" size={22} /></button>
+          {/if}
         </form>
       {/if}
       {@render steps?.('on')}
@@ -456,6 +479,7 @@
   /* The button wraps under the box where both don't fit on one line, so the question has room. */
   form { display: flex; gap: 0.4rem; }
   input { flex: 1 1 0; min-width: 0; }
+  .picture { display: grid; place-items: center; min-width: var(--tap); padding: 0; }
   input:placeholder-shown { text-overflow: ellipsis; }
   .chars-left { margin: 0; font-size: var(--type-13); color: var(--muted); }
 </style>

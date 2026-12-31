@@ -12,7 +12,7 @@ import type { KnownMistake } from '../../packages/shared/src/chance-answer.ts';
 import { CHANCE_RULES, losesSomething, practiceDay } from '../../packages/shared/src/second-chance.ts';
 import { goWrongElsewhere } from '../../packages/shared/src/how-common.ts';
 import type { KeptChances } from '../../packages/shared/src/protocol.ts';
-import { INITIAL_FEN, legalMoves, moveNumberOf, playLine, playUci, positionKey } from '../../packages/shared/src/chess.ts';
+import { INITIAL_FEN, isLegalUci, legalMoves, moveNumberOf, playLine, playUci, positionKey } from '../../packages/shared/src/chess.ts';
 import { board, coachIdle, coachPanel, connection, expect, fenOf, openQuestion, play, resign, setUp, settled, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
 import { NewPositions, type NewPosition } from '../../packages/backend/src/new-positions.ts';
 import { leftBehind } from '../../packages/backend/src/turns.ts';
@@ -1041,7 +1041,9 @@ test('after a move that works, the Player is asked for the next one too where it
   const fen = playLine(mistake.fenBefore, [uci, reply]).at(-1)!.fenAfter;
   const [first, answer, right] = playLine(mistake.fenBefore, [uci, reply, next]).map((m) => m.san);
   const graded = await Promise.all(legalMoves(fen).map(async (m) => (await app.app.context.desktopEngine.sweep([m], fen, new AbortController().signal))[0]!));
-  const wrong = graded.find((m) => m.grade === 'Blunder')!;
+  const wrong = graded.find((m) => m.grade === 'Blunder' && isLegalUci(mistake.fenBefore, m.uci))!;
+  // As if they had played it in the game, one move too early.
+  app.app.db.prepare('UPDATE second_chances SET data = ? WHERE position = ?').run(JSON.stringify({ ...mistake, uci: wrong.uci, ...playUci(mistake.fenBefore, wrong.uci) }), positionKey(mistake.fenBefore));
   // As if Maia-3 were here, and half of the players at their level played that one.
   Object.assign(app.app.context.temptingMoves, { suggestMaia: async ({ moves }: { moves: string[] }) => ({ moves: [], probabilities: new Map(moves.length === mistake.ply + 1 ? [[wrong.uci, 0.5], [next, 0.5]] : []) }) });
   app.app.db.prepare("UPDATE profile SET level = 'club'").run();
@@ -1054,7 +1056,7 @@ test('after a move that works, the Player is asked for the next one too where it
   await expect(page.getByRole('region', { name: 'Second chance' })).not.toContainText(right!);
   await play(page, wrong.uci);
   await expect(words.locator('.lead')).toHaveText(`${first} works, but ${wrong.san} doesn’t.`);
-  await expect(words).toContainText(`Your move after ${answer}.`);
+  await expect(words).toContainText(`Your move after ${answer}. In the game you played it a move earlier.`);
   await expect(words).toContainText(right!);
   // Asked about it beside a later move of the game, the board stays with theirs.
   const here = await fenOf(page);

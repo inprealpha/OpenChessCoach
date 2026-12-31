@@ -1,7 +1,7 @@
 <script lang="ts">
   // A free board: play moves for both sides, see each Move Grade and the Engine's candidates, and
   // ask the Coach a Why Question about any move or position. The Player can set up any position
-  // from a FEN, or a game from its PGN. A move played after
+  // from a FEN or a picture of a board, or a game from its PGN. A move played after
   // stepping back, where the line goes on, starts a variation, so the rest of the line is kept.
   // The panel's tabs follow the guidelines' Board recipe (#52): Lines (the Engine's lines, each move
   // a button that previews it on the board; the best line's first move drawn as the green arrow),
@@ -14,6 +14,7 @@
   import { readPosition, type SetUpPosition } from '@chess-coach/shared/setup';
   import Board from '../components/Board.svelte';
   import BoardBar from '../components/BoardBar.svelte';
+  import FromPicture from '../components/FromPicture.svelte';
   import CoachPanel from '../components/CoachPanel.svelte';
   import ConfirmDialog from '../components/ConfirmDialog.svelte';
   import Mast from '../components/Mast.svelte';
@@ -22,17 +23,17 @@
   import PanelTabs from '../components/PanelTabs.svelte';
   import MoveList from '../components/MoveList.svelte';
   import StepButtons from '../components/StepButtons.svelte';
-  import ThreatButton from '../components/ThreatButton.svelte';
   import VariationBar from '../components/VariationBar.svelte';
-  import { bestLineArrow, threatArrows } from '../lib/arrows.ts';
+  import { bestLineArrow } from '../lib/arrows.ts';
   import { askAbout } from '../lib/ask.ts';
+  import { takeBrought } from '../lib/picture/brought.ts';
+  import { pictureIn } from '../lib/picture/read-picture.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
   import { gradeMark } from '../lib/grades.ts';
   import WinningChancesBar from '../components/WinningChancesBar.svelte';
   import { CoachThread, type WhyAsk } from '../lib/coach.svelte.ts';
-  import { analyse, gradeMove, threat } from '../lib/engine/engine.svelte.ts';
+  import { analyse, gradeMove } from '../lib/engine/engine.svelte.ts';
   import { Line } from '../lib/game.svelte.ts';
-  import { threatSetting, ThreatView } from '../lib/threat.svelte.ts';
   import { scoreFromAnalysis } from '../lib/position-score.ts';
   import { stepLine, stepShowing, Variation, type Step } from '../lib/variation.svelte.ts';
   import { choiceOf, rememberChoice } from '../lib/folds.ts';
@@ -116,14 +117,19 @@
   let setupNote = $state('');
   let setupBox = $state<HTMLTextAreaElement>();
   let setupButton = $state<HTMLButtonElement>();
+  /** The picture the position is read from, in place of a FEN or a PGN. */
+  let picture = $state.raw<File>();
+  /** Whether the Board shows it by now: a question before that would be about the position it replaces. */
+  let pictureShown = $state(false);
+  let pictureInput = $state<HTMLInputElement>();
+  let setupForm = $state<HTMLFormElement>();
 
-  const threats = new ThreatView(threat);
   /**
-   * The board's arrows: the threat, then the Lines tab's Engine's best or, on the other tabs, the
+   * The board's arrows: the Lines tab's Engine's best or, on the other tabs, the
    * Coach's, never both, so at most one green arrow shows (guidelines, Arrows and marks). None over
    * a previewed line, which isn't the position they belong to.
    */
-  const shownArrows = $derived(preview ? [] : [...threatArrows(threats.threat), ...(tab === 'lines' ? bestLineArrow(boardFen, analysis) : coach.arrows)]);
+  const shownArrows = $derived(preview ? [] : tab === 'lines' ? bestLineArrow(boardFen, analysis) : coach.arrows);
 
   /** What ends the game in the position shown: the free board has nobody else to say so. */
   const result = $derived.by(() => {
@@ -180,14 +186,6 @@
         () => undefined,
       );
     });
-  });
-
-  // After the position's own search, so the bar and the lines come first.
-  $effect(() => {
-    const fen = threatSetting.on ? boardFen : null;
-    // The threat shown belongs to the position left; the new one's comes once the Player stays.
-    if (!fen || !known.has(`threat ${fen}`)) threats.follow(null);
-    if (fen) return whenSettled([`threat ${fen}`], () => threats.follow(fen));
   });
 
   function onmove(uci: string): void {
@@ -259,6 +257,8 @@
   async function why(question: string): Promise<void> {
     // The answer takes the Coach tab's room; the tab the Player picked stays their choice next time.
     tab = 'coach';
+    settingUp = false;
+    picture = undefined;
     await coach.why(whyAbout(), question);
   }
 
@@ -359,16 +359,50 @@
 
   async function openSetUp(): Promise<void> {
     settingUp = !settingUp;
+    picture = undefined;
     setupError = '';
     await tick();
-    setupBox?.focus();
+    // On a phone the text box would bring the keyboard over the button for a picture.
+    if (narrow.on) setupForm?.focus({ preventScroll: true });
+    else setupBox?.focus();
   }
 
   /** Closes the form and puts focus back on the button that opened it, as the app's other dialogs do. */
   async function closeSetUp(): Promise<void> {
     settingUp = false;
+    picture = undefined;
     await tick();
     (setupButton ?? mast)?.focus();
+  }
+
+  /** Pasted or dropped anywhere on this screen, or chosen in the form. */
+  async function usePicture(file: File): Promise<void> {
+    settingUp = true;
+    setupError = '';
+    picture = file;
+    pictureShown = false;
+    await tick();
+    if (panelBody) panelBody.scrollTop = 0;
+    setupForm?.focus();
+  }
+
+  function takePicture(e: Event, data: DataTransfer | null): void {
+    const file = pictureIn(data);
+    if (!file) return;
+    e.preventDefault();
+    void usePicture(file);
+  }
+
+  /** Shown as the picture is, so the two are easy to compare. */
+  function setUpFromPicture(fen: string, bottom: Side): void {
+    // Typed for this picture, often before it was pasted.
+    const question = questionDraft;
+    coach.reset();
+    start({ startFen: fen, moves: [] });
+    questionDraft = question;
+    pictureShown = true;
+    orientation = bottom;
+    setupNote = `Position set up: ${SIDE_NAMES[turnOf(fen)]} to move.`;
   }
 
   async function submitSetUp(): Promise<void> {
@@ -404,6 +438,11 @@
     newBoard();
   }
   resume();
+  const brought = takeBrought();
+  if (brought) {
+    questionDraft = brought.question;
+    void usePicture(brought.picture);
+  }
   $effect(() => {
     if (settingUp && setupError) return;
     const moves = (l: Line) => ({ moves: l.moves.map((m) => m.uci), cursor: l.cursor });
@@ -425,6 +464,12 @@
   <StepButtons only={part} onfirst={() => step('first')} onprevious={() => step('previous')} onnext={() => step('next')} onlast={() => step('last')} />
 {/snippet}
 
+<svelte:window
+  onpaste={(e) => takePicture(e, e.clipboardData)}
+  ondragover={(e) => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); }}
+  ondrop={(e) => takePicture(e, e.dataTransfer)}
+/>
+
 <section class="screen board-screen board-free">
   <Mast bind:this={mast} title="Board" back={{ href: '#/games', text: 'Games' }} menu={{ label: 'Board options' }} items={narrow.on ? items : undefined} onflip={flip}>
     {#snippet line()}
@@ -438,12 +483,11 @@
         <button type="button" class="secondary" aria-expanded={settingUp} onclick={openSetUp} bind:this={setupButton}>Set up a position</button>
         <button type="button" class="secondary" onclick={askNewBoard} aria-expanded={confirmingNew} bind:this={newButton}>New board</button>
       {/if}
-      {#if narrow.on}<ThreatButton view={threats} />{/if}
     {/snippet}
   </Mast>
   <div class="board-layout">
     <div class="board-col">
-      <BoardBar onflip={flip} onstep={step} {threats} />
+      <BoardBar onflip={flip} onstep={step} />
       <div class="board-and-bar">
         <div class="with-bar">
           <WinningChancesBar score={position?.score ?? null} pov={position?.pov ?? 'white'} {orientation} names={BOARD_SIDE} />
@@ -485,14 +529,31 @@
         {/if}
         {#if tabOnly}<p class="error" role="status">Device storage is unavailable. Reloading will clear this Board.</p>{/if}
         {#if settingUp}
-          <form class="card setup" aria-label="Set up a position" onsubmit={(e) => { e.preventDefault(); void submitSetUp(); }}>
-            <label for="setup-text">Paste a FEN for one position, or a PGN to step through its moves.</label>
-            <textarea id="setup-text" rows="3" bind:value={setupText} bind:this={setupBox} spellcheck="false" placeholder={'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1\nor 1. e4 e5 2. Nf3 …'}></textarea>
-            {#if setupError}<p class="error" role="alert">{setupError}</p>{/if}
-            <div class="actions">
-              <button type="submit">Set up</button>
-              <button type="button" class="secondary" onclick={closeSetUp}>Cancel</button>
-            </div>
+          <form class="card setup" aria-label="Set up a position" tabindex="-1" bind:this={setupForm} onsubmit={(e) => { e.preventDefault(); void submitSetUp(); }}>
+            <input
+              type="file" accept="image/*" hidden bind:this={pictureInput}
+              onchange={(e) => {
+                const file = e.currentTarget.files?.[0];
+                // The same picture can be chosen again.
+                e.currentTarget.value = '';
+                if (file) void usePicture(file);
+              }}
+            />
+            {#if picture}
+              {#key picture}
+                <FromPicture {picture} onposition={setUpFromPicture} onanother={() => pictureInput?.click()} ondone={closeSetUp} />
+              {/key}
+            {:else}
+              <label for="setup-text">Paste a screenshot, a FEN of a position, or a PGN.</label>
+              <!-- First: a phone has a screenshot more often than a FEN, and shows little below the board. -->
+              <div class="actions"><button type="button" class="secondary" onclick={() => pictureInput?.click()}>Choose a picture</button></div>
+              <textarea id="setup-text" rows="3" bind:value={setupText} bind:this={setupBox} spellcheck="false" placeholder={'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1\nor 1. e4 e5 2. Nf3 …'}></textarea>
+              {#if setupError}<p class="error" role="alert">{setupError}</p>{/if}
+              <div class="actions">
+                <button type="submit">Set up</button>
+                <button type="button" class="secondary" onclick={closeSetUp}>Cancel</button>
+              </div>
+            {/if}
           </form>
         {/if}
         <div id="panel-lines" role="tabpanel" aria-labelledby="tab-lines" hidden={tab !== 'lines'} class="tab-panel">
@@ -521,6 +582,7 @@
         empty={tab === 'coach' && !settingUp ? 'Ask the Coach why below: its answers show here.' : undefined}
         thread={coach}
         bind:question={questionDraft}
+        closed={picture && !pictureShown ? 'Your picture comes first' : undefined}
         onwhy={why}
         {whyAbout}
         online={showChecked}
@@ -546,5 +608,5 @@
   .setup textarea { width: 100%; box-sizing: border-box; font-family: var(--mono); font-size: var(--type-14); }
   /* A FEN in the message has no spaces to wrap at on a phone. */
   .setup .error { margin: 0; font-size: var(--type-14); overflow-wrap: anywhere; }
-  .setup .actions { display: flex; gap: 0.5rem; }
+  .setup .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 </style>

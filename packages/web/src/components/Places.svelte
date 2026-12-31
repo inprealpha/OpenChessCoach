@@ -8,7 +8,7 @@
   } = $props();
   const PLACES = [
     { name: 'Second chances', href: '#/second-chances', routes: ['second-chances'], practice: true },
-    { name: 'Lessons', href: '#/lessons', routes: ['lessons', 'lesson', 'play-out'], practice: true },
+    { name: 'Lessons', href: '#/lessons', routes: ['lessons', 'lesson', 'play-out', 'pupil'], practice: true },
     { name: 'Puzzles', href: '#/puzzles', routes: ['puzzles'], practice: true },
     { name: 'Play', href: '#/engine-game', routes: ['engine-game'] },
     { name: 'Games', href: '#/games', routes: ['games', 'review', 'board'] },

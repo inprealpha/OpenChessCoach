@@ -1,6 +1,6 @@
 // Golden tests of the threat query on real positions, on the real Engine at verify mode's depth:
 // the shared Engine (the build the browser runs) and the desktop's Engine give the same
-// answer, and so does the protocol the Review asks it through.
+// answer.
 import { describe, expect, it } from 'vitest';
 import { INITIAL_FEN, playLine } from '@chess-coach/shared/chess';
 import type { Engine } from '@chess-coach/shared/engine';
@@ -8,7 +8,6 @@ import { nullMoveFen } from '@chess-coach/shared/threat';
 import { createNodeEngine } from '../src/engine/node-engine.ts';
 import { EngineService } from '../src/engine/service.ts';
 import { VERIFY_ENGINE } from '../src/verify/instance.ts';
-import { client, instance } from './helpers.ts';
 
 const after = (ucis: string[]): string => (playLine(INITIAL_FEN, ucis).at(-1) as { fenAfter: string }).fenAfter;
 
@@ -73,12 +72,5 @@ describe('the threat query', () => {
     // The position after the pass, analysed for itself, still gets every line.
     expect((await service.analyse(passed)).lines).toHaveLength(VERIFY_ENGINE.multiPv);
     expect(asked.at(-1)).toEqual([passed, VERIFY_ENGINE.multiPv]);
-  });
-
-  it('answers over the protocol, and refuses a position that is not valid', async () => {
-    const c = await client(await instance());
-    expect((await c.request('engine.threat', { fen: POSITIONS.scholar })).threat).toMatchObject(EXPECTED.scholar);
-    expect((await c.request('engine.threat', { fen: POSITIONS.quiet })).threat).toBeNull();
-    await expect(c.request('engine.threat', { fen: 'not a position' })).rejects.toMatchObject({ code: 'bad-request' });
   });
 });

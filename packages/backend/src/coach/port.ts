@@ -41,10 +41,13 @@ export interface CoachEngine {
   ask(question: EngineQuestion): Promise<{ text: string; refused: boolean }>;
 }
 
-/** A second reading of an answer (second-reading.ts). */
-export interface ProofCall {
+/** A form to fill in, instead of words for the Player: a second reading (second-reading.ts), or what the pupil takes from what it was told (pupil.ts). */
+export interface FormCall {
   model: string;
+  system: string;
   prompt: string;
+  /** JSON schema of what comes back. */
+  schema: object;
   signal?: AbortSignal;
 }
 
@@ -59,8 +62,8 @@ export interface CoachPort {
   /** Which Coach backend this port talks to, when it is a real provider. */
   readonly provider?: CoachSelection;
   ask(call: CoachCall, onText: (delta: string) => void): Promise<CoachRawReply>;
-  /** Names what is false in an answer. Only a Coach this was measured with has it. */
-  proofread?(call: ProofCall): Promise<FalseWords[]>;
+  /** Only a Coach this was measured with has it. */
+  fillIn?(call: FormCall): Promise<unknown>;
   /** Its models similar to Claude's three, when it has them. */
   similarModels?(): Promise<CoachModels | undefined>;
   status(): Promise<CoachStatus>;

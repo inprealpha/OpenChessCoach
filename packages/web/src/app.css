@@ -315,7 +315,6 @@ h1:focus { outline: none; }
   /* The board edge to edge, as wide as the screen: the biggest squares to tap. */
   .board-screen .board-col { margin-inline: -0.75rem; padding: 0; border-bottom: var(--hair) solid var(--line); }
   .frame-tools > button, .frame-tools > .menu-button > button { min-width: var(--tap); padding-inline: 0.55rem; }
-  .frame-tools button.threat-button { border: 0; padding-inline: 0.4rem; }
   .thumb-row > .step.edge { display: none; }
   /* On every screen, the controls a thumb taps are at least 44 px (guidelines, Controls); links in
      running text and the board's own squares keep their size. */

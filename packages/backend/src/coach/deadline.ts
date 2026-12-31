@@ -8,13 +8,13 @@ export const THINK_DEEPER_DEADLINE_MS = 90_000;
 /** An interactive request includes the time spent waiting for the Engine and checking the login.
  * Background Review calls can supply their own budget. A slow adapter that ignores cancellation
  * must never hold the request open or save late answers. */
-export async function withCoachDeadline(
+export async function withCoachDeadline<T = CoachReply>(
   signal: AbortSignal | undefined,
-  run: (signal: AbortSignal) => Promise<CoachReply>,
+  run: (signal: AbortSignal) => Promise<T>,
   ms = 30_000,
   /** What the call can still say once its time is up. */
-  soFar?: () => CoachReply | undefined,
-): Promise<CoachReply> {
+  soFar?: () => T | undefined,
+): Promise<T> {
   const cancelled = new AppError('cancelled', 'Coach request cancelled.');
   if (signal?.aborted) throw cancelled;
   const stop = new AbortController();

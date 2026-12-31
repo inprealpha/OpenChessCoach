@@ -25,19 +25,10 @@ async function newBoard(page: Page, asks = true): Promise<void> {
   else await expect(dialog).toHaveCount(0);
 }
 
-/** The threat arrows on the board, by accessible name. */
-function threatArrows(page: Page) {
-  return page.getByRole('img', { name: /^Threat: / });
-}
-
-/** Plays the moves on the free board with Threat on and returns each Move Grade, the threat, the final Engine lines and the Winning Chances bar. */
-async function playAndRead(page: Page, url: string): Promise<{ grades: string[]; threat: string; lines: string[]; bar: string }> {
+/** Plays the moves on the free board and returns each Move Grade, the final Engine lines and the Winning Chances bar. */
+async function playAndRead(page: Page, url: string): Promise<{ grades: string[]; lines: string[]; bar: string }> {
   await page.goto(`${url}/#/board`);
-  await page.getByRole('button', { name: 'Threat' }).click();
   for (const uci of MOVES) await play(page, uci);
-  // After 4.b4 the pawn attacks the bishop on c5: the threat White would carry out if it were White's move.
-  await expect(threatArrows(page)).toHaveCount(1);
-  const threat = (await threatArrows(page).getAttribute('aria-label')) ?? '';
   const moves = page.getByRole('list', { name: 'Moves' }).getByRole('button');
   await expect(moves).toHaveCount(MOVES.length);
   for (let i = 0; i < MOVES.length; i++) await expect(moves.nth(i)).toHaveAccessibleName(/, (Best|Good|Inaccuracy|Mistake|Blunder)$/);
@@ -52,13 +43,12 @@ async function playAndRead(page: Page, url: string): Promise<{ grades: string[];
   const white = Number(/White’s winning chances: (\d+)%/.exec(lines[0] ?? '')?.[1]);
   const bar = chancesBar(page);
   await expect(bar).toHaveAccessibleName(`Winning Chances bar: White’s winning chances: ${white}%`);
-  return { grades, threat, lines, bar: (await bar.getAttribute('aria-label')) ?? '' };
+  return { grades, lines, bar: (await bar.getAttribute('aria-label')) ?? '' };
 }
 
-test('the Engine grades every move, and finds the threat, the same way on every run', async ({ paired, app, browser }) => {
+test('the Engine grades every move the same way on every run', async ({ paired, app, browser }) => {
   const first = await playAndRead(paired, app.url);
   expect(first.lines).toHaveLength(5);
-  expect(first.threat).toBe('Threat: White threatens bxc5 (b4 to c5)');
   expect(first.bar).toBe('Winning Chances bar: White’s winning chances: 48%');
 
   const second = await startVerifyInstance();
@@ -120,46 +110,6 @@ test('the browser Engine shows the same lines as the desktop Engine for golden p
   }
 });
 
-test('the Threat button shows the opponent’s threat, follows each move and is remembered on the device', async ({ paired, app }) => {
-  await paired.goto(`${app.url}/#/board`);
-  const button = paired.getByRole('button', { name: 'Threat' });
-  // Off by default: no arrow, even with Scholar's Mate threatened after 1.e4 e5 2.Qh5 Nc6 3.Bc4.
-  await expect(button).toHaveAttribute('aria-pressed', 'false');
-  for (const uci of ['e2e4', 'e7e5', 'd1h5', 'b8c6', 'f1c4']) await play(paired, uci);
-  await expect(paired.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(5);
-  await expect(threatArrows(paired)).toHaveCount(0);
-
-  await button.click();
-  await expect(button).toHaveAttribute('aria-pressed', 'true');
-  await expect(threatArrows(paired)).toHaveAccessibleName('Threat: White threatens Qxf7# (h5 to f7)');
-
-  // 3...g6 stops the mate and attacks the queen: now Black threatens gxh5.
-  await play(paired, 'g7g6');
-  await expect(threatArrows(paired)).toHaveAccessibleName('Threat: Black threatens gxh5 (g6 to h5)');
-  // Stepping back shows the threat in that position again.
-  await paired.getByRole('button', { name: 'Previous move' }).click();
-  await expect(threatArrows(paired)).toHaveAccessibleName('Threat: White threatens Qxf7# (h5 to f7)');
-
-  // The choice survives a reload.
-  await paired.reload();
-  await expect(button).toHaveAttribute('aria-pressed', 'true');
-  await expect(threatArrows(paired)).toHaveAccessibleName('Threat: White threatens Qxf7# (h5 to f7)');
-  await newBoard(paired);
-  // The start position has none, and the board says so rather than look broken.
-  const none = paired.getByRole('status').filter({ hasText: 'No threat' });
-  await expect(none).toBeVisible();
-  await play(paired, 'e2e4');
-  await play(paired, 'e7e5');
-  await play(paired, 'g1f3');
-  await expect(threatArrows(paired)).toHaveAccessibleName('Threat: White threatens Nxe5 (f3 to e5)');
-  await expect(none).toHaveCount(0);
-
-  await button.click();
-  await expect(button).toHaveAttribute('aria-pressed', 'false');
-  await expect(threatArrows(paired)).toHaveCount(0);
-  await paired.reload();
-  await expect(button).toHaveAttribute('aria-pressed', 'false');
-});
 
 test('the Engine lines lead with White’s Winning Chances whoever is to move, the evaluation beside them', async ({ paired, app }) => {
   // The start position and 1. e4 in verify mode: the same Engine facts as the golden Italian Game.
@@ -1573,6 +1523,118 @@ test.describe('setting up a position', () => {
     await expect(paired.getByRole('form', { name: 'Set up a position' }).getByRole('alert')).toHaveText(/^That FEN isn’t a legal position/);
     await expect(board(paired, 'Chess board')).toHaveAttribute('data-fen', before);
     await expect(paired.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(1);
+  });
+
+  // After 3… Bc5 of the Italian Game.
+  const ITALIAN = 'r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4';
+
+  /** A screenshot of the whole screen with this position on the Board, as a Player would take it. */
+  async function screenshotOf(page: Page, url: string, fen: string): Promise<Buffer> {
+    await page.setViewportSize({ width: 1200, height: 900 });
+    await page.goto(`${url}/#/board`);
+    await setUpBoard(page, fen);
+    await expect(board(page, 'Chess board')).toHaveAttribute('data-fen', fen);
+    await page.waitForTimeout(400);
+    const shot = await page.screenshot();
+    await newBoard(page, false);
+    return shot;
+  }
+
+  async function paste(page: Page, picture: Buffer, text = ''): Promise<void> {
+    await page.evaluate(([bytes, words]) => {
+      const data = new DataTransfer();
+      data.items.add(new File([Uint8Array.from(atob(bytes!), (c) => c.charCodeAt(0))], 'image.png', { type: 'image/png' }));
+      if (words) data.setData('text/plain', words);
+      document.activeElement!.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+    }, [picture.toString('base64'), text]);
+  }
+
+  test('a pasted screenshot becomes the Board’s position, once the Player says who is to move', async ({ paired, app }) => {
+    const picture = await screenshotOf(paired, app.url, ITALIAN);
+    await paste(paired, picture);
+    const form = paired.getByRole('form', { name: 'Set up a position' });
+    await expect(form.getByRole('status')).toHaveText(/^Does the board match your picture\?/);
+    const pieces = ITALIAN.split(' ')[0];
+    const shown = board(paired, 'Chess board');
+    // How many moves were played, a picture doesn't say.
+    await expect(shown).toHaveAttribute('data-fen', `${pieces} w KQkq - 0 1`);
+    await form.getByRole('radio', { name: 'Black' }).first().check();
+    await expect(shown).toHaveAttribute('data-fen', `${pieces} b KQkq - 0 1`);
+    await expect(shown).toHaveAttribute('data-orientation', 'white');
+    // A square that was read wrong can be put right.
+    await form.getByRole('combobox', { name: 'Change a square:' }).selectOption('f3');
+    await form.getByRole('combobox', { name: 'f3' }).selectOption('Empty');
+    await expect(shown).toHaveAttribute('data-fen', 'r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/8/PPPP1PPP/RNBQK2R b KQkq - 0 1');
+    await form.getByRole('button', { name: 'Done' }).click();
+    await expect(form).toHaveCount(0);
+    await expect(paired.getByRole('button', { name: 'Set up a position' })).toBeFocused();
+    await play(paired, 'd7d6');
+  });
+
+  test('a screenshot from Black’s side is read from Black’s side, and only the side in check can be to move', async ({ paired, app }) => {
+    const CHECK = 'rnbqkbnr/ppp2ppp/8/1B1pp3/4P3/8/PPPP1PPP/RNBQK1NR b KQkq - 1 3';
+    const picture = await screenshotOf(paired, app.url, CHECK);
+    await paste(paired, picture);
+    const shown = board(paired, 'Chess board');
+    await expect(shown).toHaveAttribute('data-fen', 'rnbqkbnr/ppp2ppp/8/1B1pp3/4P3/8/PPPP1PPP/RNBQK1NR b KQkq - 0 1');
+    await expect(shown).toHaveAttribute('data-orientation', 'black');
+    const form = paired.getByRole('form', { name: 'Set up a position' });
+    await expect(form.getByText('Black is in check.')).toBeVisible();
+    await expect(form.getByRole('radio', { name: 'White' }).first()).toBeDisabled();
+    // Turned round, the same picture is another position.
+    await form.getByRole('radio', { name: 'White' }).last().check();
+    await expect(shown).toHaveAttribute('data-orientation', 'white');
+  });
+
+  test('an endgame whose pawns have nearly arrived is seen from the side the board’s numbers say', async ({ paired, app }) => {
+    const pieces = '8/PP6/8/3k4/8/8/5ppK/8';
+    for (const [toMove, side] of [['w', 'white'], ['b', 'black']]) {
+      await paste(paired, await screenshotOf(paired, app.url, `${pieces} ${toMove} - - 0 1`));
+      const shown = board(paired, 'Chess board');
+      await expect(shown).toHaveAttribute('data-orientation', side!);
+      await expect(shown).toHaveAttribute('data-fen', new RegExp(`^${pieces} `));
+      await paired.getByRole('form', { name: 'Set up a position' }).getByRole('button', { name: 'Done' }).click();
+    }
+  });
+
+  test('a question typed before its picture is pasted is kept, and can’t be asked about the position the picture replaces', async ({ paired, app }) => {
+    const picture = await screenshotOf(paired, app.url, ITALIAN);
+    const box = paired.getByRole('textbox', { name: 'Your Why Question' });
+    await box.fill('Is my king safe?');
+    await paste(paired, picture);
+    await expect(box).toBeDisabled();
+    await expect(paired.getByRole('form', { name: 'Set up a position' }).getByRole('status')).toHaveText(/^Does the board match/);
+    await expect(box).toHaveValue('Is my king safe?');
+    await paired.getByRole('button', { name: 'Ask the Coach why' }).click();
+    await expect.poll(() => app.coach.briefs.at(-1)).toMatchObject({ question: 'Is my king safe?', fen: `${ITALIAN.split(' ')[0]} w KQkq - 0 1` });
+  });
+
+  test('a picture without a board says so and leaves the Board alone, and pasted words stay words', async ({ paired, app }) => {
+    await paired.goto(`${app.url}/#/settings`);
+    const picture = await paired.screenshot();
+    await paired.goto(`${app.url}/#/board`);
+    await play(paired, 'e2e4');
+    const before = await fenOf(paired, 'Chess board');
+    await paste(paired, picture, 'words copied with a picture');
+    const form = paired.getByRole('form', { name: 'Set up a position' });
+    await expect(form).toHaveCount(0);
+    await paste(paired, picture);
+    await expect(form.getByRole('status')).toHaveText(/^No board could be read in this picture/);
+    await expect(board(paired, 'Chess board')).toHaveAttribute('data-fen', before);
+    await form.getByRole('button', { name: 'Cancel' }).click();
+    await expect(form).toHaveCount(0);
+  });
+
+  test('on a phone a picture is chosen from the form', { tag: '@browsers' }, async ({ paired, app }) => {
+    const picture = await screenshotOf(paired, app.url, ITALIAN);
+    await paired.setViewportSize({ width: 390, height: 664 });
+    await paired.getByRole('button', { name: 'Board options' }).click();
+    await paired.getByRole('menuitem', { name: 'Set up a position' }).click();
+    await expect(paired.getByRole('button', { name: 'Choose a picture' })).toBeInViewport({ ratio: 1 });
+    const chooser = paired.waitForEvent('filechooser');
+    await paired.getByRole('button', { name: 'Choose a picture' }).click();
+    await (await chooser).setFiles({ name: 'IMG_0001.PNG', mimeType: 'image/png', buffer: picture });
+    await expect(board(paired, 'Chess board')).toHaveAttribute('data-fen', `${ITALIAN.split(' ')[0]} w KQkq - 0 1`);
   });
 
   test('closing the form, with Set up or Cancel, puts focus back on Set up a position', async ({ paired, app }) => {

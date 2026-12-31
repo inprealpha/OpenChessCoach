@@ -28,6 +28,8 @@ export default defineConfig({
     testTimeout: 60_000,
     hookTimeout: 60_000,
     pool: 'forks',
+    // Its files import each other without an extension, which Node refuses and Vite reads.
+    server: { deps: { inline: ['@scoriiu/fenshot'] } },
     sequence: { sequencer: LongestFirst },
     // Vitest leaves a core free, for the person at the machine. Nobody is at CI's.
     ...(process.env.CI ? { maxWorkers: '100%' } : {}),

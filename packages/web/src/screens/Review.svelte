@@ -20,13 +20,12 @@
   import TalkBoardView from '../components/TalkBoard.svelte';
   import TryFirst from '../components/TryFirst.svelte';
   import { api, ApiError } from '../lib/api.svelte.ts';
-  import { coachArrows, reviewArrows, threatArrows } from '../lib/arrows.ts';
+  import { coachArrows, reviewArrows } from '../lib/arrows.ts';
   import { ABOUT_GAME, askAbout, askThought, LEARN_FROM_IT } from '../lib/ask.ts';
   import { CoachThread, type Entry, type WhyAsk } from '../lib/coach.svelte.ts';
   import { openingMoment, partsToAsk, wayThrough } from '../lib/coach-parts.ts';
   import { CoachWords } from '../lib/coach-words.svelte.ts';
   import { dayInWords } from '../lib/day-played.ts';
-  import { threatOnDesktop } from '../lib/engine/engine.svelte.ts';
   import { Line } from '../lib/game.svelte.ts';
   import { gradeMark } from '../lib/grades.ts';
   import { gradingHere, isHere, reviewHere } from '../lib/game-here.svelte.ts';
@@ -41,7 +40,6 @@
   import { router } from '../lib/router.svelte.ts';
   import { ANOTHER } from '@chess-coach/shared/coach/types';
   import { TalkBoard, type PutBoard } from '../lib/talk-board.svelte.ts';
-  import { threatSetting, ThreatView } from '../lib/threat.svelte.ts';
   import { stepLine, stepShowing, Variation, type Step } from '../lib/variation.svelte.ts';
   import { Visit } from '../lib/visit.svelte.ts';
   import { letGoHere, workInGame } from '../lib/work.svelte.ts';
@@ -642,8 +640,6 @@
     const graded = variation.active || !reviewingOwnSide || asked ? undefined : review?.moves[line.cursor - 1];
     return graded && graded.side === game?.playerSide && (graded.grade === 'Mistake' || graded.grade === 'Blunder') ? graded : undefined;
   });
-  // The threat in the position on the board, from the desktop's Engine that graded the game.
-  const threats = new ThreatView(threatOnDesktop);
   const momentFen = $derived(beforeMove ? line.lastMove?.fenBefore : undefined);
   /** The game's position on the board: the one before the selected move, or after it. */
   const shownIndex = $derived(onEnd ? line.moves.length : momentFen ? line.cursor - 1 : line.cursor);
@@ -670,15 +666,11 @@
   /** The move that reached the position on the board. */
   const shownLast = $derived(variation.active ? variation.line.lastMove : momentFen ? undefined : line.moves[shownIndex - 1]);
   // One set of arrows at a time: the Coach's while it answers, otherwise the move played and the
-  // Engine's best on a decision, with the threat when the Player asked for it.
+  // Engine's best on a decision.
   const arrows = $derived(
     coach.arrows.length ? coachArrows(coach.arrows, askedMove?.uci)
-      : [...threatArrows(threats.threat), ...momentFen && !variation.active ? reviewArrows(review?.moves[line.cursor - 1]) : []],
+      : momentFen && !variation.active ? reviewArrows(review?.moves[line.cursor - 1]) : [],
   );
-
-  $effect(() => {
-    threats.follow(!paused && threatSetting.on ? boardFen : null);
-  });
 
   const opponentOf = (g: Pick<GameSummary, 'white' | 'black' | 'playerSide'>) => (g.playerSide === 'white' ? g.black : g.white);
 
@@ -758,7 +750,7 @@
   <!-- App renders the selected utility. The board and shortcuts unmount. -->
 {:else if game}
   <Scoresheet bind:this={desk} pending={pendingNotice} starting={phase === 'done' ? undefined : starting} begin={phase === 'ready' || offersTry ? begin : undefined} {reviewingOwnSide} {game} review={shown} {line} {variation} {orientation} {boardFen} {shownIndex}
-    stored={recorded ? currentLine : undefined} oninspect={inspectGame} {threats}
+    stored={recorded ? currentLine : undefined} oninspect={inspectGame}
     onpick={goto} onstep={step} ongoto={showVariationMove} onmove={trialMove} onreply={askForReply} {opponent} onreturn={backToGame}
     {onutility} onask={why} onflip={() => flipped = !flipped}
     movable={canPlayOn} {opened} {page} onpage={visit} onclose={() => visits.close()}

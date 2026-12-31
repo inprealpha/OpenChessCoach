@@ -10,7 +10,6 @@
   import MenuButton from '../components/MenuButton.svelte';
   import Piece from '../components/Piece.svelte';
   import StepButtons from '../components/StepButtons.svelte';
-  import ThreatButton from '../components/ThreatButton.svelte';
   import type { Visit } from '../lib/visit.svelte.ts';
   import { api } from '../lib/api.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
@@ -19,7 +18,6 @@
   import type { Line } from '../lib/game.svelte.ts';
   import { MediaQuery } from 'svelte/reactivity';
   import { ending } from '../lib/ending.ts';
-  import { threatSetting, type ThreatView } from '../lib/threat.svelte.ts';
   import type { Step, Variation } from '../lib/variation.svelte.ts';
   import Branch from './Branch.svelte';
   import Icon from './Icon.svelte';
@@ -56,7 +54,7 @@
   import ReviewReturn from '../components/ReviewReturn.svelte';
 
   let {
-    reviewingOwnSide, game, review, line, variation, orientation, boardFen, shownIndex, coach, diagram, conversation, pending, starting, begin, threats,
+    reviewingOwnSide, game, review, line, variation, orientation, boardFen, shownIndex, coach, diagram, conversation, pending, starting, begin,
     onpick, onstep, ongoto, onmove, onreply, opponent, oninspect, stored, onreturn, onask, onflip, movable, onutility,
     questionStep: questions, talking, ontalked, writing, onwrite, opened, way, onall,
     bookmark = $bindable(), expanded = $bindable(false), lineExpanded = $bindable(false), page, onpage, onclose,
@@ -67,7 +65,6 @@
     starting?: Snippet;
     /** What to do now while there is no Review, in the bar at the foot. */
     begin?: Snippet;
-    threats: ThreatView;
     onpick: (ply: number, before: boolean) => void; onstep: (step: Step) => void; ongoto: (cursor: number) => void;
     onmove: (uci?: string, candidate?: boolean) => void;
     onreply: () => void; opponent: AutoReply; onreturn: () => void;
@@ -490,7 +487,6 @@
     if (own && openNote && !question) void showWords(() => caption);
   });
 
-  $effect(() => void threatSetting.load());
 </script>
 
 {#snippet menu()}
@@ -498,7 +494,6 @@
     {#if !own && !waiting && (phone || current)}<button type="button" role="menuitem" onclick={() => summarise()}>{phone ? 'Summary and all moves' : 'Game summary'}</button>{/if}
     {#if phone}
       <button type="button" role="menuitem" onclick={onflip}>Flip board</button>
-      <button type="button" role="menuitem" onclick={() => threatSetting.toggle()}>Show threat · {threatSetting.on ? 'On' : 'Off'}</button>
       <a role="menuitem" href="#/lessons" onclick={onutility}>Lessons</a>
       <a role="menuitem" href="#/settings" onclick={onutility}>Settings</a>
       <a role="menuitem" href="#/">Main menu</a>
@@ -609,7 +604,6 @@
 {#snippet steps()}
   <div class="transport">
     <button type="button" class="tool" aria-label="Flip board" title="Flip board" onclick={onflip}><Icon name="flip" /></button>
-    <ThreatButton view={threats} />
     <div class="stepper">
       <StepButtons onfirst={() => step('first')} onprevious={() => step('previous')} onnext={() => step('next')} onlast={() => step('last')} />
     </div>
@@ -1005,7 +999,6 @@
   .stepper { margin: auto; display: flex; align-items: center; }
   .stepper :global(.step) { border: 0; padding: 0; height: 40px; width: 44px; }
   .stepper :global(.step:hover) { background: var(--inset); }
-  .transport :global(.threat-button) { display: flex; align-items: center; justify-content: center; min-width: 40px; height: 40px; padding: 0 6px; border: 0; }
   .when { font-size: var(--type-13); padding-inline: 6px; }
   .when[aria-pressed=false] { color: var(--muted); font-weight: var(--weight-text); }
   .when + .when { border-left: 1px solid var(--line); border-radius: 0; }

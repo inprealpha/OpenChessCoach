@@ -226,13 +226,13 @@ function whereItBegins({ move, sideToMove }: Brief, starts: readonly string[]): 
 
 /** What is in the app and where. A test holds these names to those on the screen. What it doesn't have stands here too: of that the Coach said it didn't know. */
 export const THE_APP = `The app has all of this, so never send them elsewhere:
-- Beside the board: arrows to step through the moves, “Flip board”, “Threat”. “Back to …” ends a line of their own.
+- Beside the board: arrows to step through the moves, “Flip board”. “Back to …” ends a line of their own.
 - Play: they choose their colour, a clock for themselves (“Your clock”) and the opponent's strength; one like them is offered. “Live Coaching in this game” turns the stops after a Blunder on or off.
-- Games: “Fetch your games” from Lichess or chess.com, “Paste a PGN” (typed from paper too), “open the Board” with “Set up a position”. The dots beside a game have “Delete game”.
+- Games: “Fetch your games” from Lichess or chess.com, “Paste a PGN” (typed from paper too), “open the Board” with “Set up a position” (screenshots too). The dots beside a game have “Delete game”.
 - Player Profile: “Your best moves”, once the desktop has found some, “Your rating”, and “Edit account” for their username.
 - Settings: “How the Coach teaches you”, and “Pair another device” for a phone.
 - A second chance comes back the next day when it went wrong, some days later when found.
-The app is free; you answer through their own AI account. Dark or light follows their device. There is no sound, Chess960, friend to play, photo reading, saved position, export, sharing or daily reminder.`;
+The app is free; you answer through their own AI account. Dark or light follows their device. There is no sound, Chess960, friend to play, saved position, export, sharing or daily reminder.`;
 
 /** What the app has already asked the Engine for this question. */
 const LOOKED = `After the brief comes "looked": one or two positions after it that matter for this question, checked by the engine. Read them like the brief.`;
@@ -380,6 +380,54 @@ export const PROOF_SCHEMA = {
       type: 'array',
       items: { type: 'object', additionalProperties: false, required: ['why', 'out'], properties: { why: { type: 'string' }, out: { type: 'string' } } },
     },
+  },
+} as const;
+
+/** Who passes on to the pupil what the Player teaches it. */
+export const PUPILS_TEACHER = 'You turn what a chess player teaches a beginner into checks on single moves.';
+
+/** Where the pupil last went wrong by what it was told: the position, and its own move and the better one, as rows. */
+export interface WentWrong { fen: string; rules: readonly object[]; played: string; better: string; rows: readonly object[] }
+
+export function pupilPrompt(columns: string, said: readonly string[], wrong?: WentWrong): string {
+  return `A chess player teaches a beginner. The beginner does exactly what they are told, in the order that matters. Turn everything the player has said into an ordered list of checks on single moves.
+
+Each legal move is a row with these columns:
+${columns}
+
+The list: each entry has
+- way: "never" (moves that fit are not played) or "always" (when a move fits, one that fits is played).
+- move: which moves it is about, as a condition in SQL on the columns, with when it applies. Use only the columns, values, and, or, not, in, is null, like, between and simple comparisons.
+How the beginner uses it: moves that any "never" fits are left out, unless nothing remains. Then the first "always" in the list that a remaining move fits decides. If none fits, the beginner plays what they like. So what comes first for the player comes first in the list. An exception to an entry goes into its condition, or stands as an entry before it.
+
+Take the words as the player most likely means them, no wider and no narrower. Don't add good advice of your own: if a rule goes too far, let it. "Is attacked" isn't "can be won": use the column that fits.
+
+What the player said, in order:
+${said.map((words, i) => `${i + 1}. ${JSON.stringify(words)}`).join('\n')}
+${wrong ? `
+The list until now: ${JSON.stringify(wrong.rules)}
+The last words were said about this position, where the beginner played ${wrong.played} and would better have played ${wrong.better}: ${wrong.fen}
+Both moves as rows: ${JSON.stringify(wrong.rows)}
+Change the list so that it says what the player means, not just so that this position comes out right.
+` : ''}
+Give:
+- list: the whole list, for everything said so far.
+- understood: what the beginner takes from the player's last words, to the player, starting with "I". At most 20 words, as a beginner would say it, in no terms the player didn't use.
+- missing: "" or, when part of the last words can't be checked with these columns, what the beginner didn't get and how to say it instead, in one short sentence.`;
+}
+
+export const PUPIL_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['list', 'understood', 'missing'],
+  properties: {
+    list: {
+      type: 'array',
+      maxItems: 20,
+      items: { type: 'object', additionalProperties: false, required: ['way', 'move'], properties: { way: { type: 'string', enum: ['never', 'always'] }, move: { type: 'string' } } },
+    },
+    understood: { type: 'string' },
+    missing: { type: 'string' },
   },
 } as const;
 

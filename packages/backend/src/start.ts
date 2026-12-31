@@ -28,6 +28,7 @@ import { chooseStartupCoach } from './settings.ts';
 import { ModelDownloader } from './tempting-moves/download.ts';
 import { TemptingMovesService } from './tempting-moves/service.ts';
 import { usageAddress } from './usage.ts';
+import pupilPositions from '../../../data/pupil.json' with { type: 'json' };
 import newPositions from '../../../data/new-positions.json' with { type: 'json' };
 
 const COMMAND = startCommand();
@@ -139,6 +140,7 @@ async function main(): Promise<void> {
     version: appVersion(),
     engine: { depth: 14, multiPv: 5, singleThread: false },
     temptingMoves,
+    pupilPositions: pupilPositions.positions,
     newPositions: newPositions.positions as unknown as NewPosition[],
     usageAddress: usageAddress(),
     latestRelease: LATEST_RELEASE,

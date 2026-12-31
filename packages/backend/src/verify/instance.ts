@@ -10,6 +10,7 @@ import { FakeCoach } from '../coach/fake.ts';
 import { CoachRouter } from '../coach/router.ts';
 import { openDb } from '../db.ts';
 import type { NewPosition } from '../new-positions.ts';
+import type { PupilPosition } from '../pupil-moves.ts';
 import { appVersion, webRoot } from '../runtime.ts';
 import { startApp, type AppOptions, type RunningApp } from '../server.ts';
 import type { TunnelStarter } from '../tunnel.ts';
@@ -43,6 +44,7 @@ export interface VerifyOptions {
   temptingMoves?: TemptingMovesService;
   /** Other people's positions, for Safe moves; none by default, so a test meets the seeded games alone. */
   newPositions?: readonly NewPosition[];
+  pupilPositions?: readonly PupilPosition[];
   /** Where a day of use goes for a Player who agreed; nowhere by default, as in the released app. */
   usageAddress?: string;
   /** Where to ask for the newest version; by default nobody is asked. */
@@ -86,7 +88,7 @@ export async function startVerifyInstance(options: VerifyOptions = {}): Promise<
   });
   const routedCoach = new CoachRouter({
     providers: {
-      claude: fakeFor('claude'),
+      claude: { ...fakeFor('claude'), fillIn: (form) => coach.fillIn(form) },
       codex: { ...fakeFor('codex'), similarModels: async () => ({ thrifty: 'gpt-6-luna', balanced: 'gpt-6.2-sol', best: 'gpt-6.3-astra' }) },
       pi: fakeFor('pi'),
       opencode: fakeFor('opencode'),
@@ -117,6 +119,7 @@ export async function startVerifyInstance(options: VerifyOptions = {}): Promise<
     fetch: options.fetch ?? recordedFetch(),
     ...(options.usageAddress ? { usageAddress: options.usageAddress } : {}),
     ...(options.newPositions ? { newPositions: options.newPositions } : {}),
+    ...(options.pupilPositions ? { pupilPositions: options.pupilPositions } : {}),
     ...(options.latestRelease ? { latestRelease: options.latestRelease } : {}),
     ...(options.temptingMoves ? { temptingMoves: options.temptingMoves } : {}),
   };

@@ -26,8 +26,10 @@ try {
     const [{ remembering, memoryOnDisk }, { EnginePool }] = await Promise.all([import('./remembered-engine.ts'), import('../engine/pool.ts')]);
     return remembering(await EnginePool.forDesktop(), memoryOnDisk(String(memory)));
   };
+  const { default: pupil } = await import('../../../../data/pupil.json', { with: { type: 'json' } });
   const { default: newPositions } = await import('../../../../data/new-positions.json', { with: { type: 'json' } });
   const instance = await startVerifyInstance({
+    pupilPositions: pupil.positions,
     newPositions: newPositions.positions as unknown as NewPosition[],
     ...(coachPort ? { coachPort } : {}),
     ...(memory ? { engineStarter } : {}),

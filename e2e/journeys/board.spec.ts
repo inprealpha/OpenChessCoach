@@ -1575,6 +1575,95 @@ test.describe('setting up a position', () => {
     await expect(paired.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(1);
   });
 
+  // After 3… Bc5 of the Italian Game.
+  const ITALIAN = 'r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4';
+
+  /** A screenshot of the whole screen with this position on the Board, as a Player would take it. */
+  async function screenshotOf(page: Page, url: string, fen: string): Promise<Buffer> {
+    await page.setViewportSize({ width: 1200, height: 900 });
+    await page.goto(`${url}/#/board`);
+    await setUpBoard(page, fen);
+    await expect(board(page, 'Chess board')).toHaveAttribute('data-fen', fen);
+    await page.waitForTimeout(400);
+    const shot = await page.screenshot();
+    await newBoard(page, false);
+    return shot;
+  }
+
+  async function paste(page: Page, picture: Buffer, text = ''): Promise<void> {
+    await page.evaluate(([bytes, words]) => {
+      const data = new DataTransfer();
+      data.items.add(new File([Uint8Array.from(atob(bytes!), (c) => c.charCodeAt(0))], 'image.png', { type: 'image/png' }));
+      if (words) data.setData('text/plain', words);
+      document.activeElement!.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+    }, [picture.toString('base64'), text]);
+  }
+
+  test('a pasted screenshot becomes the Board’s position, once the Player says who is to move', async ({ paired, app }) => {
+    const picture = await screenshotOf(paired, app.url, ITALIAN);
+    await paste(paired, picture);
+    const form = paired.getByRole('form', { name: 'Set up a position' });
+    await expect(form.getByRole('status')).toHaveText(/^Does the board match your picture\?/);
+    const pieces = ITALIAN.split(' ')[0];
+    const shown = board(paired, 'Chess board');
+    // How many moves were played, a picture doesn't say.
+    await expect(shown).toHaveAttribute('data-fen', `${pieces} w KQkq - 0 1`);
+    await form.getByRole('radio', { name: 'Black' }).first().check();
+    await expect(shown).toHaveAttribute('data-fen', `${pieces} b KQkq - 0 1`);
+    await expect(shown).toHaveAttribute('data-orientation', 'white');
+    // A square that was read wrong can be put right.
+    await form.getByRole('combobox', { name: 'Change a square:' }).selectOption('f3');
+    await form.getByRole('combobox', { name: 'f3' }).selectOption('Empty');
+    await expect(shown).toHaveAttribute('data-fen', 'r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/8/PPPP1PPP/RNBQK2R b KQkq - 0 1');
+    await form.getByRole('button', { name: 'Done' }).click();
+    await expect(form).toHaveCount(0);
+    await expect(paired.getByRole('button', { name: 'Set up a position' })).toBeFocused();
+    await play(paired, 'd7d6');
+  });
+
+  test('a screenshot from Black’s side is read from Black’s side, and only the side in check can be to move', async ({ paired, app }) => {
+    const CHECK = 'rnbqkbnr/ppp2ppp/8/1B1pp3/4P3/8/PPPP1PPP/RNBQK1NR b KQkq - 1 3';
+    const picture = await screenshotOf(paired, app.url, CHECK);
+    await paste(paired, picture);
+    const shown = board(paired, 'Chess board');
+    await expect(shown).toHaveAttribute('data-fen', 'rnbqkbnr/ppp2ppp/8/1B1pp3/4P3/8/PPPP1PPP/RNBQK1NR b KQkq - 0 1');
+    await expect(shown).toHaveAttribute('data-orientation', 'black');
+    const form = paired.getByRole('form', { name: 'Set up a position' });
+    await expect(form.getByText('Black is in check.')).toBeVisible();
+    await expect(form.getByRole('radio', { name: 'White' }).first()).toBeDisabled();
+    // Turned round, the same picture is another position.
+    await form.getByRole('radio', { name: 'White' }).last().check();
+    await expect(shown).toHaveAttribute('data-orientation', 'white');
+  });
+
+  test('a picture without a board says so and leaves the Board alone, and pasted words stay words', async ({ paired, app }) => {
+    await paired.goto(`${app.url}/#/settings`);
+    const picture = await paired.screenshot();
+    await paired.goto(`${app.url}/#/board`);
+    await play(paired, 'e2e4');
+    const before = await fenOf(paired, 'Chess board');
+    await paste(paired, picture, 'words copied with a picture');
+    const form = paired.getByRole('form', { name: 'Set up a position' });
+    await expect(form).toHaveCount(0);
+    await paste(paired, picture);
+    await expect(form.getByRole('status')).toHaveText(/^No board could be read in this picture/);
+    await expect(board(paired, 'Chess board')).toHaveAttribute('data-fen', before);
+    await form.getByRole('button', { name: 'Cancel' }).click();
+    await expect(form).toHaveCount(0);
+  });
+
+  test('on a phone a picture is chosen from the form', { tag: '@browsers' }, async ({ paired, app }) => {
+    const picture = await screenshotOf(paired, app.url, ITALIAN);
+    await paired.setViewportSize({ width: 390, height: 664 });
+    await paired.getByRole('button', { name: 'Board options' }).click();
+    await paired.getByRole('menuitem', { name: 'Set up a position' }).click();
+    await expect(paired.getByRole('button', { name: 'Choose a picture' })).toBeInViewport({ ratio: 1 });
+    const chooser = paired.waitForEvent('filechooser');
+    await paired.getByRole('button', { name: 'Choose a picture' }).click();
+    await (await chooser).setFiles({ name: 'IMG_0001.PNG', mimeType: 'image/png', buffer: picture });
+    await expect(board(paired, 'Chess board')).toHaveAttribute('data-fen', `${ITALIAN.split(' ')[0]} w KQkq - 0 1`);
+  });
+
   test('closing the form, with Set up or Cancel, puts focus back on Set up a position', async ({ paired, app }) => {
     await paired.goto(`${app.url}/#/board`);
     const toggle = paired.getByRole('button', { name: 'Set up a position' });

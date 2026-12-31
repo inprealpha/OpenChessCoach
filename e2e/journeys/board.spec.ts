@@ -1636,6 +1636,17 @@ test.describe('setting up a position', () => {
     await expect(shown).toHaveAttribute('data-orientation', 'white');
   });
 
+  test('an endgame whose pawns have nearly arrived is seen from the side the board’s numbers say', async ({ paired, app }) => {
+    const pieces = '8/PP6/8/3k4/8/8/5ppK/8';
+    for (const [toMove, side] of [['w', 'white'], ['b', 'black']]) {
+      await paste(paired, await screenshotOf(paired, app.url, `${pieces} ${toMove} - - 0 1`));
+      const shown = board(paired, 'Chess board');
+      await expect(shown).toHaveAttribute('data-orientation', side!);
+      await expect(shown).toHaveAttribute('data-fen', new RegExp(`^${pieces} `));
+      await paired.getByRole('form', { name: 'Set up a position' }).getByRole('button', { name: 'Done' }).click();
+    }
+  });
+
   test('a question typed before its picture is pasted is kept, and can’t be asked about the position the picture replaces', async ({ paired, app }) => {
     const picture = await screenshotOf(paired, app.url, ITALIAN);
     const box = paired.getByRole('textbox', { name: 'Your Why Question' });

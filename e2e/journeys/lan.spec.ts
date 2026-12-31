@@ -39,8 +39,8 @@ test('a phone on the desktop’s Wi-Fi address over http can use every screen wi
   await play(page, 'e2e4');
   await expect(page.getByRole('list', { name: 'Moves' })).toContainText('e4');
 
-  await open(page, `${url}/#/engine-game`, page.getByRole('button', { name: 'Start the Engine Game' }), errors);
-  await page.getByRole('button', { name: 'Start the Engine Game' }).click();
+  await open(page, `${url}/#/engine-game`, page.getByRole('button', { name: 'Start the game' }), errors);
+  await page.getByRole('button', { name: 'Start the game' }).click();
   await play(page, 'e2e4', 'Engine Game board');
   await expect(page.getByRole('status', { name: 'Game status' })).toContainText('Your move');
 

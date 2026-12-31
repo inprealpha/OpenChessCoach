@@ -43,6 +43,8 @@
 
 <style>
   .grade-symbols {
+    /* Over the piece and the arrows: under a rook only half of a `??` could be read. */
+    z-index: 4;
     position: absolute;
     inset: 0;
     width: 100%;

@@ -32,7 +32,7 @@ for (const viewport of [{ width: 1200, height: 900 }, { width: 390, height: 844 
       ['puzzles', page.getByRole('button', { name: 'Hint' })],
       ['lessons', page.locator('a[href*="#/lesson/"]').first()],
       ['games', page.getByRole('table', { name: 'Game list' })],
-      ['engine-game', page.getByRole('button', { name: 'Start the Engine Game' })],
+      ['engine-game', page.getByRole('button', { name: 'Start the game' })],
       ['board', board(page)],
     ] as const) {
       await page.goto(`${app.url}/#/${route}`);

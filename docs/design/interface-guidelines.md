@@ -81,7 +81,7 @@ At most two arrows show by themselves, or three to judge. The rest come when the
 | Orange | The opponent's reply |
 
 - The played arrow is drawn last, on top. When it was also the best move, one arrow says both.
-- An arrow's colour never says the Move Grade. The grade has its own mark on the square.
+- An arrow's colour never says the Move Grade. The square's mark does. Red squares: a Mistake or Blunder.
 - Each arrow has a name for screen readers, and a legend or a labelled move beside the board.
 
 ## Controls

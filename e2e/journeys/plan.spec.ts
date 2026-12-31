@@ -142,7 +142,7 @@ test('a game in progress comes first, and the plan waits in a line below it', as
   await c.request('play.keepPlan', { names: STEPS });
   await c.close();
   await page.goto(`${app.url}/#/engine-game`);
-  await page.getByRole('button', { name: 'Start the Engine Game' }).click();
+  await page.getByRole('button', { name: 'Start the game' }).click();
   await play(page, 'e2e4', 'Engine Game board');
   await page.goto(app.url);
   await expect(page.getByRole('link', { name: 'Continue your game' })).toBeVisible();
@@ -163,7 +163,7 @@ test('with nothing else to offer, the menu goes on with the plan and names no ot
   await c.request('play.keepPlan', { names: ['Game: somebody of your level', 'Lesson: Pins'] });
   await c.close();
   await page.goto(`${app.url}/#/engine-game`);
-  await page.getByRole('button', { name: 'Start the Engine Game' }).click();
+  await page.getByRole('button', { name: 'Start the game' }).click();
   await play(page, 'e2e4', 'Engine Game board');
   await page.getByRole('button', { name: 'Game options' }).click();
   await page.getByRole('menuitem', { name: 'Resign' }).click();

@@ -5,6 +5,7 @@ import { moveNumberOf, otherSide, outcomeOf, outcomeOfLine, piecesOf, SIDE_NAMES
 import { materialBalance, VALUE } from '@chess-coach/shared/coach/explain';
 import { numberedMoves, type LineMove } from '@chess-coach/shared/engine-lines';
 import type { MoveGrade } from '@chess-coach/shared/grader';
+import { openingFamily } from '@chess-coach/shared/openings';
 import { parseSinglePgn } from '@chess-coach/shared/pgn';
 import { afterMove, scoreAfterCandidate, scoreAfterPly } from '@chess-coach/shared/position-score';
 import type { GameDetail, KeyMoment, Review } from '@chess-coach/shared/protocol';
@@ -192,7 +193,7 @@ export function gameInfo(game: GameDetail, openings: boolean) {
   const day = game.date ? dayInWords(game.date) : '';
   const rating = (s?: string) => /^\d{1,5}$/.test(s ?? '') ? s : undefined;
   return {
-    title: openings && opening && opening !== '?' ? opening.split(':')[0] : `Against ${game.source === 'engine' ? 'the Engine' : game.opponent}`,
+    title: openings && opening && opening !== '?' ? openingFamily(opening) : `Against ${game.source === 'engine' ? 'the Engine' : game.opponent}`,
     /** The title is no opening: beside the players' names it says nothing new. */
     onlyNames: !(openings && opening && opening !== '?'),
     opening, clock, date: day, result, event: h.Event === '?' ? '' : h.Event,

@@ -481,6 +481,7 @@
                 class:selected={selected === sq}
                 class:dest={legal}
                 class:last={lastMove && (lastMove.uci.slice(0, 2) === sq || lastMove.uci.slice(2, 4) === sq)}
+                class:wrong={gradeMark?.grade === 'Mistake' || gradeMark?.grade === 'Blunder'}
                 class:check={checkSquare === sq}
                 class:highlight={highlights.includes(sq)}
                 tabindex={sq === tabStop ? 0 : -1}
@@ -656,8 +657,11 @@
   .sq :global(.piece) { position: relative; z-index: 1; }
   .light { background: var(--light-square); }
   .dark { background: var(--dark-square); }
-  .last.light { background: #e0b6a5; }
-  .last.dark { background: #b28778; }
+  .last.light { background: #d9cfae; }
+  .last.dark { background: #aba07f; }
+  /* Red says that it went wrong, as in the words beside the board: on every move it said so of the best one too. */
+  .last.wrong.light { background: #e0b6a5; }
+  .last.wrong.dark { background: #b28778; }
   /* Opposite the rank and file, also visible without the square tint. */
   .last::before {
     --mark: linear-gradient(var(--arrow-played) 0 0);

@@ -291,7 +291,8 @@
   /* A ring, not only another colour: on a phone the mark stands alone. */
   .conn.offline::before, .conn.unpaired::before { background: none; box-shadow: inset 0 0 0 2px #a86a00; }
   .conn.unpaired::before { box-shadow: inset 0 0 0 2px #a12020; }
-  /* On a phone the dot alone says it; the words stay for screen readers. */
+  /* That all is well the dot says alone: the words are for screen readers, and for when it is lost. */
+  .conn.online .conn-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   @media (max-width: 820px) {
     .top { padding-inline: 12px 4px; }
     .conn { margin-right: 0; }

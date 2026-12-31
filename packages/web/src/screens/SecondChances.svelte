@@ -803,7 +803,7 @@
                 {#if mateLeft}<p><b>{bestLine[0]!.san}</b> {mateLeft === 1 ? 'was mate' : `was mate in ${mateLeft}`}.</p>{/if}
                 {#if second && secondWhy}
                   {@const [name, works] = [second.move.san, secondWhy.works]}
-                  <p class="point"><b>{name}</b> <GradeBadge grade={second.move.grade} /> <span class="muted">{second.shown ? 'The best move' : 'Your move'} after {bestAnswer}.</span></p>
+                  <p class="point"><b>{name}</b> <GradeBadge grade={second.move.grade} /> <span class="muted">{second.shown ? 'The best move' : 'Your move'} after {bestAnswer}.{second.move.uci === solution.game.move.uci ? ` In the ${place} you played it a move earlier.` : ''}</span></p>
                   <p class:coachs={second.waiting || second.words}>{#if second.waiting}<span class="muted">{LOOKING}</span>{:else}{second.words ?? toYou(secondWhy.fails || (secondWhy.best ? '' : works), side)}{/if}</p>
                   {#if secondWhy.best && works}<p>{@render named(secondWhy.best, works, true)}</p>{:else if secondWhy.best}<p><b class="san">{secondWhy.best}</b> was the move.</p>{/if}
                 {/if}

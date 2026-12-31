@@ -116,7 +116,7 @@
           <p>Your pupil needs your desktop, which can’t be reached.</p>
         {:else if pupil === null}
           <h2>Test a rule you play by</h2>
-          <p>Your pupil is a beginner that does exactly what you say. Give it one rule. It tries that in 1,000 positions from real games, and you see where it helps and where it goes wrong.</p>
+          <p>Your pupil is a beginner that does exactly what you say. Give it one rule. It tries that in 1,000 positions and in your own games, and you see where it helps and where it goes wrong.</p>
           {#if canTell}
             <div class="examples" role="group" aria-label="Rules to try">
               {#each EXAMPLES as rule (rule)}<button type="button" class="secondary" disabled={teaching} onclick={() => { text = rule; void tell(); }}>{rule}</button>{/each}
@@ -130,7 +130,7 @@
             {#if pupil.missing}<p>{pupil.missing}</p>{/if}
           </div>
           {#if pupil.score.saved + pupil.score.caused > 0}
-            <p class="muted">In 1,000 positions your rule saves it {times(pupil.score.saved)} and leads to {pupil.score.caused}{pupil.said.length > 1 ? `, at first ${pupil.first.saved} and ${pupil.first.caused}` : ''}.</p>
+            <p class="muted">In 1,000 positions your rule saves it {times(pupil.score.saved)} and leads to {pupil.score.caused}.{pupil.said.length > 1 ? ` As you first said it: ${pupil.first.saved} and ${pupil.first.caused}.` : ''}</p>
           {/if}
           {#if learnt && pupil.said.length > 1}
             <p class="muted">What you taught it:</p>
@@ -142,7 +142,8 @@
               <p>Now it plays <strong>{pupil.again.san}</strong> here, and that is fine.</p>
             {:else}
               <p>
-                {#if which === 'wrong'}Without your rule it plays {good.san} here. With it, <strong>{bad.move.san}</strong>.
+                {#if which === 'wrong' && place.game}In <a href={`#/review/${place.game.id}?view=score&ply=${place.game.ply}`}>your game against {place.game.against}</a> you played {good.san} here. By your rule it is <strong>{bad.move.san}</strong>.
+                {:else if which === 'wrong'}Without your rule it plays {good.san} here. With it, <strong>{bad.move.san}</strong>.
                 {:else if which === 'helped'}Without your rule it plays {bad.move.san} here. With it, <strong>{good.san}</strong>.
                 {:else if pupil.again?.went === 'same'}It still plays <strong>{bad.move.san}</strong> here.
                 {:else}Now it plays <strong>{pupil.again?.san}</strong> here, which goes wrong too. This is what happened before.{/if}

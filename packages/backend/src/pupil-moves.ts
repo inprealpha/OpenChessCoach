@@ -167,24 +167,25 @@ export class PupilTurns {
     return undefined;
   }
 
-  /**
-   * The pupil's move in each turn. What any "never" fits it leaves out, unless nothing remains. Then the first "always" that a
-   * move fits decides. Where its own move will still do, it plays that, and otherwise the likeliest that does.
-   */
+  /** The pupil's move in each turn. Where its own move will still do, it plays that, and otherwise the likeliest that does. */
   playedBy(rules: readonly PupilRule[]): PupilMove[] {
+    return this.toldBy(rules).map((told, i) => (told.includes(this.turns[i]!.plays) ? this.turns[i]!.plays : told[0]!));
+  }
+
+  /** The moves that the rules leave it. What any "never" fits is left out, unless nothing remains. Then the first "always" that a move fits decides. */
+  toldBy(rules: readonly PupilRule[]): PupilMove[][] {
     const fits = rules.map(({ way, move }) => {
       const at = new Map<number, Set<string>>();
       for (const { turn, uci } of this.table.prepare(`SELECT turn, uci FROM moves WHERE (${move})`).all() as { turn: number; uci: string }[]) at.set(turn, (at.get(turn) ?? new Set()).add(uci));
       return { way, at };
     });
-    return this.turns.map(({ moves, plays }, i) => {
+    return this.turns.map(({ moves }, i) => {
       const allowed = moves.filter((m) => !fits.some(({ way, at }) => way === 'never' && at.get(i)?.has(m.uci)));
       const left = allowed.length ? allowed : moves;
-      const told = fits.flatMap(({ way, at }) => {
+      return fits.flatMap(({ way, at }) => {
         const those = way === 'always' ? left.filter((m) => at.get(i)?.has(m.uci)) : [];
         return those.length ? [those] : [];
       })[0] ?? left;
-      return told.includes(plays) ? plays : told[0]!;
     });
   }
 }

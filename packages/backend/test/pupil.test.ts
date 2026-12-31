@@ -149,3 +149,16 @@ it('tells a fork from a piece that attacks two guarded ones', async () => {
   expect(taken!.plays.row).toMatchObject({ attacks_count: 2, forks: 0 });
   expect(stands!.plays.row).toMatchObject({ attacks_count: 1, forks: 1 });
 });
+
+it('tries it on their own games first: a turn they played well and by their rule would not have', async () => {
+  const { app, c, tell } = await taught();
+  const { game } = await c.request('games.importPgn', { pgn: '[White "Me"]\n[Black "Rival"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6 5. d4 exd4 6. cxd4 Bb4+ 7. Nc3 1-0', playerSide: 'white' });
+  // 5. d4 was fine. 5. Bxf7+ throws the bishop away.
+  app.app.db.prepare("INSERT INTO game_turns (game_id, turns, ideas) VALUES (?, '[[9,0,0,0]]', '[]')").run(game.id);
+  const first = await tell('Give check when you can');
+  expect(first.wrong).toMatchObject({ game: { id: game.id, ply: 9, against: 'Rival' }, good: { san: 'd4' }, bad: { move: { san: 'Bxf7+' } } });
+  const second = await tell('not when you lose something', first.said);
+  expect(second.again).toMatchObject({ san: 'd4', went: 'well' });
+  // It was their only one.
+  expect(second.wrong?.game).toBeUndefined();
+});

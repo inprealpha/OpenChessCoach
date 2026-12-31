@@ -49,7 +49,7 @@ The QR code at start, on the menu and in Settings. Journeys: `pairing`, `phone`,
 
 ## Your pupil
 
-`#/pupil`, from Lessons (“Test a rule you play by”). Journey: `pupil`. The fake Coach knows "check" and "castle".
+`#/pupil`, from Lessons. Journey: `pupil`. The fake Coach knows "check" and "castle".
 
 ## Why Question
 

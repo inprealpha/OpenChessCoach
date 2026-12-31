@@ -22,7 +22,7 @@ test('what the Player teaches their pupil is tried out, put right and kept', asy
 
   await box.fill('Not when you lose something');
   await page.getByRole('button', { name: 'Tell it' }).click();
-  await expect(page.getByText(/, at first \d+ and \d+\.$/)).toBeVisible();
+  await expect(page.getByText(/ As you first said it: \d+ and \d+\.$/)).toBeVisible();
   await page.getByRole('button', { name: 'The last one again' }).click();
   await expect(page.getByText(/(it|It still) plays .* here/)).toBeVisible();
 

@@ -12,6 +12,8 @@ export interface PupilPlace {
   bad: AnsweredMove;
   /** What it played before it was told, where the rule cost it that; or what it plays now, where the rule saved it. */
   good: { uci: string; san: string };
+  /** Where it is a turn of the Player's own, in which they played the good move themselves. */
+  game?: { id: number; ply: number; against: string };
 }
 
 /** In how many of the pupil's turns what it was told saved it a mistake, and in how many it led to one. */

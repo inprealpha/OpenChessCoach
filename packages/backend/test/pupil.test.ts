@@ -15,7 +15,7 @@ const taught = async (fillIn?: FakeCoach['fillIn']) => {
   const coach = Object.assign(new FakeCoach({ chunkDelayMs: 0 }), fillIn ? { fillIn } : {});
   const app = await instance({ coachPort: coach, pupilPositions: positions });
   const c = await client(app);
-  return { app, c, tell: (text: string, afresh = false) => c.request('pupil.tell', { text, afresh }) };
+  return { app, c, tell: (text: string, said: string[] = []) => c.request('pupil.tell', { text, said }) };
 };
 
 it('plays its own moves until it is told something, and then the likeliest that fits', async () => {
@@ -66,7 +66,7 @@ it('shows where a rule goes wrong, and what putting it right changes', async () 
   expect(first.score.caused).toBeGreaterThan(first.score.saved);
   expect(first.wrong!.bad.move.san).toMatch(/[+#]$/);
   expect(first.wrong!.bad.move.winLoss).toBeGreaterThan(0.2);
-  const second = await tell('not when you lose something');
+  const second = await tell('not when you lose something', first.said);
   expect(second.again!.place).toEqual(first.wrong);
   expect(second.first).toEqual(first.score);
   expect(second.score.caused).toBeLessThan(first.score.caused);
@@ -78,12 +78,11 @@ it('shows where a rule goes wrong, and what putting it right changes', async () 
 
 it('has learnt it after three corrections, and is then taught something else', async () => {
   const { app, tell } = await taught();
-  await tell('Give check when you can');
-  let last = await tell('a');
-  for (const more of ['b', 'c']) if (last.wrong) last = await tell(more);
+  let last = await tell('Give check when you can');
+  for (const more of ['a', 'b', 'c']) if (last.wrong) last = await tell(more, last.said);
   expect(last.wrong).toBeUndefined();
-  await expect(tell('d')).rejects.toThrow('has learnt this');
-  expect((await tell('Castle', true)).said).toEqual(['Castle']);
+  await expect(tell('d', last.said)).rejects.toThrow('has learnt this');
+  expect((await tell('Castle')).said).toEqual(['Castle']);
   expect(pupilLines(app.app.context)).toHaveLength(2);
 });
 
@@ -102,4 +101,51 @@ it('says so when the Coach is at its limit, and keeps what it knew', async () =>
   await expect(tell('Castle')).rejects.toMatchObject({ code: 'coach-limit' });
   expect((await app.app.context.coach.status()).state).toBe('limit-reached');
   expect(await c.request('pupil.now', {})).toBeNull();
+});
+
+it('keeps nothing where it has nothing new to go by, and a correction isn’t used up', async () => {
+  const { app, c, tell } = await taught();
+  await expect(tell('Trust your instincts')).rejects.toThrow('I didn’t get that');
+  expect(await c.request('pupil.now', {})).toBeNull();
+  expect(pupilLines(app.app.context)).toEqual([]);
+
+  const checks = { list: [{ way: 'always', move: 'gives_check = 1' }], understood: 'I give check.' };
+  const fillIn = vi.fn(async (): Promise<unknown> => ({ ...checks, missing: '' }));
+  const again = await taught(fillIn);
+  const first = await again.tell('Give check');
+  fillIn.mockResolvedValue({ ...checks, missing: 'Why what?' });
+  await expect(again.tell('why?', first.said)).rejects.toThrow('Why what?');
+  expect(await again.c.request('pupil.now', {})).toEqual(first);
+});
+
+it('puts nothing right in what another device has meanwhile replaced', async () => {
+  const { c, tell } = await taught();
+  const checks = await tell('Give check when you can');
+  const castles = await tell('Castle');
+  await expect(tell('not when you lose something', checks.said)).rejects.toThrow('something else meanwhile');
+  expect(await c.request('pupil.now', {})).toEqual(castles);
+});
+
+it('is among what the Coach remembers, and can be forgotten there', async () => {
+  const { app, c, tell } = await taught();
+  await tell('Give check when you can');
+  await tell('Castle');
+  const { talks } = await c.request('coach.remembered', {});
+  expect(talks.map((t) => t.said).sort()).toEqual(['Castle', 'Give check when you can']);
+  const left = await c.request('coach.forget', { talk: talks.find((t) => t.said === 'Castle')!.id });
+  expect(left.talks.map((t) => t.said)).toEqual(['Give check when you can']);
+  expect(await c.request('pupil.now', {})).toBeNull();
+  expect(pupilLines(app.app.context)).toEqual([expect.stringContaining('Give check when you can')]);
+  await c.request('coach.forget', { talk: 'all' });
+  expect(pupilLines(app.app.context)).toEqual([]);
+});
+
+it('tells a fork from a piece that attacks two guarded ones', async () => {
+  // 4. Nxf7 attacks queen and rook, but the king takes the knight. In the other game 4. Nxc7+ attacks king and rook, and nobody can take it.
+  const { turns: [taken, stands] } = await PupilTurns.read([
+    { game: 'e2e4 e7e5 g1f3 b8c6 f3g5 h7h6', moves: 'g5f7:0', plays: 'g5f7' },
+    { game: 'e2e4 e7e5 b1c3 d8h4 c3d5 a7a6', moves: 'd5c7:0', plays: 'd5c7' },
+  ]);
+  expect(taken!.plays.row).toMatchObject({ attacks_count: 2, forks: 0 });
+  expect(stands!.plays.row).toMatchObject({ attacks_count: 1, forks: 1 });
 });

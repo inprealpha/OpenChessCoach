@@ -12,6 +12,7 @@ import type { AppContext } from './handlers/index.ts';
 import { dayOf } from './lately.ts';
 import { ownRows } from './player-picture.ts';
 import { quickLooks } from './quick-look.ts';
+import { taughtTalks, unteach } from './pupil.ts';
 import { getSettings } from './settings.ts';
 import { Since, type Count } from './since.ts';
 
@@ -111,12 +112,13 @@ const said = ({ clock }: AppContext, { at, question, text, about }: Told, asked:
 
 const wentOn = ({ next }: Told) => (next.length ? `Then, each time they asked for another one: ${next.slice(-NEXT).map((n) => `“${clip(n.text, 120)}”`).join(' ')} ` : '');
 
-/** All that the Coach may be reminded of, for the Player to see and take out: every row that `toldLines`, `olderLines` and `weAsked` read. */
+/** All that the Coach may be reminded of, for the Player to see and take out: every row that `toldLines`, `olderLines`, `weAsked` and `pupilLines` read. */
 export function remembered(db: Db): Talk[] {
   return [
     ...talked(db).map(({ id, at, question, text, about }) => ({ id, at, said: question, answer: text, ...(about ? { about } : {}) })),
     ...answered(db).map(({ id, at, fen, san, question }) => ({ id, at, said: question, about: moveLabel(fen, san) })),
-  ].sort((a, b) => b.id - a.id);
+    ...taughtTalks(db),
+  ].sort((a, b) => b.at.localeCompare(a.at) || b.id - a.id);
 }
 
 /**
@@ -127,6 +129,7 @@ export function forget({ db, coach }: Pick<AppContext, 'db' | 'coach'>, id: numb
   const chosen = remembered(db).filter((t) => id === 'all' || t.id === id);
   const gone = [...chosen, ...talked(db).filter((t) => chosen.some((c) => c.id === t.id)).flatMap((t) => t.next.map((n) => ({ ...n, said: n.question })))];
   transaction(db, () => {
+    unteach(db, chosen.map((t) => t.id));
     const blank = db.prepare("UPDATE coach_calls SET brief = '{}', raw_reply = NULL, stripped = '[]' WHERE id = ?");
     const looks = db.prepare('DELETE FROM coach_questions WHERE call_id = ?');
     for (const t of gone) {

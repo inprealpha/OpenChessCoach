@@ -44,6 +44,6 @@ export const playHandlers: HandlerMap<'play.looking' | 'play.openings' | 'play.l
   },
   'play.skipStep': async ({ past }, { app }) => skipStep(app, past),
   'pupil.now': async (_req, { app }) => pupilNow(app),
-  'pupil.tell': async ({ text, afresh }, { app, signal }) => tellPupil(app, String(text ?? ''), afresh === true, signal),
+  'pupil.tell': async ({ text, said }, { app, signal }) => tellPupil(app, String(text ?? ''), Array.isArray(said) ? said.map(String) : [], signal),
   'play.rating': async (_req, { app }) => ({ fetching: fetchPastYear(app), stories: ratingStories(app.db) }),
 };

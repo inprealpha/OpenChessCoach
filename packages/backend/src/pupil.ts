@@ -7,6 +7,7 @@ import { PUPIL_COLUMNS, PupilTurns, type PupilMove, type PupilPosition, type Pup
 import { PUPIL_SCHEMA, PUPILS_TEACHER, pupilPrompt, type WentWrong } from './coach/prompts.ts';
 import { getMeta, setMeta } from './db.ts';
 import { AppError } from './errors.ts';
+import type { Talk } from '@chess-coach/shared/protocol';
 import type { AppContext } from './handlers/index.ts';
 import { dayOf } from './lately.ts';
 
@@ -15,9 +16,10 @@ const TAUGHT = 'pupil-taught';
 /** `seen`: turns they were shown already. `wrongAt`: the one that `pupil.wrong` is about. */
 interface Kept { pupil: Pupil; rules: PupilRule[]; seen: number[]; wrongAt?: number }
 /** What they taught it, for the Coach: the newest last. */
-interface Taught { at: string; said: string[]; first: PupilScore; score: PupilScore }
+interface Taught { n: number; at: string; said: string[]; first: PupilScore; score: PupilScore }
 const TAUGHT_KEPT = 4;
 const LONGEST = 300;
+const NOT_UNDERSTOOD = 'Your pupil didn’t get that. Say it in other words.';
 
 /** This much of the winning chances, in hundredths, and a turn counts as saved or spoilt. */
 const MATTERS = 15;
@@ -51,28 +53,35 @@ async function rulesFor(app: AppContext, turns: PupilTurns, said: readonly strin
   let form = await ask();
   const fault = turns.faultIn(form.list);
   if (fault) form = await ask(`\n\nYour last list didn't work: ${fault}`);
-  if (fault && turns.faultIn(form.list)) throw new AppError('coach-error', 'Your pupil didn’t get that. Say it in other words.');
+  if (fault && turns.faultIn(form.list)) throw new AppError('coach-error', NOT_UNDERSTOOD);
   return form;
 }
 
-export async function tellPupil(app: AppContext, text: string, afresh: boolean, signal: AbortSignal): Promise<Pupil> {
+/** `before`: what the pupil was told already, as this device shows it. None: it starts afresh. */
+export async function tellPupil(app: AppContext, text: string, before: readonly string[], signal: AbortSignal): Promise<Pupil> {
   const words = text.trim();
   if (!words || words.length > LONGEST) throw new AppError('bad-request', `Say it in at most ${LONGEST} characters.`);
-  const kept = afresh ? null : keptIn(app);
-  if (kept && !kept.pupil.wrong) throw new AppError('bad-request', 'Your pupil has learnt this. Teach it something else.');
+  const kept = before.length ? keptIn(app) : null;
+  const inOrder = () => JSON.stringify(before) === JSON.stringify(keptIn(app)?.pupil.said);
+  const MEANWHILE = 'Your pupil was taught something else meanwhile. Here is where it stands.';
+  if (before.length && !inOrder()) throw new AppError('bad-request', MEANWHILE);
+  if (kept && !kept.pupil.wrong) throw new AppError('bad-request', 'Your pupil has learnt this. Try another rule.');
   const turns = await turnsOf(app);
   const said = [...(kept?.pupil.said ?? []), words];
   const at = kept?.wrongAt;
   const wrong = kept?.pupil.wrong;
-  const before = kept && wrong && at !== undefined ? {
+  const went = kept && wrong && at !== undefined ? {
     fen: wrong.fen, rules: kept.rules, played: wrong.bad.move.san, better: wrong.good.san,
     rows: turns.turns[at]!.moves.filter((m) => m.uci === wrong.bad.move.uci || m.uci === wrong.good.uci).map((m) => ({ uci: m.uci, ...m.row })),
   } : undefined;
-  let form = await rulesFor(app, turns, said, before, signal);
+  let form = await rulesFor(app, turns, said, went, signal);
   const stillThere = (rules: readonly PupilRule[]) => at !== undefined && turns.playedBy(rules)[at]!.uci === wrong?.bad.move.uci;
-  if (before && !form.missing && stillThere(form.list)) form = await rulesFor(app, turns, [...said.slice(0, -1), `${words} (you still play the same move there)`], { ...before, rules: form.list }, signal);
+  if (went && !form.missing && stillThere(form.list)) form = await rulesFor(app, turns, [...said.slice(0, -1), `${words} (you still play the same move there)`], { ...went, rules: form.list }, signal);
 
   const plays = turns.playedBy(form.list);
+  // It has nothing new to go by: "why?" used to cost them a correction, and "trust your instincts" counted as learnt.
+  const did = turns.playedBy(kept?.rules ?? []);
+  if ((form.missing || !form.list.length) && plays.every((m, i) => m === did[i])) throw new AppError('bad-request', form.missing || NOT_UNDERSTOOD);
   const changed = plays.map((now, i) => ({ i, now, own: turns.turns[i]!.plays })).map((c) => ({ ...c, by: c.now.loss - c.own.loss }));
   const [better, worse] = [changed.filter((c) => c.by <= -MATTERS), changed.filter((c) => c.by >= MATTERS)];
   const score = { saved: better.length, caused: worse.length };
@@ -83,6 +92,7 @@ export async function tellPupil(app: AppContext, text: string, afresh: boolean, 
     last ? undefined : plainest(app, turns, worse.map(({ i, now, own }) => ({ i, bad: now, good: own })), seen, signal),
   ]);
   signal.throwIfAborted();
+  if (kept && !inOrder()) throw new AppError('bad-request', MEANWHILE);
   const again = at === undefined || !wrong ? undefined : againAt(wrong, plays[at]!, turns.turns[at]!.moves);
   const pupil: Pupil = {
     said, understood: form.understood, score, first: kept?.pupil.first ?? score,
@@ -92,8 +102,8 @@ export async function tellPupil(app: AppContext, text: string, afresh: boolean, 
   };
   const now: Kept = { pupil, rules: form.list, seen: [...seen, ...[helped, goesWrong].flatMap((p) => p?.i ?? [])], ...(goesWrong ? { wrongAt: goesWrong.i } : {}) };
   setMeta(app.db, KEY, JSON.stringify(now));
-  const earlier = taughtIn(app);
-  setMeta(app.db, TAUGHT, JSON.stringify([...(kept ? earlier.slice(0, -1) : earlier), { at: app.clock.now().toISOString(), said, first: pupil.first, score }].slice(-TAUGHT_KEPT)));
+  const earlier = kept ? taughtIn(app).slice(0, -1) : taughtIn(app);
+  setMeta(app.db, TAUGHT, JSON.stringify([...earlier, { n: (earlier.at(-1)?.n ?? 0) + 1, at: app.clock.now().toISOString(), said, first: pupil.first, score }].slice(-TAUGHT_KEPT)));
   return pupil;
 }
 
@@ -119,8 +129,21 @@ async function plainest(app: AppContext, { turns }: PupilTurns, of: readonly Tur
   return undefined;
 }
 
-/** What they believe about chess, in their own words, for the Coach. */
+/** What they taught it, among what the Coach remembers. A Coach call's id is above 0, so these are below. */
+export const taughtTalks = (db: AppContext['db']): Talk[] =>
+  taughtIn({ db }).map(({ n, at, said }) => ({ id: -n, at, said: said.join(' · '), about: 'your pupil' }));
+
+/** Forgets some of it, and the pupil itself where it was taught that. */
+export function unteach(db: AppContext['db'], ids: readonly number[]): void {
+  const taught = taughtIn({ db });
+  const gone = taught.filter(({ n }) => ids.includes(-n)).map(({ said }) => JSON.stringify(said));
+  if (!gone.length) return;
+  setMeta(db, TAUGHT, JSON.stringify(taught.filter(({ n }) => !ids.includes(-n))));
+  if (gone.includes(JSON.stringify(keptIn({ db })?.pupil.said))) setMeta(db, KEY, 'null');
+}
+
+/** What they had it try, in their own words, for the Coach. */
 export function pupilLines(app: AppContext): string[] {
   return taughtIn(app).reverse().map(({ at, said: [rule, ...then], first, score }) =>
-    `${dayOf(at, app.clock.now())}, they taught a beginner in the app what they go by themselves: ${JSON.stringify(rule)}. Kept to the letter in 1000 positions it saved the beginner ${first.saved} mistakes and led to ${first.caused}.${then.length ? ` Where it went wrong they added: ${then.map((t) => JSON.stringify(t)).join(', ')}. After that it was ${score.saved} and ${score.caused}.` : ''}`);
+    `${dayOf(at, app.clock.now())}, they tried a rule on a beginner in the app, to see where it goes wrong: ${JSON.stringify(rule)}. They may not go by it themselves. Kept to the letter in 1000 positions it saved the beginner ${first.saved} mistakes and led to ${first.caused}.${then.length ? ` Where it went wrong they added: ${then.map((t) => JSON.stringify(t)).join(', ')}. After that it was ${score.saved} and ${score.caused}.` : ''}`);
 }

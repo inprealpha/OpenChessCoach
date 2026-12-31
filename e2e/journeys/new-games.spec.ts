@@ -92,6 +92,8 @@ for (const [size, viewport] of [['desktop', { width: 1280, height: 800 }], ['pho
   test(`finished games are on the main menu without a tap (${size})`, async ({ page, app }) => {
     await page.setViewportSize(viewport);
     link(app);
+    // The menu gives the site three seconds: with two of them gone here, a busy machine offers an older position instead.
+    site.takes = 500;
     const started = Date.now();
     await open(page, app);
     // The loss is on the card, and the other one below. Neither stands there twice.

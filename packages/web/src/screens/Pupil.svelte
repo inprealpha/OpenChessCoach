@@ -34,6 +34,12 @@
     void api.request('pupil.now', {}).then((now) => show(now), () => show(null));
   });
 
+  /** Only a Coach it was tried with can pass on what they say. */
+  const canTell = $derived(api.coachReady && !!api.coach.pupil);
+  const whyNot = $derived(api.coach.provider === 'claude' && api.coach.state !== 'ready' ? api.coach.reason : undefined);
+  /** To tap: an empty box with a grey example in it was taken for one filled in. */
+  const EXAMPLES = ['Castle as soon as you can', 'Don’t bring your queen out early', 'Give check whenever you can'];
+
   const learnt = $derived(!!pupil && !pupil.wrong);
   /** How often they may still put something right. */
   const left = $derived(pupil ? PUT_RIGHT + 1 - pupil.said.length : 0);
@@ -68,18 +74,20 @@
     return [arrow(place.good.uci, 'alt'), arrow(place.bad.move.uci, 'wrong')];
   });
 
-  async function tell(e: SubmitEvent): Promise<void> {
-    e.preventDefault();
+  async function tell(): Promise<void> {
     if (!text.trim() || teaching) return;
     teaching = true;
     problem = '';
     try {
-      show(await api.request('pupil.tell', { text, afresh: !pupil }));
+      show(await api.request('pupil.tell', { text, said: pupil?.said ?? [] }));
       text = '';
       await tick();
       panel?.scrollTo({ top: 0 });
     } catch (err) {
       problem = err instanceof ApiError ? err.message : 'That didn’t work. Try again.';
+      // Another device may have told it something, or the answer got lost on its way here.
+      const now = pupil && (await api.request('pupil.now', {}).catch(() => undefined));
+      if (now && now.said.join('\n') !== pupil!.said.join('\n')) show(now);
     } finally {
       teaching = false;
     }
@@ -96,25 +104,34 @@
 <section class="screen board-screen">
   <Mast title="Your pupil" back={{ href: '#/lessons', text: 'Lessons', label: 'Back to the Lessons' }} onflip={() => (flipped = !flipped)} />
   <div class="board-layout">
-    <div class="board-col">
-      <BoardBar onflip={() => (flipped = !flipped)} onstep={place ? (to) => stepLine(line, to) : undefined} />
-      <Board fen={line.fen} orientation={flipped ? otherSide(turnOf(line.startFen)) : turnOf(line.startFen)} movable="none" lastMove={line.lastMove} {arrows} label="The pupil’s board" />
-    </div>
+    {#if pupil || !narrow.on}
+      <div class="board-col">
+        <BoardBar onflip={() => (flipped = !flipped)} onstep={place ? (to) => stepLine(line, to) : undefined} />
+        <Board fen={line.fen} orientation={flipped ? otherSide(turnOf(line.startFen)) : turnOf(line.startFen)} movable="none" lastMove={line.lastMove} {arrows} label="The pupil’s board" />
+      </div>
+    {/if}
     <section class="side panel" aria-label="Your pupil">
       <div class="panel-body" bind:this={panel}>
         {#if api.state === 'offline'}
           <p>Your pupil needs your desktop, which can’t be reached.</p>
-        {:else if !api.coachReady || !api.coach.pupil}
-          <p>Your pupil only understands you with Claude as your Coach. You can choose it in <a href="#/settings">Settings</a>.</p>
         {:else if pupil === null}
-          <h2>Teach a beginner</h2>
-          <p>Your pupil plays like somebody rated about 1000. Tell it one thing you go by when you play. It does exactly what you say, and you see where that helps and where it goes wrong.</p>
+          <h2>Test a rule you play by</h2>
+          <p>Your pupil is a beginner that does exactly what you say. Give it one rule. It tries that in 1,000 positions and in your own games, and you see where it helps and where it goes wrong.</p>
+          {#if canTell}
+            <div class="examples" role="group" aria-label="Rules to try">
+              {#each EXAMPLES as rule (rule)}<button type="button" class="secondary" disabled={teaching} onclick={() => { text = rule; void tell(); }}>{rule}</button>{/each}
+            </div>
+          {/if}
         {:else if pupil}
           <div role="status">
-            {#if learnt}<h2>{pupil.said.length > 1 ? 'Your pupil has learnt it' : pupil.score.saved ? 'Nothing goes wrong with that' : 'That hardly ever comes up'}</h2>
+            {#if learnt}<h2>{pupil.said.length > 1 || pupil.score.caused ? 'Your pupil has learnt it' : pupil.score.saved ? 'Nothing goes wrong with that' : 'That makes no difference'}</h2>
             {:else}<h2 class="says">“{pupil.understood}”</h2>{/if}
+            {#if learnt && pupil.said.length === 1 && !pupil.score.saved && !pupil.score.caused}<p>Your pupil plays like that already, or it hardly ever comes up.</p>{/if}
             {#if pupil.missing}<p>{pupil.missing}</p>{/if}
           </div>
+          {#if pupil.score.saved + pupil.score.caused > 0}
+            <p class="muted">In 1,000 positions your rule saves it {times(pupil.score.saved)} and leads to {pupil.score.caused}.{pupil.said.length > 1 ? ` As you first said it: ${pupil.first.saved} and ${pupil.first.caused}.` : ''}</p>
+          {/if}
           {#if learnt && pupil.said.length > 1}
             <p class="muted">What you taught it:</p>
             <ol>{#each pupil.said as said, i (i)}<li>{said}</li>{/each}</ol>
@@ -125,8 +142,9 @@
               <p>Now it plays <strong>{pupil.again.san}</strong> here, and that is fine.</p>
             {:else}
               <p>
-                {#if which === 'wrong'}It used to play {good.san} here. Now it plays <strong>{bad.move.san}</strong>.
-                {:else if which === 'helped'}It wanted to play {bad.move.san} here. Thanks to you it plays <strong>{good.san}</strong>.
+                {#if which === 'wrong' && place.game}In <a href={`#/review/${place.game.id}?view=score&ply=${place.game.ply}`}>your game against {place.game.against}</a> you played {good.san} here. By your rule it is <strong>{bad.move.san}</strong>.
+                {:else if which === 'wrong'}Without your rule it plays {good.san} here. With it, <strong>{bad.move.san}</strong>.
+                {:else if which === 'helped'}Without your rule it plays {bad.move.san} here. With it, <strong>{good.san}</strong>.
                 {:else if pupil.again?.went === 'same'}It still plays <strong>{bad.move.san}</strong> here.
                 {:else}Now it plays <strong>{pupil.again?.san}</strong> here, which goes wrong too. This is what happened before.{/if}
               </p>
@@ -139,28 +157,27 @@
               {#each places as w (w)}<button type="button" class="secondary" aria-pressed={which === w} onclick={() => put(w)}>{NAMES[w]}</button>{/each}
             </div>
           {/if}
-          {#if pupil.score.saved + pupil.score.caused > 0}
-            <p class="muted">In 1,000 positions from real games, what you taught it saves it {times(pupil.score.saved)} and leads to {pupil.score.caused}. {#if pupil.said.length > 1}At first it was {pupil.first.saved} and {pupil.first.caused}.{/if}</p>
-          {/if}
-          {#if !learnt}
-            <p class="muted">{left === 1 ? 'You can put it right once more.' : `You can put it right ${left} times.`} <button type="button" class="link" disabled={teaching} onclick={afresh}>Teach it something else</button></p>
+          {#if !learnt && canTell}
+            <p class="muted">{left === 1 ? 'You can put it right once more.' : `You can put it right ${left} times.`} <button type="button" class="link" disabled={teaching} onclick={afresh}>Try another rule</button></p>
           {/if}
         {/if}
       </div>
-      {#if pupil !== undefined && api.coachReady && api.coach.pupil}
+      {#if pupil !== undefined && api.state !== 'offline'}
         <div class="foot">
           {#if problem}<p role="alert">{problem}</p>{/if}
-          {#if learnt}
+          {#if !canTell}
+            <p class="cant">{#if whyNot}{whyNot}{:else}Your pupil only understands you with Claude as your Coach. You can choose it in <a href="#/settings">Settings</a>.{/if}</p>
+          {:else if learnt}
             <div class="action-bar">
               {#if narrow.on && place}<StepButtons onfirst={() => stepLine(line, 'first')} onprevious={() => stepLine(line, 'previous')} onnext={() => stepLine(line, 'next')} onlast={() => stepLine(line, 'last')} />{/if}
-              <button type="button" class="primary" onclick={afresh}>Teach it something else</button>
+              <button type="button" class="primary" onclick={afresh}>Try another rule</button>
             </div>
           {:else}
-            <form onsubmit={tell}>
-              <label for="tell">{teaching ? 'Your pupil is trying it out. This takes about 20 seconds.' : pupil ? 'What should it do here instead?' : 'What should it do, or never do?'}</label>
+            <form onsubmit={(e) => { e.preventDefault(); void tell(); }}>
+              <label for="tell">{teaching ? 'Your pupil is trying it out. This can take half a minute.' : pupil ? 'What should it do here instead?' : 'Or say a rule of your own'}</label>
               <div class="row">
-                <input id="tell" bind:value={text} maxlength="300" autocomplete="off" disabled={teaching} placeholder={pupil ? 'Not when…' : 'Castle as soon as you can'} />
-                <button type="submit" class="primary" disabled={teaching || !text.trim()}>{pupil ? 'Tell it' : 'Teach'}</button>
+                <input id="tell" bind:value={text} maxlength="300" autocomplete="off" disabled={teaching} placeholder={pupil ? 'Not when…' : 'Always… or never…'} />
+                <button type="submit" class="primary" disabled={teaching || !text.trim()}>{pupil ? 'Tell it' : 'Try it'}</button>
               </div>
             </form>
           {/if}
@@ -179,6 +196,9 @@
   .places { display: flex; flex-wrap: wrap; gap: 8px; }
   .places button { min-height: var(--tap); }
   .places button[aria-pressed='true'] { background: var(--primary); color: var(--primary-text); border-color: var(--primary); }
+  .examples { display: flex; flex-wrap: wrap; gap: 8px; }
+  .examples button { min-height: var(--tap); }
+  .foot .cant { padding-bottom: 8px; }
   .foot { flex: none; border-top: 1px solid var(--line); }
   .foot p { padding: 8px var(--panel-pad, 0.75rem) 0; }
   form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 8px var(--panel-pad, 0.75rem); }

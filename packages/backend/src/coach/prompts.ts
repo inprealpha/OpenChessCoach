@@ -412,8 +412,8 @@ Change the list so that it says what the player means, not just so that this pos
 ` : ''}
 Give:
 - list: the whole list, for everything said so far.
-- understood: what the beginner takes from the player's last words, to the player, starting with "I". At most 20 words, as a beginner would say it, in no terms the player didn't use.
-- missing: "" or, when part of the last words can't be checked with these columns, what the beginner didn't get and how to say it instead, in one short sentence.`;
+- understood: what the beginner takes from the player's last words, said to the player as "I", in the player's own language. At most 20 words, as a beginner would say it, in no terms the player didn't use.
+- missing: "" or, when part of the last words can't be checked with these columns, what the beginner didn't get and how to say it instead, in one short sentence, in the player's own language.`;
 }
 
 export const PUPIL_SCHEMA = {

@@ -38,6 +38,7 @@ const NEW_COLUMNS = {
   wins: 'what the capture wins in pawns after a taking back on that square: 0 for an even trade, below 0 if it loses, null if no capture',
   gives_mate: '1 or 0', promotes: '1 or 0',
   attacks_pawn: '1 if it attacks an enemy pawn from its new square', attacks_count: 'how many enemy pieces (not pawns, not the king) it attacks from there',
+  forks: '1 if from there it attacks two or more of these at once, and cannot be won there itself: the king, a piece worth more than itself, an unguarded piece',
   attacks_bigger: '1 if from there it attacks an enemy piece worth more than itself, or an unguarded piece (not a pawn)',
   was_in_danger: '1 if the piece could have been won where it stood',
   support: 'how many of their own guard the square it goes to', pawn_support: 'how many of their own pawns do',
@@ -103,18 +104,22 @@ function turnFrom({ game, moves, plays }: PupilPosition): PupilTurn {
     const { role } = after.board.get(to) ?? { role: 'king' as const }; // castling is written as the king taking its rook
     const guards = (square: number, of: Side) => [...after.kingAttackers(square, of, after.board.occupied)].map((s) => after.board.get(s)!.role);
     const [ours, theirs] = [guards(to, side), guards(to, them)];
-    const targets = own.castles ? [] : [...attacks({ role, color: side }, to, after.board.occupied).intersect(after.board[them])].map((s) => ({ role: after.board.get(s)!.role, guarded: guards(s, them).length > 0 })).filter((t) => t.role !== 'king');
+    const looseAfter = after.isEnd() ? [] : loosePieces(move.fenAfter);
+    const seen = own.castles ? [] : [...attacks({ role, color: side }, to, after.board.occupied).intersect(after.board[them])].map((s) => ({ role: after.board.get(s)!.role, guarded: guards(s, them).length > 0 }));
+    const targets = seen.filter((t) => t.role !== 'king');
     const pieces = targets.filter((t) => t.role !== 'pawn');
+    const worthIt = pieces.filter((t) => !t.guarded || (role !== 'king' && VALUE[t.role] > VALUE[role])).length;
     const pawnOn = (whose: Side) => [...after.board.pawn.intersect(after.board[whose])].some((s) => fileOf(s) === fileOf(to));
     const takenBack = !!own.takes && [...after.kingAttackers(to, them, after.board.occupied)].some((s) => after.dests(s).has(to));
     return { uci, loss, row: {
       ...turn, ...own,
-      leaves: after.isEnd() ? 0 : most(loosePieces(move.fenAfter), side),
+      leaves: most(looseAfter, side),
       takes_value: valueOf(own.takes), best_take: yes(!!own.takes && valueOf(own.takes) === biggest),
       wins: own.takes ? valueOf(own.takes) + (uci[4] ? VALUE[role] - 1 : 0) - (takenBack ? VALUE[role] : 0) : null,
       gives_mate: yes(after.isCheckmate()), promotes: yes(!!uci[4]),
       attacks_pawn: yes(pieces.length < targets.length), attacks_count: pieces.length,
-      attacks_bigger: yes(pieces.some((t) => !t.guarded || (role !== 'king' && VALUE[t.role] > VALUE[role]))),
+      attacks_bigger: yes(worthIt > 0),
+      forks: yes(worthIt + (seen.length - targets.length) >= 2 && !looseAfter.some((l) => l.piece.side === side && parseSquare(l.piece.square) === to)),
       was_in_danger: yes(inDanger.has(uci.slice(0, 2))), support: ours.length, pawn_support: ours.filter((r) => r === 'pawn').length,
       stands_unguarded: [...after.board[side].diff(after.board.pawn).diff(after.board.king)].filter((s) => !guards(s, side).length).length,
       offers_queen_trade: yes(role === 'queen' && (own.takes === 'queen' || (ours.length > 0 && theirs.includes('queen')))),
@@ -162,24 +167,25 @@ export class PupilTurns {
     return undefined;
   }
 
-  /**
-   * The pupil's move in each turn. What any "never" fits it leaves out, unless nothing remains. Then the first "always" that a
-   * move fits decides. Where its own move will still do, it plays that, and otherwise the likeliest that does.
-   */
+  /** The pupil's move in each turn. Where its own move will still do, it plays that, and otherwise the likeliest that does. */
   playedBy(rules: readonly PupilRule[]): PupilMove[] {
+    return this.toldBy(rules).map((told, i) => (told.includes(this.turns[i]!.plays) ? this.turns[i]!.plays : told[0]!));
+  }
+
+  /** The moves that the rules leave it. What any "never" fits is left out, unless nothing remains. Then the first "always" that a move fits decides. */
+  toldBy(rules: readonly PupilRule[]): PupilMove[][] {
     const fits = rules.map(({ way, move }) => {
       const at = new Map<number, Set<string>>();
       for (const { turn, uci } of this.table.prepare(`SELECT turn, uci FROM moves WHERE (${move})`).all() as { turn: number; uci: string }[]) at.set(turn, (at.get(turn) ?? new Set()).add(uci));
       return { way, at };
     });
-    return this.turns.map(({ moves, plays }, i) => {
+    return this.turns.map(({ moves }, i) => {
       const allowed = moves.filter((m) => !fits.some(({ way, at }) => way === 'never' && at.get(i)?.has(m.uci)));
       const left = allowed.length ? allowed : moves;
-      const told = fits.flatMap(({ way, at }) => {
+      return fits.flatMap(({ way, at }) => {
         const those = way === 'always' ? left.filter((m) => at.get(i)?.has(m.uci)) : [];
         return those.length ? [those] : [];
       })[0] ?? left;
-      return told.includes(plays) ? plays : told[0]!;
     });
   }
 }

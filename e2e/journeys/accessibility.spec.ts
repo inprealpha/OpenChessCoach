@@ -20,7 +20,7 @@ const SCREENS: Record<Screen, [address: string, words: string] | 'opened by hand
   puzzles: ['puzzles', 'Find the best move for White.'],
   'second-chances': 'opened by hand below',
   'engine-game': ['engine-game', 'Your colour'],
-  pupil: ['pupil', 'Teach a beginner'],
+  pupil: ['pupil', 'Test a rule you play by'],
   games: ['games', 'Your games'],
   review: 'opened by hand below',
   board: ['board', 'Moves'],

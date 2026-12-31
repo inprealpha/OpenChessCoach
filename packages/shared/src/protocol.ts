@@ -623,8 +623,8 @@ export interface RequestMap {
 
   /** The pupil the Player teaches, as they left it. */
   'pupil.now': { req: Record<string, never>; res: Pupil | null };
-  /** They tell it something: what to do about where it just went wrong, or `afresh` something new. */
-  'pupil.tell': { req: { text: string; afresh?: boolean }; res: Pupil };
+  /** They tell it something: what to do about where it just went wrong, after what it was told already (`said`), or with nothing before it something new. */
+  'pupil.tell': { req: { text: string; said: string[] }; res: Pupil };
 
   /** Whether the Player is getting better, by their own ratings, the one to show first first. `fetching`: their games of the past year are on their way. */
   'play.rating': { req: Record<string, never>; res: { stories: RatingStory[]; fetching: boolean } };

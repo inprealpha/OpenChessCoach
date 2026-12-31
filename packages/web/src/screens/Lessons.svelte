@@ -108,7 +108,7 @@
         </ul>
       </nav>
       {#if api.coachReady && api.coach.pupil}
-        <a href="#/pupil"><strong>Teach a beginner</strong> <span class="muted small">See if what you go by is true</span></a>
+        <a href="#/pupil"><strong>Test a rule you play by</strong> <span class="muted small">Is it always right?</span></a>
       {/if}
     </div>
   </div>

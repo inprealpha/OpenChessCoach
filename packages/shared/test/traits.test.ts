@@ -133,7 +133,7 @@ describe('answers from the moves', () => {
     // It can cost them the most all the same. That they leave less than others isn't said beside it: that read as a contradiction.
     expect(typical).toMatchObject({ verdict: 'less', costs: expect.stringMatching(/^Your mistakes cost you winning chances, and \d+% of those went when you left something to be taken\.$/) });
     expect(answerTopic('taken', record({ looked: leaves(3) }))).toMatchObject({ verdict: 'more', costs: expect.stringMatching(/^Your mistakes cost you winning chances, and \d+% of those went/) });
-    expect(answerTopic('taken', record({ looked: leaves(3), rating: 1000 })).because[0]).toBe('In 40 games you left a piece or pawn to be taken 120 times while the game was open, taken or not: 30 times in 10 games, sometimes more than once in a game. Players of your strength do it 23 times.');
+    expect(answerTopic('taken', record({ looked: leaves(3), rating: 1000 })).because[0]).toBe('In 40 games you left a piece or pawn to be taken 120 times while the game was open, taken or not: 30 times per 10 games, sometimes more than once in a game. Players of your strength do it 23 times.');
     // Below 1000 it rises faster, down to 400 (docs/research/low-ratings.md).
     const beginner = answerTopic('taken', record({ looked: leaves(3), rating: 500 }));
     expect(beginner).toMatchObject({ verdict: 'less' });
@@ -142,7 +142,7 @@ describe('answers from the moves', () => {
   });
   it('says what players 200 points higher do, and nothing where nobody was measured', () => {
     const of = (rating: number, games = 40) => nextLevel(record({ looked: looked(3, 0, {}).slice(0, games), rating, higher: rating + 200 }));
-    expect(of(1500)).toMatch(/^Players 200 points higher leave something to be taken 12 times in 10 games\. Once they are winning they score 84%, and players of the Player's strength 80%\./);
+    expect(of(1500)).toMatch(/^Players 200 points higher leave something to be taken 12 times per 10 games\. Once they are winning they score 84%, and players of the Player's strength 80%\./);
     expect(of(2100)).toBeUndefined();
     expect(of(1500, 9)).toBeUndefined();
     expect(nextLevel(record({ looked: looked(3, 0, {}) }))).toBeUndefined();
@@ -204,7 +204,7 @@ describe('whether the Player changed', () => {
   const seldom = (i: number) => Number(i % 4 === 0);
 
   it('says what got better and what got worse, with the numbers then and now', () => {
-    expect(changeIn('taken', games(300, (i) => (i < 150 ? seldom(i) : often(i))))).toEqual({ better: true, says: 'In your last 150 games slower than bullet you left something to be taken 3 times in 10 games while the game was open. In the 150 up to July 2026 it was 5 times.' });
+    expect(changeIn('taken', games(300, (i) => (i < 150 ? seldom(i) : often(i))))).toEqual({ better: true, says: 'In your last 150 games slower than bullet you left something to be taken 3 times per 10 games while the game was open. In the 150 up to July 2026 it was 5 times.' });
     expect(changeIn('taken', games(300, (i) => (i < 150 ? often(i) : seldom(i))))).toMatchObject({ better: false });
   });
   it('says nothing where nothing changed, or luck could be all of it, or there are too few games', () => {

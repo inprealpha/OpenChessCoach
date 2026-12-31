@@ -3,7 +3,7 @@ import { INITIAL_FEN, isValidFen, playLine, turnOf } from '@chess-coach/shared/c
 import { isBadGrade } from '@chess-coach/shared/grader';
 import type { CoachAsk, CoachRequest, ShownBoard } from '@chess-coach/shared/coach/types';
 import { AppError } from '../errors.ts';
-import { askedAbout, calendarDays, dayOf, EVERY, gameLines, latelyLines, numbersOfDay, thisGame, wholeGame } from '../lately.ts';
+import { askedAbout, calendarDays, daysOnItsLine, EVERY, gameLines, latelyLines, numbersOfDay, thisGame, wholeGame } from '../lately.ts';
 import { openingByMoves } from '../openings.ts';
 import { LEFT_LESSON } from '../counts.ts';
 import { withCoachDeadline } from '../coach/deadline.ts';
@@ -73,7 +73,8 @@ function boardFor(app: AppContext, asked: OwnGame | undefined, delta: RequestCon
     const numbers = numbersOfDay(rows, now);
     return withGame(rows, asked).map((g) => ({
       id: g.id, startFen: g.start_fen, moves: g.moves.split(' '), side: g.player_side,
-      days: [dayOf(g.played_at, now), ...calendarDays(g.played_at, now), localDay(g.played_at)],
+      days: daysOnItsLine(g.played_at, now),
+      alsoDays: [...calendarDays(g.played_at, now), localDay(g.played_at), playingDay(g.played_at)],
       on: calendarDays(g.played_at, now).at(-1)!,
       asked: g.id === asked?.id,
       nth: numbers.get(g.id)?.nth,

@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { alreadyGraded, answerTo, gradeTried, mistakeFor, reasonsFor } from '@chess-coach/shared/chance-answer';
 import { INITIAL_FEN, legalMoves, playLine, playUci, positionKey } from '@chess-coach/shared/chess';
-import type { Engine } from '@chess-coach/shared/engine';
+import { EngineCancelled, type Engine } from '@chess-coach/shared/engine';
 import type { SecondChance } from '@chess-coach/shared/protocol';
 import { wonButNotWon } from '@chess-coach/shared/overview';
 import { asksReply, CHANCE_RULES, chooseToday, PER_DAY } from '@chess-coach/shared/second-chance';
@@ -125,6 +125,26 @@ it('gets the answer ready while the game is graded for its Review', async () => 
   app.app.context.desktopEngine['cache'].clear();
   busy = true;
   expect(await c.request('chances.ahead', { position, uci: null })).toEqual({});
+});
+
+it('ends the searches for one position when the Player goes on to the next', async () => {
+  const { app, c } = await scanned();
+  const { position } = (await c.request('chances.next', {})).chance!;
+  const { desktopEngine } = app.app.context;
+  vi.spyOn(desktopEngine, 'lanes').mockResolvedValue(2);
+  const analyse = desktopEngine.analyse.bind(desktopEngine);
+  desktopEngine['cache'].clear();
+  const started = new Promise<AbortSignal>((resolve) => {
+    vi.spyOn(desktopEngine, 'analyse').mockImplementationOnce((_fen, _lines, signal) => new Promise((_, reject) => {
+      signal!.addEventListener('abort', () => reject(new EngineCancelled()));
+      resolve(signal!);
+    })).mockImplementation(analyse);
+  });
+  const first = c.request('chances.ahead', { position, uci: null });
+  const signal = await started;
+  await c.request('chances.ahead', { position, uci: null });
+  expect(signal.aborted).toBe(true);
+  expect(await first).toEqual({});
 });
 
 it.each([

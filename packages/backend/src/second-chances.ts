@@ -506,11 +506,27 @@ async function lookInto(app: AppContext, { mistake, from }: ReturnType<typeof as
   return { tried, why };
 }
 
+/** Ends what `lookAhead` has running. */
+const aheadOf = new WeakMap<AppContext, AbortController>();
+
 /**
  * Runs the searches behind an answer while the Player still thinks: the position's own once it is on the
  * board, then those of the move they have in mind. The answer finds them in the Engine's memory.
  */
-export async function lookAhead(app: AppContext, { position, uci }: RequestMap['chances.ahead']['req'], signal: AbortSignal): Promise<void> {
+export async function lookAhead(app: AppContext, req: RequestMap['chances.ahead']['req'], ended: AbortSignal): Promise<void> {
+  let ahead = aheadOf.get(app);
+  if (req.uci === null || !ahead) {
+    // What runs for the position before ends: it goes on for longer than somebody stays at one, and the next verdict waited behind it.
+    ahead?.abort();
+    aheadOf.set(app, (ahead = new AbortController()));
+  }
+  const { signal } = ahead;
+  await searchAhead(app, req, AbortSignal.any([ended, signal])).catch((err: unknown) => {
+    if (!signal.aborted) throw err;
+  });
+}
+
+async function searchAhead(app: AppContext, { position, uci }: RequestMap['chances.ahead']['req'], signal: AbortSignal): Promise<void> {
   const asked = askedAbout(app, position, uci);
   if (uci !== null) {
     // The game's own move has its grade already, but not what every answer to it is worth.
@@ -531,11 +547,14 @@ export async function lookAhead(app: AppContext, { position, uci }: RequestMap['
   // Both are read whichever way it ends: found, or shown.
   const words = Promise.all([writeBest(app, asked, why.best, signal), writeGames(app, asked, signal)]);
   // The Player is told whether a move works once it has been searched, which takes most of a second.
+  const tried: TriedMove[] = [];
   for (const likely of await likelyTries(app, asked, signal)) {
     if (signal.aborted) return;
     const { move, replies } = await app.desktopEngine.grade(asked.mistake.fenBefore, likely, asked.mistake.ply, signal, 'review');
-    await nextGoesWrong(app, asked, { move, replies: replies[0]?.pv ?? [] }, signal, 'review');
+    tried.push({ move, replies: replies[0]?.pv ?? [] });
   }
+  // Only then what comes after them: in between, a verdict waited for it.
+  for (const t of tried) await nextGoesWrong(app, asked, t, signal, 'review');
   await words;
 }
 
@@ -580,8 +599,8 @@ async function likelyTries(app: AppContext, { mistake, from }: ReturnType<typeof
   return [...(likely ?? [])].sort((a, b) => b[1] - a[1]).slice(0, LIKELY_TRIES).map(([uci]) => uci);
 }
 
-/** How long the Player waits at most to be asked for the next move, where nothing was searched ahead. */
-const NEXT_WAIT_MS = 2_000;
+/** How long the verdict waits at most for whether to ask for the next move. With two seconds, whoever answered soon waited them at nearly every move that works, and one in six is asked. */
+const NEXT_WAIT_MS = 300;
 
 /**
  * Whether players of the Player's rating often go wrong at the move after a sound one, once the opponent has answered

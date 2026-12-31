@@ -43,10 +43,12 @@ export interface Answered {
 const positionOf = ({ startFen, moves }: ShownBoard): string => positionKey(playLine(startFen, moves).at(-1)?.fenAfter ?? startFen);
 
 const PLAY = 'Game: somebody of your level';
+const GOT_AWAY = 'Game: win one that got away';
 
 export class Starts {
   private readonly app: AppContext;
-  private readonly known: ReadonlyMap<string, Start>;
+  /** What the names begin with, and those there are now. Each is looked up only when a name needs it: with all of them, a kept plan made the menu wait four times as long. */
+  private readonly lists: readonly (readonly [begins: string, () => ReadonlyMap<string, Start>])[];
   private readonly move: AskedMove | undefined;
   private readonly game: number | undefined;
 
@@ -59,21 +61,41 @@ export class Starts {
     this.move = move;
     this.game = open;
     const { db } = app;
-    const finished = new Set(all<{ id: string }>(db, 'SELECT lesson_id AS id FROM lesson_progress WHERE completed = 1').map(({ id }) => id));
-    const [last, lost] = [ownRows(db)[0], ownRows(db).find((g) => scoreOf(g) === 0)].map((g) => (g?.id === open ? undefined : g));
-    this.known = new Map<string, Start>([
-      ...(elsewhere ? [] : pictureOf(app).repeats).flatMap((r): [string, Start][] => (r.tryIt && r.state === 'again' ? [[`Again: ${r.opening}, ${r.moves[0]!.move}`, { kind: 'again', position: r.tryIt }]] : [])),
-      ['Second chances', { kind: 'chances' }],
-      ['Safe moves', { kind: 'safe-moves' }],
-      [PLAY, { kind: 'game' }],
-      ['Game: like somebody they know', { kind: 'somebody' }],
-      ...(letGo(db).games.length ? [['Game: win one that got away', { kind: 'got-away' }] as [string, Start]] : []),
-      ...ownOpenings(db).map(({ name, side }): [string, Start] => [`Game: ${name} as ${SIDE_NAMES[side]}`, { kind: 'opening', name, side }]),
-      ...(last ? [['Review: your last game', { kind: 'review', gameId: last.id }] as [string, Start]] : []),
-      ...(lost ? [['Review: your last loss', { kind: 'review', gameId: lost.id }] as [string, Start]] : []),
-      ...catalogue.filter((l) => !finished.has(l.id)).map((l): [string, Start] => [lessonName(l), { kind: 'lesson', id: l.id, name: l.name }]),
-      ...PUZZLES,
-    ]);
+    const list = (begins: string, find: () => [string, Start][]) => {
+      let found: ReadonlyMap<string, Start> | undefined;
+      return [begins, () => (found ??= new Map(find()))] as const;
+    };
+    const one = (name: string, start: Start) => list(name, () => [[name, start]]);
+    this.lists = [
+      list('Again: ', () => (elsewhere ? [] : pictureOf(app).repeats).flatMap((r) => (r.tryIt && r.state === 'again' ? [[`Again: ${r.opening}, ${r.moves[0]!.move}`, { kind: 'again', position: r.tryIt }]] : []))),
+      one('Second chances', { kind: 'chances' }),
+      one('Safe moves', { kind: 'safe-moves' }),
+      one(PLAY, { kind: 'game' }),
+      one('Game: like somebody they know', { kind: 'somebody' }),
+      list(GOT_AWAY, () => (letGo(db).games.length ? [[GOT_AWAY, { kind: 'got-away' }]] : [])),
+      list('Game: ', () => ownOpenings(db).map(({ name, side }) => [`Game: ${name} as ${SIDE_NAMES[side]}`, { kind: 'opening', name, side }])),
+      list('Review: ', () => {
+        const games = ownRows(db);
+        const [last, lost] = [games[0], games.find((g) => scoreOf(g) === 0)].map((g) => (g?.id === open ? undefined : g));
+        return [
+          ...(last ? [['Review: your last game', { kind: 'review', gameId: last.id }] as [string, Start]] : []),
+          ...(lost ? [['Review: your last loss', { kind: 'review', gameId: lost.id }] as [string, Start]] : []),
+        ];
+      }),
+      list('Lesson: ', () => {
+        const finished = new Set(all<{ id: string }>(db, 'SELECT lesson_id AS id FROM lesson_progress WHERE completed = 1').map(({ id }) => id));
+        return catalogue.filter((l) => !finished.has(l.id)).map((l) => [lessonName(l), { kind: 'lesson', id: l.id, name: l.name }]);
+      }),
+      list('Puzzles: ', () => PUZZLES),
+    ];
+  }
+
+  private find(name: string): Start | undefined {
+    for (const [begins, list] of this.lists) {
+      const start = name.startsWith(begins) ? list().get(name) : undefined;
+      if (start) return start;
+    }
+    return undefined;
   }
 
   /** The name for playing on with a move that is otherwise taken back. */
@@ -83,12 +105,12 @@ export class Starts {
 
   /** What the Coach may pick. */
   get names(): string[] {
-    return [THIS_AGAIN, ...Object.values(FROM_HERE), ...(this.keeping ? [this.keeping] : []), ...this.known.keys(), ...IN_MIND.keys()];
+    return [THIS_AGAIN, ...Object.values(FROM_HERE), ...(this.keeping ? [this.keeping] : []), ...this.lists.flatMap(([, list]) => [...list().keys()]), ...IN_MIND.keys()];
   }
 
   /** A plan's step with what it opens. It needs a name of its own in the list, whatever the answer is about, so that it still opens days later. */
   step(name: string): PlanStep | undefined {
-    const start = this.known.get(name);
+    const start = this.find(name);
     return start && { name, start };
   }
 
@@ -97,7 +119,7 @@ export class Starts {
    * Only the habits: they are for everybody. What else a Lesson builds on may be far below somebody who never took one.
    */
   plan(names: readonly string[]): PlanStep[] {
-    const next = habits.map(lessonName).filter((l) => this.known.has(l));
+    const next = habits.map(lessonName).filter((l) => this.find(l));
     const all = new Set(next);
     return names.flatMap((name) => this.step(all.has(name) ? next.shift() ?? name : name) ?? []);
   }
@@ -122,12 +144,12 @@ export class Starts {
       const { startFen } = board;
       const moves = [...board.moves, ...(move && !back ? [move.uci] : [])];
       // At the very beginning it is any game.
-      if (!moves.length && startFen === INITIAL_FEN) return this.known.get(PLAY);
+      if (!moves.length && startFen === INITIAL_FEN) return this.find(PLAY);
       return !outcomeOfLine(startFen, playLine(startFen, moves)) ? { kind: 'from-here', startFen, moves, side } : undefined;
     };
     for (const side of ['white', 'black'] as const) if (name === FROM_HERE[side]) return playOn(side);
     if (move && name === this.keeping) return playOn(move.side, false);
-    if (name !== THIS_AGAIN) return this.known.get(name);
+    if (name !== THIS_AGAIN) return this.find(name);
     const { db } = this.app;
     const positions = board ? [positionOf(board)] : games.flatMap(({ gameId, ply }) => all<{ position: string }>(db, 'SELECT position FROM second_chances WHERE game_id = ? AND ply = ?', gameId, ply).map((r) => r.position));
     const due = new Set(toTry(this.app, new Set(positions)).map((t) => t.position));

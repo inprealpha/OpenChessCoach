@@ -137,10 +137,17 @@ export class EngineService {
       // Asked for a moment ago, it stands in the queue only once `get` has answered it: any sooner, and a
       // Review opened while its game was graded ahead stayed behind that, a minute instead of 17 seconds.
       void this.get().then((e) => e.hurry?.(fen, multiPv, waiting), () => undefined);
-      return hit.catch((err: unknown) => {
+      const shared = hit.catch((err: unknown) => {
         if (signal?.aborted || !(err instanceof EngineCancelled)) throw err;
         return this.analyse(fen, multiPv, signal, waiting);
       });
+      if (!signal) return shared;
+      // Whoever has no time left leaves the search to the others: a verdict that had two seconds waited six.
+      return Promise.race([shared, new Promise<never>((_, reject) => {
+        const leave = () => reject(new EngineCancelled());
+        if (signal.aborted) leave();
+        signal.addEventListener('abort', leave, { once: true });
+      })]);
     }
     // A cancelled search rejects, and the catch below takes it out of the cache.
     const analysis = this.search(fen, { multiPv, depth: this.settings.depth, waiting, ...(signal ? { signal } : {}) }).then((found) => {

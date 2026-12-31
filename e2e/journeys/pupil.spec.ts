@@ -7,13 +7,16 @@ const pupilPositions = (JSON.parse(readFileSync(new URL('../../data/pupil.json',
 test.use({ appOptions: { pupilPositions } });
 
 test('what the Player teaches their pupil is tried out, put right and kept', async ({ paired: page, app }) => {
+  // Their own game comes first, once the desktop has looked through it.
+  await expect.poll(async () => (await app.rows('game_turns')).length, { timeout: 30_000 }).toBe(1);
   await page.goto(`${app.url}/#/lessons`);
   await page.getByRole('link', { name: /^Test a rule you play by/ }).click();
   const box = page.getByRole('textbox');
   await box.fill('Give check whenever you can');
   await page.getByRole('button', { name: 'Try it' }).click();
   await expect(page.getByRole('heading', { name: '“I do that whenever I can.”' })).toBeVisible({ timeout: 40_000 });
-  await expect(page.getByText(/^Without your rule it plays .* here\. With it, .*[+#]\.$/)).toBeVisible();
+  await expect(page.getByText(/^In your game against ikatsca you played .* here\. By your rule it is .*[+#]\.$/)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'your game against ikatsca' })).toHaveAttribute('href', /^#\/review\/\d+\?view=score&ply=\d+$/);
   await expect(page.getByText(/^In 1,000 positions your rule saves it/)).toBeVisible();
   // The two moves are on the board, and its line can be played through.
   await expect(page.getByRole('img', { name: /^Arrow .*went wrong/ })).toHaveCount(1);
@@ -43,6 +46,8 @@ test('without a Coach nobody is sent to a pupil that can’t understand them', a
 });
 
 test('one tap tries a rule, what it can’t use is no rule, and at the Coach’s limit what it was taught is still there', async ({ paired: page, app }) => {
+  // Without a game of their own, it is tried on other people's.
+  app.app.db.prepare('DELETE FROM games').run();
   await page.setViewportSize({ width: 375, height: 553 });
   await page.goto(`${app.url}/#/pupil`);
   await page.getByRole('textbox').fill('Trust your instincts');

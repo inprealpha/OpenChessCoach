@@ -284,6 +284,8 @@ export interface SecondChanceAnswer {
   further: SoundPoint;
   /** Why the move tried works or fails, in the Coach's words, where they are written already. */
   said?: string;
+  /** After a sound move and the best reply, players of the Player's rating often go wrong: they are asked for that move too, before they read about the first. */
+  andNow?: true;
   /** Only once the position is over: found, or shown. */
   solution: {
     /** The game's own move, with the Engine's line after it, and why it fails, as `said` above. */

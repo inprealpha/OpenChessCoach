@@ -872,6 +872,27 @@ it('finds where the Player held and many go wrong, says so only afterwards, and 
   expect(rows(app, 'SELECT DISTINCT held, rules FROM chance_tries')).toEqual([{ held: 1, rules: CHANCE_RULES }]);
 });
 
+it('asks for the next move too where players at the Player\'s level go wrong there, and only from 1400 up', async () => {
+  const { app, c } = await scanned();
+  const { moves: game } = await c.request('games.get', { gameId: 1 });
+  /** Whether the best move at this ply is followed by the question, when three in ten would then play `usual`. */
+  const andNow = async (ply: number, usual: (fen: string, next: string) => string) => {
+    const { position } = rows<{ position: string }>(app, 'SELECT position FROM second_chances WHERE ply = ?', ply)[0]!;
+    const { solution } = await c.request('chances.answer', { position, uci: null });
+    const [uci, reply, next] = solution!.best as [string, string, string];
+    const { fenAfter } = playLine(INITIAL_FEN, [...game.slice(0, ply - 1), uci, reply]).at(-1)!;
+    vi.spyOn(app.app.context.temptingMoves, 'suggestMaia').mockImplementation(async ({ moves }) => ({ moves: [], probabilities: new Map(moves.length === ply + 1 ? [[usual(fenAfter, next), 0.3], [next, 0.7]] : []) }));
+    return { asked: (await c.request('chances.answer', { position, uci })).andNow ?? false, takesBack: reply.slice(2, 4) === next.slice(2, 4) };
+  };
+  await c.request('profile.update', { level: 'club' });
+  expect(await andNow(23, (fen) => queenAway(fen)!)).toEqual({ asked: true, takesBack: false });
+  expect(await andNow(21, (fen) => queenAway(fen)!)).toEqual({ asked: false, takesBack: true });
+  // They find it themselves.
+  expect(await andNow(23, (_, next) => next)).toMatchObject({ asked: false });
+  await c.request('profile.update', { level: 'casual' });
+  expect(await andNow(23, (fen) => queenAway(fen)!)).toMatchObject({ asked: false });
+});
+
 it('finds none where players do as well as the Engine, and looks again once Maia-3 is here', async () => {
   const { app } = await withMaia(() => undefined);
   expect(rows(app, 'SELECT held FROM game_scans')).toEqual([{ held: 0 }]);

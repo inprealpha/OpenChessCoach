@@ -47,8 +47,12 @@ export const SWEEP_LOSS = GRADE_THRESHOLDS.Inaccuracy;
  * 21: a move judged wrong there on an earlier day too is named, and its reason asked for.
  * 22: a piece left to be taken, found on two days, comes back the third time as a position the Player never saw.
  * 23: the very first is one where the opponent takes something or mates.
+ * 24: after a move that works, the Player is asked for the next one too, where players of their rating often go wrong there.
  */
-export const CHANCE_RULES = 23;
+export const CHANCE_RULES = 24;
+
+/** At least so many of them do. It is so in about one position in four between 1500 and 1900. */
+export const NEXT_GOES_WRONG = 0.25;
 
 /**
  * Below this rating a short look at every likely move gets over half of what the Engine's choice gets,

@@ -77,7 +77,6 @@ At most two arrows show by themselves, or three to judge. The rest come when the
 | Green | The Engine's best move, or one the Player asked to see |
 | Blue | Another good move, or an attack |
 | Crimson | A move that went wrong, or the Player says it does |
-| Crimson, dashed | What the opponent threatens |
 | Orange | The opponent's reply |
 
 - The played arrow is drawn last, on top. When it was also the best move, one arrow says both.

@@ -336,7 +336,7 @@ describe('the Coach port', () => {
     const c = await client(app);
     // 1. e4 d5: Black threatens dxe4.
     const fen = 'rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 2';
-    const { threat } = await c.request('engine.threat', { fen });
+    const threat = await app.app.context.desktopEngine.threat(fen);
     expect(threat).toMatchObject({ side: 'black', uci: 'd5e4', san: 'dxe4' });
     // A Why Question about the position: the threat as the Engine found it after a pass.
     const position = await c.request('coach.ask', { job: 'why', fen, recentMoves: ['e4', 'd5'], playerSide: 'white' });
@@ -506,7 +506,7 @@ describe('the Coach port', () => {
 
     // After 1. g4 d5 2. f3, f3 defends g4, and the Engine's best reply is no longer Bxg4.
     const g4 = 'rnbqkbnr/ppp1pppp/8/3p4/6P1/8/PPPPPP1P/RNBQKBNR w KQkq - 0 2';
-    expect((await c.request('engine.threat', { fen: g4 })).threat).toMatchObject({ san: 'Bxg4' });
+    expect(await app.app.context.desktopEngine.threat(g4)).toMatchObject({ san: 'Bxg4' });
     const met = await c.request('coach.ask', { job: 'why', fen: g4, recentMoves: ['g4', 'd5'], playerSide: 'white', moveUci: 'f2f3' });
     expect(app.coach.lastBrief?.replies?.[0]?.uci).not.toBe('c8g4');
     expect(app.coach.lastBrief).not.toHaveProperty('threat');
@@ -518,7 +518,7 @@ describe('the Coach port', () => {
     const c = await client(app);
     // Decision 4: Black's rook on d8 threatens Rxd1+, and Rxd8# takes it with mate.
     const fen = '3r2k1/p4ppp/qp6/8/8/1P6/P1B2PPP/3R2K1 w - - 0 4';
-    expect((await c.request('engine.threat', { fen })).threat).toMatchObject({ san: 'Rxd1+' });
+    expect(await app.app.context.desktopEngine.threat(fen)).toMatchObject({ san: 'Rxd1+' });
     const lesson = { opening: 'Back-rank mate', notes: '' };
     const reply = await c.request('coach.ask', { job: 'lesson-turn', fen, recentMoves: [], playerSide: 'white', moveUci: 'd1d8', lesson });
     expect(app.coach.lastBrief?.move?.san).toBe('Rxd8#');
@@ -569,7 +569,7 @@ describe('the Coach port', () => {
     const briefs = app.coach.briefs.filter((b) => b.job === 'review-moment');
     expect(briefs.length).toBeGreaterThan(0);
     for (const b of briefs) {
-      const { threat } = await c.request('engine.threat', { fen: b.fen });
+      const threat = await app.app.context.desktopEngine.threat(b.fen);
       if (threat && b.replies?.[0]?.uci === threat.uci) expect(b.threat).toMatchObject({ by: threat.side, uci: threat.uci, ignored: true });
       else expect(b).not.toHaveProperty('threat');
     }
@@ -674,7 +674,7 @@ describe('the Coach port', () => {
     const coach = new RealCoach({ query: fakeQuery });
     const brief: Brief = { job: 'why', level: 'casual', sideToMove: 'white', fen: START, recentMoves: '', candidates: [] };
     await coach.ask({ job: 'why', model: 'haiku', brief }, () => {});
-    await coach.proofread({ model: 'haiku', prompt: '' }).catch(() => {});
+    await coach.fillIn({ model: 'haiku', system: '', prompt: '', schema: {} }).catch(() => {});
     expect(sent).toHaveLength(2);
     for (const options of sent) {
       expect(options?.title).toBeTruthy();

@@ -5,6 +5,7 @@ import { LOOK_GAMES, ownRows, pictureOf, readGames, startLooking } from '../play
 import { keepPlan, planNow, skipStep } from '../plan.ts';
 import { ratingStories } from '../rating.ts';
 import { keepWork, workAt, workIn, workSoFar } from '../work.ts';
+import { pupilNow, tellPupil } from '../pupil.ts';
 import { AppError } from '../errors.ts';
 import { somebody } from '../somebody.ts';
 import type { AppContext, HandlerMap } from './index.ts';
@@ -17,7 +18,7 @@ async function looking(app: AppContext): Promise<null> {
   return null;
 }
 
-export const playHandlers: HandlerMap<'play.looking' | 'play.openings' | 'play.letGo' | 'play.somebody' | 'play.picture' | 'play.work' | 'play.workAt' | 'play.workIn' | 'play.keepWork' | 'play.plan' | 'play.keepPlan' | 'play.skipStep' | 'play.rating'> = {
+export const playHandlers: HandlerMap<'play.looking' | 'play.openings' | 'play.letGo' | 'play.somebody' | 'play.picture' | 'play.work' | 'play.workAt' | 'play.workIn' | 'play.keepWork' | 'play.plan' | 'play.keepPlan' | 'play.skipStep' | 'play.rating' | 'pupil.now' | 'pupil.tell'> = {
   'play.openings': async (_req, { app }) => ({ openings: ownOpenings(app.db) }),
   'play.letGo': async ({ gameId }, { app }) => letGo(app.db, gameId),
   'play.somebody': async ({ site, username }, { app, signal, progress }) => {
@@ -42,5 +43,7 @@ export const playHandlers: HandlerMap<'play.looking' | 'play.openings' | 'play.l
     return keepPlan(app, names);
   },
   'play.skipStep': async ({ past }, { app }) => skipStep(app, past),
+  'pupil.now': async (_req, { app }) => pupilNow(app),
+  'pupil.tell': async ({ text, afresh }, { app, signal }) => tellPupil(app, String(text ?? ''), afresh === true, signal),
   'play.rating': async (_req, { app }) => ({ fetching: fetchPastYear(app), stories: ratingStories(app.db) }),
 };

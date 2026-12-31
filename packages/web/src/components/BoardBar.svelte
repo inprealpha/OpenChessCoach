@@ -5,26 +5,22 @@
   // before the board on the page: from the board, Tab leads straight to the panel. On a
   // phone the tools are in the menu and the steps in the bar at the foot.
   import { narrow } from '../lib/narrow.svelte.ts';
-  import type { ThreatView } from '../lib/threat.svelte.ts';
   import type { Step } from '../lib/variation.svelte.ts';
   import FlipButton from './FlipButton.svelte';
   import StepButtons from './StepButtons.svelte';
-  import ThreatButton from './ThreatButton.svelte';
 
   interface Props {
     onflip: () => void;
     /** Steps through the line, where there is one to step through now. */
     onstep?: ((to: Step) => void) | undefined;
-    threats?: ThreatView;
   }
-  let { onflip, onstep, threats }: Props = $props();
+  let { onflip, onstep }: Props = $props();
 </script>
 
 {#if !narrow.on}
   <div class="board-bar">
     <div class="tools">
       <FlipButton {onflip} />
-      {#if threats}<ThreatButton view={threats} />{/if}
     </div>
     {#if onstep}
       <div class="steps"><StepButtons onfirst={() => onstep('first')} onprevious={() => onstep('previous')} onnext={() => onstep('next')} onlast={() => onstep('last')} /></div>

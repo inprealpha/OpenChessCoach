@@ -28,6 +28,7 @@ import { Starts } from '../starts.ts';
 import { getSettings } from '../settings.ts';
 import { forget, olderLines, remembered, toldLines, weAsked } from '../told.ts';
 import { planLine } from '../plan.ts';
+import { pupilLines } from '../pupil.ts';
 import { workLine } from '../work.ts';
 import { countToday } from '../usage.ts';
 import type { AppContext, HandlerMap, RequestContext } from './index.ts';
@@ -114,7 +115,7 @@ async function askOf(app: AppContext, req: CoachRequest, asked: OwnGame | undefi
   if (req.job === 'about-player') {
     const { question = '', threadId } = req;
     const said = app.coach.saidIn(threadId);
-    return { ask: { job: req.job, fen: INITIAL_FEN, recentMoves: [], candidates: [], question, player: everythingAbout(app), lately: latelyLines(app), told: [...workLine(app), ...planLine(app), ...toldLines(app, said), ...olderLines(app, said)], corrections: getSettings(app.db).corrections, ...(asked ? { thisGame: thisGame(app, asked) } : {}), ...(threadId ? { threadId } : {}) } };
+    return { ask: { job: req.job, fen: INITIAL_FEN, recentMoves: [], candidates: [], question, player: everythingAbout(app), lately: latelyLines(app), told: [...workLine(app), ...planLine(app), ...pupilLines(app), ...toldLines(app, said), ...olderLines(app, said)], corrections: getSettings(app.db).corrections, ...(asked ? { thisGame: thisGame(app, asked) } : {}), ...(threadId ? { threadId } : {}) } };
   }
   const rating = knownPlayerMaiaRating(app.db);
   const history = historyFromSans(req.fen, Array.isArray(req.recentMoves) ? req.recentMoves : []);

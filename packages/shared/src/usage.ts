@@ -31,6 +31,7 @@ export const SCREENS = {
   lessons: 'Lessons',
   lesson: 'Lesson',
   'play-out': 'Play it out',
+  pupil: 'Your pupil',
   puzzles: 'Puzzles',
   'second-chances': 'Second chances',
   'engine-game': 'Engine Game',

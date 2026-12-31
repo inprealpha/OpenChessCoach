@@ -1586,6 +1586,29 @@ test.describe('setting up a position', () => {
     await expect(shown).toHaveAttribute('data-orientation', 'white');
   });
 
+  test('an endgame whose pawns have nearly arrived is seen from the side the board’s numbers say', async ({ paired, app }) => {
+    const pieces = '8/PP6/8/3k4/8/8/5ppK/8';
+    for (const [toMove, side] of [['w', 'white'], ['b', 'black']]) {
+      await paste(paired, await screenshotOf(paired, app.url, `${pieces} ${toMove} - - 0 1`));
+      const shown = board(paired, 'Chess board');
+      await expect(shown).toHaveAttribute('data-orientation', side!);
+      await expect(shown).toHaveAttribute('data-fen', new RegExp(`^${pieces} `));
+      await paired.getByRole('form', { name: 'Set up a position' }).getByRole('button', { name: 'Done' }).click();
+    }
+  });
+
+  test('a question typed before its picture is pasted is kept, and can’t be asked about the position the picture replaces', async ({ paired, app }) => {
+    const picture = await screenshotOf(paired, app.url, ITALIAN);
+    const box = paired.getByRole('textbox', { name: 'Your Why Question' });
+    await box.fill('Is my king safe?');
+    await paste(paired, picture);
+    await expect(box).toBeDisabled();
+    await expect(paired.getByRole('form', { name: 'Set up a position' }).getByRole('status')).toHaveText(/^Does the board match/);
+    await expect(box).toHaveValue('Is my king safe?');
+    await paired.getByRole('button', { name: 'Ask the Coach why' }).click();
+    await expect.poll(() => app.coach.briefs.at(-1)).toMatchObject({ question: 'Is my king safe?', fen: `${ITALIAN.split(' ')[0]} w KQkq - 0 1` });
+  });
+
   test('a picture without a board says so and leaves the Board alone, and pasted words stay words', async ({ paired, app }) => {
     await paired.goto(`${app.url}/#/settings`);
     const picture = await paired.screenshot();
